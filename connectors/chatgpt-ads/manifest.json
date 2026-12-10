@@ -1,0 +1,73 @@
+{
+  "version": "1.0",
+  "name": "ChatGPTAds",
+  "title": "ChatGPT Ads",
+  "description": "Daily campaign performance of one ChatGPT Ads ad account from the OpenAI Advertiser API: spend, impressions, clicks and conversions per campaign and day. Spend is in the ad account's currency.",
+  "docUrl": "https://developers.openai.com/ads/api-overview",
+  "baseUrl": "https://api.ads.openai.com",
+  "rateLimit": {
+    "requests": 500,
+    "perSeconds": 60
+  },
+  "parameters": {
+    "ApiKey": {
+      "label": "Advertiser API key",
+      "attributes": ["SECRET"],
+      "isRequired": true,
+      "description": "ads.openai.com → Settings → API keys. One key belongs to one ad account.",
+      "requiredType": "string"
+    }
+  },
+  "authentication": {
+    "type": "bearer",
+    "inject": {
+      "into": "header",
+      "name": "Authorization",
+      "format": "Bearer {{ parameters.ApiKey }}"
+    }
+  },
+  "nodes": {
+    "campaign_insights": {
+      "overview": "Daily spend, impressions, clicks and conversions per campaign for the date window. Spend is in the account currency.",
+      "destinationName": "chatgpt_ads_campaign_insights",
+      "request": {
+        "path": "/v1/ad_account/insights?fields%5B%5D=metadata.readable_time&fields%5B%5D=campaign.id&fields%5B%5D=campaign.name&fields%5B%5D=campaign.status&fields%5B%5D=campaign.impressions&fields%5B%5D=campaign.clicks&fields%5B%5D=campaign.spend&fields%5B%5D=campaign.conversions&time_ranges%5B%5D=%7B%22type%22%3A%22date_range%22%2C%22since%22%3A%22{{ dateWindow.start }}%22%2C%22until%22%3A%22{{ dateWindow.end }}%22%7D",
+        "method": "GET",
+        "queryParameters": {
+          "limit": "2000",
+          "time_granularity": "daily",
+          "aggregation_level": "campaign"
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["data"]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": ["last_id"]
+        },
+        "cursorParam": "after",
+        "stopCondition": {
+          "path": ["has_more"],
+          "equals": false
+        }
+      },
+      "incremental": {
+        "strategy": "range"
+      },
+      "uniqueKeys": ["date", "campaign_id"],
+      "fields": {
+        "date": { "type": "date", "dataPath": "readable_time" },
+        "campaign_id": { "type": "string" },
+        "campaign_name": { "type": "string" },
+        "campaign_status": { "type": "string", "description": "Current campaign status at load time (not historical)." },
+        "spend": { "type": "number", "description": "Spend in the ad account's currency." },
+        "impressions": { "type": "integer" },
+        "clicks": { "type": "integer" },
+        "conversions": { "type": "integer", "description": "Goal conversions, click-through and view-through, counted with the ad account's default attribution policy." }
+      }
+    }
+  }
+}
