@@ -32,12 +32,7 @@ You will usually do one of three tasks. Find yours below.
 9. Show the user the sample and the Connector Builder link. Publish with `publish_custom_connector` when they confirm.
 10. Offer to create a Data Mart for each node they need, with the same Credential and parameter values, and a trigger, so the data loads on a schedule. Each Data Mart needs a Storage: use one the project has, or, if it has none and the project is in OWOX Cloud, offer an OWOX Storage and ask the user for its location (US or EU).
 
-**Without the MCP server:**
-
-1. Do steps 1, 4 and 5 above.
-2. Give the user the manifest as one JSON object, and list the parameter values they will type in.
-3. Walk them through the Connector Builder: **Connectors** → **New connector** → **Code** tab → paste the manifest → **Test** → **Test settings**: pick a node, enter the parameter values and the keys, run the test on live data → **Publish**.
-4. Then walk them through a [connector-based Data Mart](https://docs.owox.com/docs/getting-started/setup-guide/connector-data-mart/): pick the node, save the key in a [Credential](https://docs.owox.com/docs/project/credentials/), enter the parameter values, run it, and add a trigger so it loads on a schedule.
+**Without the MCP server** (you have no OWOX tools): ask the user to connect the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/) to you first, then follow the steps above. Do not walk them through the app by hand.
 
 ## Task 2: change a connector to fit the user's needs
 
