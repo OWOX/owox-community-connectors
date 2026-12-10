@@ -65,7 +65,8 @@ Copy [`connectors/_template/README.md`](connectors/_template/README.md) and fill
 
    If the API needs no key, keep the heading and write one line: `The API is public and needs no key.`
 6. **`## Changelog`**: one line per version, newest first: `- 1.1.0 · Jan 5, 2027 · what changed`.
-7. Optional: `## Data model` (a link to the source's bundle in [OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources), when there is one) and `## Limits` (what the API does not give, quotas, things that can double-count).
+7. Links to `www.owox.com` carry `?utm_source=github&utm_medium=referral&utm_campaign=community-connectors`, so visits from this repository can be counted. Links to `docs.owox.com` need none.
+8. Optional: `## Data model` (a link to the source's bundle in [OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources), when there is one) and `## Limits` (what the API does not give, quotas, things that can double-count).
 
 ## Versions
 

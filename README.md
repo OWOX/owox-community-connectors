@@ -62,7 +62,7 @@ Keys for every source, Storage and Destination live in the project's [Credential
 ## What it costs
 
 - **Self-managed:** the [Community edition](https://docs.owox.com/docs/editions/self-managed-editions/) is free. It runs on your own infrastructure, and loading data with connectors is not metered. The platform is source-available (ELv2), the connectors are open source (MIT). Delivering reports to destinations needs a license key from an OWOX Cloud project and is billed to that project.
-- **OWOX Cloud:** [sign up free](https://www.owox.com/app-signup). A new project starts with free one-time runs; connector runs and report runs count against them. Current amounts are on [owox.com/pricing](https://www.owox.com/pricing#credits).
+- **OWOX Cloud:** [sign up free](https://www.owox.com/app-signup?utm_source=github&utm_medium=referral&utm_campaign=community-connectors&utm_content=sign-up). A new project starts with free one-time runs; connector runs and report runs count against them. Current amounts are on [owox.com/pricing](https://www.owox.com/pricing?utm_source=github&utm_medium=referral&utm_campaign=community-connectors&utm_content=pricing#credits).
 
 ## Use a connector
 
