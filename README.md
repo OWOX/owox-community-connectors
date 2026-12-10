@@ -79,7 +79,7 @@ Keys for every source, Storage and Destination live in the project's [Credential
 
 An AI assistant connected to the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/) does the whole setup: it creates the connector, tests it, publishes it, creates the Data Marts and schedules them. The one thing you do yourself is enter the key in the OWOX credential form, so it never passes through the chat. In ChatGPT you also run the test: it sends you a test link and reads the result you paste back.
 
-1. Connect your assistant (<img src="assets/icons/claude.svg" width="16" height="16" alt=""> Claude, <img src="assets/icons/chatgpt.svg" width="16" height="16" alt=""> ChatGPT, <img src="assets/icons/grok.svg" width="16" height="16" alt=""> Grok, <img src="assets/icons/microsoft-copilot.svg" width="16" height="16" alt=""> Microsoft Copilot or another MCP client) to the OWOX MCP server.
+1. Connect your assistant (<img src="assets/icons/claude.svg" width="16" height="16" alt=""> Claude, <img src="assets/icons/chatgpt.svg" width="16" height="16" alt=""> ChatGPT, <img src="assets/icons/grok.svg" width="16" height="16" alt=""> Grok, <img src="assets/icons/microsoft-copilot.svg" width="16" height="16" alt=""> Microsoft Copilot or another MCP client) to the OWOX MCP server. Your assistant's plan must allow MCP connectors: in Claude and ChatGPT that may be a paid plan.
 2. Tell it what you need, for example:
 
    > Set up the custom connector from https://github.com/OWOX/owox-community-connectors/tree/main/connectors/bing-webmaster-tools in my OWOX Data Marts project. Read its README and AGENTS.md in the repository root first. Ask me which tables I need, have me enter the keys in the OWOX credential form, test it, and publish it only after I confirm.
@@ -88,16 +88,6 @@ An AI assistant connected to the [OWOX MCP server](https://docs.owox.com/docs/ge
 4. Confirm the publish when the assistant shows you sample rows. It then creates a Data Mart for each table you need, with a trigger so the data loads on a schedule.
 
 Later changes work the same way: ask the assistant to add a field, a table or a filter, and it edits, tests and republishes the connector. [AGENTS.md](AGENTS.md) tells it how to do each step.
-
-<details>
-<summary>Without an AI assistant</summary>
-
-1. Get the key as the connector's README describes, and save it in a [Credential](https://docs.owox.com/docs/project/credentials/).
-2. Open **Connectors**, click **New connector**, switch to the **Code** tab and paste `manifest.json`.
-3. Click **Test**, open **Test settings**, pick a node, enter the parameter values, and run the test on live data. Then click **Publish**.
-4. Create a [connector-based Data Mart](https://docs.owox.com/docs/getting-started/setup-guide/connector-data-mart/) for each node you need, and add a trigger so it loads on a schedule.
-
-</details>
 
 ## No connector for your source?
 
