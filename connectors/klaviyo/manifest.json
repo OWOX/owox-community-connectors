@@ -1,0 +1,325 @@
+{
+  "version": "1.0",
+  "name": "Klaviyo",
+  "title": "Klaviyo",
+  "description": "Klaviyo campaigns, flows and metrics, and daily campaign and flow performance from the Klaviyo Reporting API. The Reporting API allows two requests a minute, so the connector sends at most two requests a minute: the two performance tables make one request per day.",
+  "docUrl": "https://developers.klaviyo.com/en/reference/api_overview",
+  "baseUrl": "https://a.klaviyo.com",
+  "rateLimit": {
+    "requests": 2,
+    "perSeconds": 60
+  },
+  "parameters": {
+    "PrivateApiKey": {
+      "label": "Private API key",
+      "attributes": ["SECRET"],
+      "isRequired": true,
+      "description": "Klaviyo → Settings → API keys → Create Private API Key, with read access to campaigns, flows and metrics. It starts with pk_.",
+      "requiredType": "string"
+    },
+    "CampaignChannel": {
+      "label": "Campaign channel",
+      "default": "email",
+      "isRequired": true,
+      "description": "email, sms or mobile_push. Klaviyo requires a channel filter when it lists campaigns.",
+      "requiredType": "string"
+    },
+    "ConversionMetricId": {
+      "label": "Conversion metric ID",
+      "isRequired": true,
+      "description": "The ID of the metric that counts as a conversion, usually Placed Order. Find it in the metrics node. The performance tables use it for conversions and revenue.",
+      "requiredType": "string"
+    }
+  },
+  "authentication": {
+    "type": "apiKey",
+    "inject": {
+      "into": "header",
+      "name": "Authorization",
+      "format": "Klaviyo-API-Key {{ parameters.PrivateApiKey }}"
+    }
+  },
+  "nodes": {
+    "campaigns": {
+      "overview": "Campaigns of the chosen channel (snapshot).",
+      "destinationName": "klaviyo_campaigns",
+      "request": {
+        "path": "/api/campaigns",
+        "method": "GET",
+        "headers": {
+          "accept": "application/vnd.api+json",
+          "revision": "2026-07-15"
+        },
+        "queryParameters": {
+          "filter": "equals(messages.channel,'{{ parameters.CampaignChannel }}')"
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["data"]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": ["links", "next"]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "cursorParam": "page[cursor]"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "waitTimeFromHeader", "header": "Retry-After" },
+            "httpCodes": [429]
+          }
+        ]
+      },
+      "uniqueKeys": ["id"],
+      "fields": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "dataPath": "attributes.name" },
+        "status": { "type": "string", "dataPath": "attributes.status" },
+        "archived": { "type": "boolean", "dataPath": "attributes.archived" },
+        "send_strategy": { "type": "string", "dataPath": "attributes.send_strategy.method" },
+        "send_time": { "type": "datetime", "dataPath": "attributes.send_time" },
+        "scheduled_at": { "type": "datetime", "dataPath": "attributes.scheduled_at" },
+        "created_at": { "type": "datetime", "dataPath": "attributes.created_at" },
+        "updated_at": { "type": "datetime", "dataPath": "attributes.updated_at" }
+      }
+    },
+    "flows": {
+      "overview": "All flows (snapshot).",
+      "destinationName": "klaviyo_flows",
+      "request": {
+        "path": "/api/flows",
+        "method": "GET",
+        "headers": {
+          "accept": "application/vnd.api+json",
+          "revision": "2026-07-15"
+        },
+        "queryParameters": {
+          "page[size]": "50"
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["data"]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": ["links", "next"]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "cursorParam": "page[cursor]"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "waitTimeFromHeader", "header": "Retry-After" },
+            "httpCodes": [429]
+          }
+        ]
+      },
+      "uniqueKeys": ["id"],
+      "fields": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "dataPath": "attributes.name" },
+        "status": { "type": "string", "dataPath": "attributes.status" },
+        "archived": { "type": "boolean", "dataPath": "attributes.archived" },
+        "trigger_type": { "type": "string", "dataPath": "attributes.trigger_type" },
+        "created": { "type": "datetime", "dataPath": "attributes.created" },
+        "updated": { "type": "datetime", "dataPath": "attributes.updated" }
+      }
+    },
+    "metrics": {
+      "overview": "All metrics of the account. Use it to find the ID of the conversion metric, usually Placed Order.",
+      "destinationName": "klaviyo_metrics",
+      "request": {
+        "path": "/api/metrics",
+        "method": "GET",
+        "headers": {
+          "accept": "application/vnd.api+json",
+          "revision": "2026-07-15"
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["data"]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": ["links", "next"]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "cursorParam": "page[cursor]"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "waitTimeFromHeader", "header": "Retry-After" },
+            "httpCodes": [429]
+          }
+        ]
+      },
+      "uniqueKeys": ["id"],
+      "fields": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "dataPath": "attributes.name" },
+        "integration_name": { "type": "string", "dataPath": "attributes.integration.name" },
+        "created": { "type": "datetime", "dataPath": "attributes.created" },
+        "updated": { "type": "datetime", "dataPath": "attributes.updated" }
+      }
+    },
+    "campaign_performance_daily": {
+      "overview": "Daily campaign performance from the Reporting API (Query Campaign Values), one request per day.",
+      "destinationName": "klaviyo_campaign_performance_daily",
+      "request": {
+        "path": "/api/campaign-values-reports/",
+        "method": "POST",
+        "headers": {
+          "accept": "application/json",
+          "revision": "2026-07-15",
+          "content-type": "application/json"
+        },
+        "body": {
+          "data": {
+            "type": "campaign-values-report",
+            "attributes": {
+              "group_by": ["campaign_id", "campaign_message_id", "send_channel"],
+              "timeframe": { "end": "", "start": "" },
+              "statistics": ["recipients", "delivered", "bounced", "opens", "opens_unique", "open_rate", "clicks", "clicks_unique", "click_rate", "unsubscribes", "spam_complaints", "conversions", "conversion_uniques", "conversion_value", "revenue_per_recipient"],
+              "conversion_metric_id": "{{ parameters.ConversionMetricId }}"
+            }
+          }
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["data", "attributes", "results"]
+      },
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DDTHH:mm:ss+00:00",
+          "endPath": ["data", "attributes", "timeframe", "end"],
+          "startPath": ["data", "attributes", "timeframe", "start"]
+        },
+        "strategy": "day-by-day"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "waitTimeFromHeader", "header": "Retry-After" },
+            "httpCodes": [429]
+          }
+        ]
+      },
+      "transformations": [
+        { "type": "add", "field": "date", "value": "{{ dateWindow.start }}" }
+      ],
+      "uniqueKeys": ["date", "campaign_id", "campaign_message_id", "send_channel"],
+      "fields": {
+        "date": { "type": "date" },
+        "campaign_id": { "type": "string", "dataPath": "groupings.campaign_id" },
+        "campaign_message_id": { "type": "string", "dataPath": "groupings.campaign_message_id" },
+        "send_channel": { "type": "string", "dataPath": "groupings.send_channel" },
+        "recipients": { "type": "integer", "dataPath": "statistics.recipients" },
+        "delivered": { "type": "integer", "dataPath": "statistics.delivered" },
+        "bounced": { "type": "integer", "dataPath": "statistics.bounced" },
+        "opens": { "type": "integer", "dataPath": "statistics.opens" },
+        "opens_unique": { "type": "integer", "dataPath": "statistics.opens_unique" },
+        "open_rate": { "type": "number", "dataPath": "statistics.open_rate" },
+        "clicks": { "type": "integer", "dataPath": "statistics.clicks" },
+        "clicks_unique": { "type": "integer", "dataPath": "statistics.clicks_unique" },
+        "click_rate": { "type": "number", "dataPath": "statistics.click_rate" },
+        "unsubscribes": { "type": "integer", "dataPath": "statistics.unsubscribes" },
+        "spam_complaints": { "type": "integer", "dataPath": "statistics.spam_complaints" },
+        "conversions": { "type": "integer", "dataPath": "statistics.conversions" },
+        "conversion_uniques": { "type": "integer", "dataPath": "statistics.conversion_uniques" },
+        "conversion_value": { "type": "number", "dataPath": "statistics.conversion_value" },
+        "revenue_per_recipient": { "type": "number", "dataPath": "statistics.revenue_per_recipient" }
+      }
+    },
+    "flow_performance_daily": {
+      "overview": "Daily flow performance from the Reporting API (Query Flow Values), one request per day.",
+      "destinationName": "klaviyo_flow_performance_daily",
+      "request": {
+        "path": "/api/flow-values-reports/",
+        "method": "POST",
+        "headers": {
+          "accept": "application/json",
+          "revision": "2026-07-15",
+          "content-type": "application/json"
+        },
+        "body": {
+          "data": {
+            "type": "flow-values-report",
+            "attributes": {
+              "group_by": ["flow_id", "flow_message_id", "send_channel"],
+              "timeframe": { "end": "", "start": "" },
+              "statistics": ["recipients", "delivered", "bounced", "opens", "opens_unique", "open_rate", "clicks", "clicks_unique", "click_rate", "unsubscribes", "spam_complaints", "conversions", "conversion_uniques", "conversion_value", "revenue_per_recipient"],
+              "conversion_metric_id": "{{ parameters.ConversionMetricId }}"
+            }
+          }
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["data", "attributes", "results"]
+      },
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DDTHH:mm:ss+00:00",
+          "endPath": ["data", "attributes", "timeframe", "end"],
+          "startPath": ["data", "attributes", "timeframe", "start"]
+        },
+        "strategy": "day-by-day"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "waitTimeFromHeader", "header": "Retry-After" },
+            "httpCodes": [429]
+          }
+        ]
+      },
+      "transformations": [
+        { "type": "add", "field": "date", "value": "{{ dateWindow.start }}" }
+      ],
+      "uniqueKeys": ["date", "flow_id", "flow_message_id", "send_channel"],
+      "fields": {
+        "date": { "type": "date" },
+        "flow_id": { "type": "string", "dataPath": "groupings.flow_id" },
+        "flow_message_id": { "type": "string", "dataPath": "groupings.flow_message_id" },
+        "send_channel": { "type": "string", "dataPath": "groupings.send_channel" },
+        "recipients": { "type": "integer", "dataPath": "statistics.recipients" },
+        "delivered": { "type": "integer", "dataPath": "statistics.delivered" },
+        "bounced": { "type": "integer", "dataPath": "statistics.bounced" },
+        "opens": { "type": "integer", "dataPath": "statistics.opens" },
+        "opens_unique": { "type": "integer", "dataPath": "statistics.opens_unique" },
+        "open_rate": { "type": "number", "dataPath": "statistics.open_rate" },
+        "clicks": { "type": "integer", "dataPath": "statistics.clicks" },
+        "clicks_unique": { "type": "integer", "dataPath": "statistics.clicks_unique" },
+        "click_rate": { "type": "number", "dataPath": "statistics.click_rate" },
+        "unsubscribes": { "type": "integer", "dataPath": "statistics.unsubscribes" },
+        "spam_complaints": { "type": "integer", "dataPath": "statistics.spam_complaints" },
+        "conversions": { "type": "integer", "dataPath": "statistics.conversions" },
+        "conversion_uniques": { "type": "integer", "dataPath": "statistics.conversion_uniques" },
+        "conversion_value": { "type": "number", "dataPath": "statistics.conversion_value" },
+        "revenue_per_recipient": { "type": "number", "dataPath": "statistics.revenue_per_recipient" }
+      }
+    }
+  }
+}
