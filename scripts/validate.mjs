@@ -290,10 +290,27 @@ function checkManifest(slug, text) {
   return { manifest, hosts: [...hosts], secrets: Object.keys(params).filter(isSecret) };
 }
 
+// Every local <img> must exist, and an SVG must not carry scripts or event handlers.
+function checkImages(where, markdown, dir) {
+  for (const m of markdown.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)) {
+    if (/^[a-z]+:/i.test(m[1])) continue;
+    const file = join(dir, m[1]);
+    if (!existsSync(file)) {
+      fail(where, `image "${m[1]}" does not exist`);
+      continue;
+    }
+    if (file.endsWith('.svg') && /<script|\son[a-z]+\s*=|href\s*=\s*["']\s*(javascript|https?):/i.test(readFileSync(file, 'utf8'))) {
+      fail(where, `image "${m[1]}" contains a script, an event handler or an external link`);
+    }
+  }
+}
+
 function checkReadme(slug, readme, manifest) {
   const where = `connectors/${slug}/README.md`;
   const firstLine = readme.split('\n').find(l => l.trim()) ?? '';
-  if (manifest?.title && firstLine.trim() !== `# ${manifest.title}`) fail(where, `the first line must be "# ${manifest.title}"`);
+  const titleText = firstLine.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  if (manifest?.title && titleText !== `# ${manifest.title}`) fail(where, `the first line must be "# ${manifest.title}" (a logo <img> before the title is fine)`);
+  checkImages(where, readme, join(CONNECTORS, slug));
 
   const meta = metadata(readme, where);
   const parts = sections(readme.replace(/^```[\s\S]*?^```/gm, ''));
@@ -360,6 +377,7 @@ const slugs = readdirSync(CONNECTORS, { withFileTypes: true })
   .sort();
 
 const rootReadme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+checkImages('README.md', rootReadme, ROOT);
 for (const listed of rootReadme.matchAll(/\]\(connectors\/([^/)]+)\/?\)/g)) {
   if (!slugs.includes(listed[1])) fail('README.md', `lists connectors/${listed[1]}/, which does not exist`);
 }

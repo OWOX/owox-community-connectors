@@ -17,7 +17,7 @@ You will usually do one of three tasks. Find yours below.
 
 ## Task 1: set up a connector for the user
 
-**With the OWOX MCP server** (the user has connected it to you):
+**With the OWOX MCP server** (the user has connected it to you). You do every step except one: the user enters the keys in the OWOX credential form.
 
 1. Read the connector's `README.md`. Tell the user what credentials they need, using its **Get the credentials** section.
 2. Read the OWOX guide for custom connectors: `get_owox_guide` with the topic `custom_connectors`. It has the current tool order and rules; where it differs from this file, follow the guide.
@@ -25,10 +25,10 @@ You will usually do one of three tasks. Find yours below.
 4. Ask which tables (nodes) the user needs: each one becomes its own Data Mart. Keep the manifest whole unless the user asks for a smaller connector. A node that no Data Mart uses sends no requests, and a whole manifest stays easy to update from this repository.
 5. Collect the values of the non-secret parameters from the user, such as `SiteUrl` for Bing Webmaster Tools. Never collect a `SECRET` parameter.
 6. Create the connector from the manifest, unchanged, with `create_custom_connector`.
-7. Open the credential form with `start_credential_setup`, passing the connector ID. Share the link with the user, then follow the guide to get the ID of the Credential they saved. Never pick the newest Credential from a list.
+7. Open the credential form with `start_credential_setup`, passing the connector ID. It prepares a form with the fields the manifest needs. Share the link and point the user to **Get the credentials** in the README, then follow the guide to get the ID of the Credential they saved. Never pick the newest Credential from a list.
 8. Test with `test_custom_connector`, the Credential and the parameter values from step 5. Read the logs and the sample rows even when there is no error: empty rows alone do not prove a test passed. If your tool list has `get_custom_connector_test_link` instead, send the user that link and read the result they paste back.
 9. Show the user the sample and the Connector Builder link. Publish with `publish_custom_connector` when they confirm.
-10. Offer to create a Data Mart for each node they need, with the same Credential and parameter values, and a trigger, so the data loads on a schedule.
+10. Offer to create a Data Mart for each node they need, with the same Credential and parameter values, and a trigger, so the data loads on a schedule. Each Data Mart needs a Storage: use one the project has, or, if it has none and the project is in OWOX Cloud, offer an OWOX Storage and ask the user for its location (US or EU).
 
 **Without the MCP server:**
 

@@ -1,4 +1,4 @@
-# Bing Webmaster Tools
+# <img src="../../assets/icons/bing-webmaster-tools.svg" width="28" height="28" alt=""> Bing Webmaster Tools
 
 | Version | Updated | Author |
 |---|---|---|

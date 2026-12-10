@@ -1,62 +1,97 @@
 # OWOX Community Connectors
 
-Custom connectors for [OWOX Data Marts](https://github.com/OWOX/owox-data-marts) that load data from HTTP APIs into your data warehouse. Each connector is one JSON manifest: there is no connector code to write, run or host. Take one as it is, or change it to fit your account, and load it on a schedule.
+Free connectors for [OWOX Data Marts](https://github.com/OWOX/owox-data-marts), open to anyone. Each one loads data from an HTTP API into the data warehouse you choose, and each is one JSON manifest: there is no connector code to write, run or host. Use a connector as it is, or change it to fit your account.
 
-The connectors built into OWOX Data Marts live in [owox-data-marts](https://github.com/OWOX/owox-data-marts/tree/main/packages/connectors). This repository holds the ones built in the [Connector Builder](https://docs.owox.com/docs/connectors/connector-builder/) for sources that have no built-in connector. They are shared so the next person does not have to start from an empty manifest.
+If you have built a connector in the [OWOX Connector Builder](https://docs.owox.com/docs/connectors/connector-builder/) for a source that is missing here, add it. The next person who needs reliable data from that source then starts from a manifest that already runs, not from an empty one. See [Add or improve a connector](#add-or-improve-a-connector).
 
 ## Connectors
 
 | Connector | What it loads | Data model |
 |---|---|---|
-| [Bing Webmaster Tools](connectors/bing-webmaster-tools/) | Clicks, impressions and positions of one site in Bing search: top queries, top pages and the queries of each page by week, site totals by day | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/bing-webmaster-tools) |
-| [Cloudflare Analytics](connectors/cloudflare-analytics/) | Traffic of one Cloudflare zone: bot and AI crawler requests by page, daily and hourly totals, daily splits, security events, Workers and their redirects | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/cloudflare-analytics) |
+| <img src="assets/icons/bing-webmaster-tools.svg" width="16" height="16" alt=""> [Bing Webmaster Tools](connectors/bing-webmaster-tools/) | Clicks, impressions and positions of one site in Bing search: top queries, top pages and the queries of each page by week, site totals by day | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/bing-webmaster-tools) |
+| <img src="assets/icons/cloudflare-analytics.svg" width="16" height="16" alt=""> [Cloudflare Analytics](connectors/cloudflare-analytics/) | Traffic of one Cloudflare zone: bot and AI crawler requests by page, daily and hourly totals, daily splits, security events, Workers and their redirects | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/cloudflare-analytics) |
 
 Each connector folder holds `manifest.json` and a `README.md` with its version, last update, author, tables, the parameters to fill in and how to get the credentials.
 
+The connectors built into OWOX Data Marts live in [owox-data-marts](https://github.com/OWOX/owox-data-marts/tree/main/packages/connectors). This repository holds connectors built in the Connector Builder for sources that have no built-in connector.
+
+## Where the data goes
+
+A connector loads into a [Storage](https://docs.owox.com/docs/storages/): your own data warehouse, or one OWOX hosts for you. The data stays there, under your control, next to the data from your other sources.
+
+- <img src="assets/icons/bigquery.svg" width="16" height="16" alt=""> [Google BigQuery](https://docs.owox.com/docs/storages/supported-storages/google-bigquery/)
+- <img src="assets/icons/snowflake.svg" width="16" height="16" alt=""> [Snowflake](https://docs.owox.com/docs/storages/supported-storages/snowflake/)
+- <img src="assets/icons/databricks.svg" width="16" height="16" alt=""> [Databricks](https://docs.owox.com/docs/storages/supported-storages/databricks/)
+- <img src="assets/icons/aws-redshift.svg" width="16" height="16" alt=""> [AWS Redshift](https://docs.owox.com/docs/storages/supported-storages/aws-redshift/)
+- <img src="assets/icons/aws-athena.svg" width="16" height="16" alt=""> [AWS Athena](https://docs.owox.com/docs/storages/supported-storages/aws-athena/)
+- <img src="assets/icons/duckdb.svg" width="16" height="16" alt=""> [DuckDB](https://docs.owox.com/docs/storages/supported-storages/duckdb/) (self-managed)
+- <img src="assets/icons/owox.svg" width="16" height="16" alt=""> [OWOX Storage](https://docs.owox.com/docs/storages/supported-storages/owox-storage/) (OWOX Cloud)
+
+**No data warehouse yet?** In OWOX Cloud, load into OWOX Storage: OWOX hosts it in the US or the EU, and it needs no cloud account, key or setup of your own. It works like any other Storage: Data Marts, SQL, joins and reports all run on it.
+
+## Where people get the data
+
+On top of the loaded tables, a Data Owner defines [Data Marts](https://docs.owox.com/docs/data-marts/). Reports then deliver each Data Mart to the tools your team already uses, by hand or on a schedule:
+
+- <img src="assets/icons/google-sheets.svg" width="16" height="16" alt=""> [Google Sheets](https://docs.owox.com/docs/destinations/supported-destinations/google-sheets/)
+- <img src="assets/icons/excel.svg" width="16" height="16" alt=""> [Microsoft Excel](https://docs.owox.com/docs/destinations/supported-destinations/microsoft-excel/)
+- <img src="assets/icons/data-studio.svg" width="16" height="16" alt=""> [Data Studio](https://docs.owox.com/docs/destinations/supported-destinations/data-studio/)
+- <img src="assets/icons/email.svg" width="16" height="16" alt=""> [Email](https://docs.owox.com/docs/destinations/supported-destinations/email/)
+- <img src="assets/icons/slack.svg" width="16" height="16" alt=""> [Slack](https://docs.owox.com/docs/destinations/supported-destinations/slack/)
+- <img src="assets/icons/microsoft-teams.svg" width="16" height="16" alt=""> [Microsoft Teams](https://docs.owox.com/docs/destinations/supported-destinations/microsoft-teams/)
+- <img src="assets/icons/google-chat.svg" width="16" height="16" alt=""> [Google Chat](https://docs.owox.com/docs/destinations/supported-destinations/google-chat/)
+- <img src="assets/icons/claude.svg" width="16" height="16" alt=""> Claude, <img src="assets/icons/chatgpt.svg" width="16" height="16" alt=""> ChatGPT and other AI assistants, through the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/)
+
 ## More than a table in your data warehouse
 
-A connector gives you raw tables. In OWOX Data Marts, each source also has a data model in [OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources): what one row of each table is, which fields are keys and how the tables join. The model is what lets these tables work for more than one report:
+A connector gives you raw tables. Each source here also has a data model in [OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources): what one row of each table is, which fields are keys and how the tables join. The model lets the same tables serve many reports:
 
 - **Joins are defined, not guessed.** A Data Owner sets which Data Marts join and on which keys. A Bing page row joins its queries, a Cloudflare bot request joins the totals of its hour, and every report joins them the same way.
-- **Sources combine.** Search, traffic, ads, CRM and payment data sit in one data warehouse and join through shared keys such as date, page or campaign, so one report can read across them.
-- **People get the data where they work.** Business users read Data Marts in Google Sheets, Data Studio or an AI assistant. An assistant connected through the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/) asks for Data Marts and fields. It does not write SQL of its own: OWOX builds the query from the Data Marts and the joins a person defined.
+- **Sources combine.** Search, traffic, ads, CRM and payment data sit in one Storage and join through shared keys such as date, page or campaign, so one report can read across them.
+- **An AI assistant reads what a person defined.** Connected through the MCP server, it asks for Data Marts and fields. It does not write SQL of its own: OWOX builds the query from the Data Marts and the joins a Data Owner set.
+
+## Keys in one place
+
+Keys for every source, Storage and Destination live in the project's [Credentials](https://docs.owox.com/docs/project/credentials/), not in a manifest or a chat:
+
+- A key is saved once and used by every Data Mart that needs it. Its value is write-only: it can be replaced, never read back.
+- A Credential belongs to the project, not to the person who saved it, so a Data Mart keeps running when that person leaves.
+- Owners decide who may use or maintain each Credential. Disabling it stops every consumer at once.
+- A custom connector's Credential sends its keys only to the hosts it holds.
 
 ## What it costs
 
-- **Self-managed:** the [Community edition](https://docs.owox.com/docs/editions/self-managed-editions/) is free. It runs on your own infrastructure, and loading data with connectors is not metered. The platform is source-available (ELv2), the connectors are open source (MIT). Delivering reports to destinations such as Google Sheets needs a license key from an OWOX Cloud project and is billed to that project.
+- **Self-managed:** the [Community edition](https://docs.owox.com/docs/editions/self-managed-editions/) is free. It runs on your own infrastructure, and loading data with connectors is not metered. The platform is source-available (ELv2), the connectors are open source (MIT). Delivering reports to destinations needs a license key from an OWOX Cloud project and is billed to that project.
 - **OWOX Cloud:** [sign up free](https://www.owox.com/app-signup). A new project starts with free one-time runs; connector runs and report runs count against them. Current amounts are on [owox.com/pricing](https://www.owox.com/pricing#credits).
-
-An OWOX Data Marts project connects to an AI assistant through the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/), so the assistant can set a connector up for you.
 
 ## Use a connector
 
-### With an AI assistant (through the OWOX MCP server)
+### With an AI assistant
 
-1. Connect your assistant (Claude, ChatGPT or another MCP client) to the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/).
-2. Give it the connector folder and say what you need, for example:
+The assistant does the setup through the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/). The only thing you do by hand is enter the keys.
+
+1. Connect your assistant (<img src="assets/icons/claude.svg" width="16" height="16" alt=""> Claude, <img src="assets/icons/chatgpt.svg" width="16" height="16" alt=""> ChatGPT or another MCP client) to the OWOX MCP server.
+2. Tell it what you need, for example:
 
    > Set up the custom connector from https://github.com/OWOX/owox-community-connectors/tree/main/connectors/bing-webmaster-tools in my OWOX Data Marts project. Read its README and AGENTS.md in the repository root first. Ask me which tables I need, have me enter the keys in the OWOX credential form, test it, and publish it only after I confirm.
 
-3. Enter the keys in the OWOX form the assistant opens. Never paste them into the chat.
+3. The assistant creates the connector and sends you a link to an OWOX credential form that lists the fields to fill in. Get the key as the connector's README describes and enter it there. Never paste a key into the chat.
+4. The assistant tests the connector on live data, shows you sample rows and publishes it after you confirm. Then it creates a Data Mart for each table you need, with a trigger so the data loads on a schedule.
 
-[AGENTS.md](AGENTS.md) tells the assistant how to do the rest.
+[AGENTS.md](AGENTS.md) tells the assistant how to do each step.
 
-### By hand
+### In the OWOX Data Marts app
 
-1. Get the credentials as the connector's README describes.
-2. In OWOX Data Marts, open **Connectors**, click **New connector** and switch to the **Code** tab.
-3. Paste `manifest.json`. Click **Test**, open **Test settings**, pick a node, enter the parameter values and run the test on live data.
-4. Click **Publish**.
-5. Create a [connector-based Data Mart](https://docs.owox.com/docs/getting-started/setup-guide/connector-data-mart/) with the connector: pick a node, save the key in a [Credential](https://docs.owox.com/docs/project/credentials/), run it, and add a trigger so it loads on a schedule.
+1. Get the key as the connector's README describes, and save it in a [Credential](https://docs.owox.com/docs/project/credentials/).
+2. Open **Connectors**, click **New connector**, switch to the **Code** tab and paste `manifest.json`.
+3. Click **Test**, open **Test settings**, pick a node, enter the parameter values, and run the test on live data. Then click **Publish**.
+4. Create a [connector-based Data Mart](https://docs.owox.com/docs/getting-started/setup-guide/connector-data-mart/) for each node you need, and add a trigger so it loads on a schedule.
 
 ## Change a connector to fit your needs
 
-A manifest is a description of the API, so changing a connector means editing JSON:
+A manifest is a description of the API, so changing a connector means editing JSON: add a field the API returns, add a node for another endpoint, or change what a parameter defaults to. An AI assistant can make the change and test it through the MCP server.
 
-- add a field the API returns, or a node for another endpoint;
-- change what a parameter defaults to.
-
-The [Connector Manifest Reference](https://docs.owox.com/docs/connectors/manifest-reference/) describes every key. For an AI assistant there is a [version written for models](https://docs.owox.com/docs/connectors/manifest-reference.llms.txt). Keys and tokens always go into parameters marked `SECRET`, and their values into an OWOX [Credential](https://docs.owox.com/docs/project/credentials/), never into the manifest.
+The [Connector Manifest Reference](https://docs.owox.com/docs/connectors/manifest-reference/) describes every key. For an AI assistant there is a [version written for models](https://docs.owox.com/docs/connectors/manifest-reference.llms.txt). Keys always go into parameters marked `SECRET`, and their values into a Credential, never into the manifest.
 
 ## Add or improve a connector
 
@@ -64,4 +99,4 @@ Pull requests are welcome: a new source, a missing field, a fix after an API cha
 
 ## License
 
-[MIT](LICENSE). By contributing, you agree that your contribution is licensed under the same terms.
+[MIT](LICENSE). By contributing, you agree that your contribution is licensed under the same terms. Service names and logos belong to their owners and appear here only to name the services.
