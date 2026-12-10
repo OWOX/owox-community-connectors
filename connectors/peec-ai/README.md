@@ -24,7 +24,7 @@ Requests go to `api.peec.ai`, the host the [Peec AI API documentation](https://d
 | Parameter | What to enter |
 |---|---|
 | `ApiKey` | Secret. The API key from [Get the credentials](#get-the-credentials). |
-| `ProjectId` | The ID of the project. Required for a company-scoped key; leave it empty for a project-scoped key. Load the `projects` table to see the IDs. |
+| `ProjectId` | The ID of the project. Peec AI requires it for a company-scoped key ([authentication](https://docs.peec.ai/api/authentication)); the connector was tested only with a company-scoped key, so enter it in every case. Load the `projects` table to see the IDs. |
 | `OwnBrandId` | The ID of your own brand: the `id` of the row of `brands` where `is_own` is true. Only `urls_mentioning_brand_daily` uses it. |
 
 ## Use this connector
@@ -37,25 +37,24 @@ The assistant creates the connector, tests it and creates the Data Marts. You on
 
 ## Get the credentials
 
-The connector uses a Peec AI API key. Only company admins can create one.
+The connector uses a Peec AI API key. The API is available on the Pro, Advanced, Enterprise and agency plans, not on Starter ([API introduction](https://docs.peec.ai/api/introduction)).
 
-1. Sign in to [Peec AI](https://app.peec.ai/) as a company admin.
-2. Open **Company** and then **API Keys**.
-3. Create a key. If you can choose its scope, choose the single project you want to load (a project-scoped key), because the connector only needs that one; otherwise a company-scoped key works, and you then enter `ProjectId`.
-4. Copy the key. Peec AI shows it once.
-5. Enter it in the OWOX credential form, never in a chat or in the manifest.
+1. Sign in to [Peec AI](https://app.peec.ai/) and open [API keys](https://app.peec.ai/api-keys).
+2. Create a key. A key is scoped to the whole company or to one project ([authentication](https://docs.peec.ai/api/authentication)). The connector was tested with a company-scoped key; it needs `ProjectId` and also lets you load `projects`.
+3. Copy the key.
+4. Enter it in the OWOX credential form, never in a chat or in the manifest.
 
 If a key leaks, delete it on the same page, create a new one and enter it in the OWOX credential form; every Data Mart that used the old key stops until you do.
 
-Peec AI documentation: [API introduction](https://docs.peec.ai/api/introduction).
+Peec AI documentation: [API introduction](https://docs.peec.ai/api/introduction) and [authentication](https://docs.peec.ai/api/authentication).
 
 ## Limits
 
 - The connector reads the report endpoints with the `date` dimension (and the AI model channel for brands and domains). It does not load prompts, chats or answers.
-- `projects` works only with a company-scoped key.
+- `projects` lists the projects of the company. It was tested with a company-scoped key.
 - `urls_mentioning_brand_daily` needs `OwnBrandId`. Without it the node returns nothing useful.
-- Visibility and share of voice are ratios between 0 and 1; sentiment is a score from 0 to 100. The `*_sum` and `*_count` fields are the raw counts: use them to re-aggregate over several days instead of averaging daily ratios.
-- Peec AI answers with HTTP 429 when you send too many requests. The connector waits for the time in the `Retry-After` header and tries again, and it sends at most 60 requests a minute.
+- Visibility and share of voice are ratios between 0 and 1; sentiment is a score from 0 to 100. To re-aggregate over several days, use the `*_count`, `*_total` and `*_sum` fields of visibility, sentiment and position instead of averaging daily ratios; share of voice has no raw counts.
+- Peec AI allows 200 requests a minute per project ([rate limits](https://docs.peec.ai/api/ratelimits)). The connector sends at most 60. On HTTP 429 it waits for the seconds in the `X-RateLimit-Reset` header and tries again.
 
 ## Changelog
 

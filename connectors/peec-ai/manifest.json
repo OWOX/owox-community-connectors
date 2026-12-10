@@ -14,13 +14,13 @@
       "label": "API key",
       "attributes": ["SECRET"],
       "isRequired": true,
-      "description": "app.peec.ai → Company → API Keys. Only company admins can create one. Peec shows the key once.",
+      "description": "Create it at app.peec.ai/api-keys, scoped to a company or to one project.",
       "requiredType": "string"
     },
     "ProjectId": {
       "label": "Project ID",
       "isRequired": false,
-      "description": "Required for a company-scoped key. Leave it empty for a project-scoped key. Find the ID in the projects node.",
+      "description": "The ID of the project to load. Peec AI requires it for a company-scoped key; the connector was tested with one. Find the ID in the projects node.",
       "requiredType": "string"
     },
     "OwnBrandId": {
@@ -40,7 +40,7 @@
   },
   "nodes": {
     "projects": {
-      "overview": "Projects of the company (needs a company-scoped key). Use the id as Project ID.",
+      "overview": "Projects of the company. Use the id as Project ID. Tested with a company-scoped key.",
       "destinationName": "peec_projects",
       "request": {
         "path": "/projects",
@@ -53,7 +53,7 @@
         "responseFilters": [
           {
             "action": "RETRY",
-            "backoff": { "type": "waitTimeFromHeader", "header": "Retry-After" },
+            "backoff": { "type": "waitTimeFromHeader", "header": "X-RateLimit-Reset" },
             "httpCodes": [429]
           }
         ]
@@ -81,7 +81,7 @@
         "responseFilters": [
           {
             "action": "RETRY",
-            "backoff": { "type": "waitTimeFromHeader", "header": "Retry-After" },
+            "backoff": { "type": "waitTimeFromHeader", "header": "X-RateLimit-Reset" },
             "httpCodes": [429]
           }
         ]
@@ -139,7 +139,7 @@
         "responseFilters": [
           {
             "action": "RETRY",
-            "backoff": { "type": "waitTimeFromHeader", "header": "Retry-After" },
+            "backoff": { "type": "waitTimeFromHeader", "header": "X-RateLimit-Reset" },
             "httpCodes": [429]
           }
         ]
@@ -209,7 +209,7 @@
         "responseFilters": [
           {
             "action": "RETRY",
-            "backoff": { "type": "waitTimeFromHeader", "header": "Retry-After" },
+            "backoff": { "type": "waitTimeFromHeader", "header": "X-RateLimit-Reset" },
             "httpCodes": [429]
           }
         ]
@@ -219,7 +219,7 @@
         "date": { "type": "date" },
         "domain": { "type": "string" },
         "model_channel_id": { "type": "string", "dataPath": "model_channel.id" },
-        "classification": { "type": "string", "description": "CORPORATE, EDITORIAL, UGC, REFERENCE, COMPETITOR, OWN and so on." },
+        "classification": { "type": "string", "description": "CORPORATE, EDITORIAL, INSTITUTIONAL, OTHER, REFERENCE, UGC, COMPETITOR, OWN, RELATED, or the name of a custom domain classification." },
         "citation_count": { "type": "integer", "description": "Citations of the domain: the numerator of its citation share." },
         "citation_rate": { "type": "number" },
         "retrieval_count": { "type": "integer" },
@@ -272,7 +272,7 @@
         "responseFilters": [
           {
             "action": "RETRY",
-            "backoff": { "type": "waitTimeFromHeader", "header": "Retry-After" },
+            "backoff": { "type": "waitTimeFromHeader", "header": "X-RateLimit-Reset" },
             "httpCodes": [429]
           }
         ]
@@ -282,8 +282,7 @@
         "date": { "type": "date" },
         "url": { "type": "string" },
         "title": { "type": "string" },
-        "domain": { "type": "string" },
-        "classification": { "type": "string", "description": "HOMEPAGE, PRODUCT_PAGE, LISTICLE, ARTICLE, HOW_TO_GUIDE, REVIEW and so on." },
+        "classification": { "type": "string", "description": "HOMEPAGE, CATEGORY_PAGE, PRODUCT_PAGE, LISTICLE, COMPARISON, PROFILE, ALTERNATIVE, DISCUSSION, HOW_TO_GUIDE, ARTICLE, REVIEW, OTHER, or the name of a custom URL classification." },
         "citation_count": { "type": "integer" },
         "citation_rate": { "type": "number" },
         "citation_position_sum": { "type": "number" },
@@ -343,7 +342,7 @@
         "responseFilters": [
           {
             "action": "RETRY",
-            "backoff": { "type": "waitTimeFromHeader", "header": "Retry-After" },
+            "backoff": { "type": "waitTimeFromHeader", "header": "X-RateLimit-Reset" },
             "httpCodes": [429]
           }
         ]
@@ -353,8 +352,7 @@
         "date": { "type": "date" },
         "url": { "type": "string" },
         "title": { "type": "string" },
-        "domain": { "type": "string" },
-        "classification": { "type": "string", "description": "HOMEPAGE, PRODUCT_PAGE, LISTICLE, ARTICLE, HOW_TO_GUIDE, REVIEW and so on." },
+        "classification": { "type": "string", "description": "HOMEPAGE, CATEGORY_PAGE, PRODUCT_PAGE, LISTICLE, COMPARISON, PROFILE, ALTERNATIVE, DISCUSSION, HOW_TO_GUIDE, ARTICLE, REVIEW, OTHER, or the name of a custom URL classification." },
         "citation_count": { "type": "integer" },
         "citation_rate": { "type": "number" },
         "citation_position_sum": { "type": "number" },
