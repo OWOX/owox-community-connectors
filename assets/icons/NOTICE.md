@@ -23,6 +23,7 @@ The logos in this folder are trademarks of their owners. They are **not** covere
 | `stripe.svg` | Stripe | owox.com product icons |
 | `ahrefs-site-explorer.svg` | Ahrefs | the favicon published on ahrefs.com |
 | `impact-com.svg` | impact.com | redrawn from the icon on impact.com |
+| `klaviyo.svg` | Klaviyo | redrawn from the icon on klaviyo.com |
 | `owox.svg` | OWOX | OWOX Data Marts |
 | `email.svg` | — | generic icon, owox.com product icons |
 
