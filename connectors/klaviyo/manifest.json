@@ -29,6 +29,13 @@
       "isRequired": true,
       "description": "The ID of the metric that counts as a conversion, usually Placed Order. Find it in the metrics node. The performance tables use it for conversions and revenue.",
       "requiredType": "string"
+    },
+    "ReimportLookbackWindow": {
+      "label": "Reimport lookback window",
+      "default": 7,
+      "isRequired": true,
+      "description": "Days each run reloads in the two performance nodes. Opens, clicks and conversions keep arriving after a send and count toward the day of the send.",
+      "requiredType": "number"
     }
   },
   "authentication": {
