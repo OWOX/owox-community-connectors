@@ -1,0 +1,188 @@
+{
+  "version": "1.0",
+  "name": "ImpactCom",
+  "title": "Impact.com",
+  "description": "Affiliate and partner data of one impact.com brand program from the Impact Brand API: daily cost and results per media partner (the Performance by Media Partner report) and one row per action (conversion) with attribution details.",
+  "docUrl": "https://integrations.impact.com/brand-api-reference",
+  "baseUrl": "https://api.impact.com",
+  "rateLimit": {
+    "requests": 15,
+    "perSeconds": 60
+  },
+  "parameters": {
+    "AccountSID": {
+      "label": "Account SID",
+      "attributes": ["SECRET"],
+      "isRequired": true,
+      "description": "impact.com → User profile → Settings → Technical → API → API Credentials.",
+      "requiredType": "string"
+    },
+    "AuthToken": {
+      "label": "Auth token",
+      "attributes": ["SECRET"],
+      "isRequired": true,
+      "description": "impact.com → User profile → Settings → Technical → API → API Credentials. A token with read-only scopes is enough.",
+      "requiredType": "string"
+    },
+    "ProgramId": {
+      "label": "Program ID",
+      "isRequired": true,
+      "description": "The ID of your program (campaign) in impact.com, a number such as 1234.",
+      "requiredType": "string"
+    },
+    "ReportId": {
+      "label": "Report ID",
+      "default": "att_adv_performance_by_media_pm_only",
+      "isRequired": false,
+      "description": "The impact.com report that partner_costs_daily reads. Leave the default (Performance by Media Partner) unless you need another report with the same fields.",
+      "requiredType": "string"
+    },
+    "ReimportLookbackWindow": {
+      "label": "Reimport lookback window",
+      "default": 30,
+      "isRequired": true,
+      "description": "Days each run reloads. Actions change until their locking date, so set it to cover your program's locking period.",
+      "requiredType": "number"
+    }
+  },
+  "authentication": {
+    "type": "basic",
+    "username": "{{ parameters.AccountSID }}",
+    "password": "{{ parameters.AuthToken }}"
+  },
+  "nodes": {
+    "partner_costs_daily": {
+      "overview": "Cost and results per media partner for each day. TotalCost is ActionCost + ClickCost + CPCCost + OtherCost.",
+      "destinationName": "impact_partner_costs_daily",
+      "request": {
+        "path": "/Advertisers/{{ parameters.AccountSID }}/Reports/{{ parameters.ReportId }}",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "SUBAID": "{{ parameters.ProgramId }}"
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["Records"]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": ["@nextpageuri"]
+        },
+        "inject": {
+          "into": "path"
+        }
+      },
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "END_DATE",
+          "startName": "START_DATE"
+        },
+        "strategy": "day-by-day"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "waitTimeFromHeader", "header": "Retry-After" },
+            "httpCodes": [429, 503]
+          }
+        ]
+      },
+      "transformations": [
+        { "type": "add", "field": "date", "value": "{{ dateWindow.start }}" },
+        { "type": "add", "field": "program_id", "value": "{{ parameters.ProgramId }}" }
+      ],
+      "uniqueKeys": ["date", "media"],
+      "defaultFields": ["date", "program_id", "media", "clicks", "actions", "revenue", "action_cost", "other_cost", "total_cost"],
+      "fields": {
+        "date": { "type": "date", "description": "The day of the report." },
+        "program_id": { "type": "string", "description": "The program (campaign) the row belongs to." },
+        "media": { "type": "string", "dataPath": "Media", "description": "The media partner." },
+        "impressions": { "type": "integer", "dataPath": "Impressions" },
+        "clicks": { "type": "integer", "dataPath": "Clicks" },
+        "calls": { "type": "integer", "dataPath": "Calls" },
+        "actions": { "type": "integer", "dataPath": "Actions", "description": "Conversions." },
+        "revenue": { "type": "number", "dataPath": "Revenue", "description": "Revenue of the conversions." },
+        "cpc": { "type": "number", "dataPath": "CPC" },
+        "cpc_cost": { "type": "number", "dataPath": "CPCCost" },
+        "click_cost": { "type": "number", "dataPath": "ClickCost" },
+        "action_cost": { "type": "number", "dataPath": "ActionCost", "description": "Commission paid to the partner for conversions." },
+        "other_cost": { "type": "number", "dataPath": "OtherCost", "description": "Other payouts, such as bonuses and direct payments." },
+        "total_cost": { "type": "number", "dataPath": "TotalCost", "description": "All costs of the partner." }
+      }
+    },
+    "actions": {
+      "overview": "One row per action (conversion) with attribution details: when the partner touch happened, how the action was attributed, the order and customer IDs, and the payout.",
+      "destinationName": "impact_actions",
+      "request": {
+        "path": "/Advertisers/{{ parameters.AccountSID }}/Actions",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "CampaignId": "{{ parameters.ProgramId }}"
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["Actions"]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": ["@nextpageuri"]
+        },
+        "inject": {
+          "into": "path"
+        }
+      },
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DDTHH:mm:ss+00:00",
+          "endName": "ActionDateEnd",
+          "startName": "ActionDateStart"
+        },
+        "strategy": "day-by-day"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "waitTimeFromHeader", "header": "Retry-After" },
+            "httpCodes": [429]
+          }
+        ]
+      },
+      "uniqueKeys": ["id"],
+      "fields": {
+        "id": { "type": "string", "dataPath": "Id" },
+        "state": { "type": "string", "dataPath": "State" },
+        "amount": { "type": "number", "dataPath": "Amount" },
+        "payout": { "type": "number", "dataPath": "Payout" },
+        "currency": { "type": "string", "dataPath": "Currency" },
+        "order_id": { "type": "string", "dataPath": "Oid", "description": "The order ID from your own site: the key to join your orders." },
+        "event_date": { "type": "datetime", "dataPath": "EventDate", "description": "When the order happened." },
+        "promo_code": { "type": "string", "dataPath": "PromoCode" },
+        "customer_id": { "type": "string", "dataPath": "CustomerId" },
+        "cleared_date": { "type": "datetime", "dataPath": "ClearedDate" },
+        "locking_date": { "type": "datetime", "dataPath": "LockingDate" },
+        "action_tracker": { "type": "string", "dataPath": "ActionTrackerName" },
+        "referring_date": { "type": "datetime", "dataPath": "ReferringDate", "description": "When the attributed partner touch happened." },
+        "referring_type": { "type": "string", "dataPath": "ReferringType", "description": "How the action was attributed, such as CLICK_COOKIE." },
+        "customer_status": { "type": "string", "dataPath": "CustomerStatus", "description": "NEW or RETURNING, as your site sends it." },
+        "media_partner_id": { "type": "string", "dataPath": "MediaPartnerId" },
+        "referring_domain": { "type": "string", "dataPath": "ReferringDomain" },
+        "media_partner_name": { "type": "string", "dataPath": "MediaPartnerName" }
+      }
+    }
+  }
+}
