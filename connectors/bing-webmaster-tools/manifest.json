@@ -1,0 +1,190 @@
+{
+  "version": "1.0",
+  "name": "BingWebmasterTools",
+  "title": "Bing Webmaster Tools",
+  "description": "Search performance of one site verified in Bing Webmaster Tools, from the Bing Webmaster JSON API: clicks, impressions and average positions for the top queries and top pages by week, the queries of each top page by week, and daily site totals. Bing returns a fixed window with no date parameters (about 16 months), so every run re-reads that window and updates rows by date and key. `date` is the parsed day (UTC); `date_raw` keeps Bing's /Date(epoch ms)/ string and is part of each primary key. AI Performance (Copilot citations) is not in the API.",
+  "docUrl": "https://learn.microsoft.com/en-us/bingwebmaster/getting-access",
+  "baseUrl": "https://ssl.bing.com",
+  "rateLimit": {
+    "requests": 30,
+    "perSeconds": 60
+  },
+  "parameters": {
+    "ApiKey": {
+      "label": "API key",
+      "attributes": ["SECRET"],
+      "isRequired": true,
+      "description": "Bing Webmaster Tools → Settings → API Access → API Key. One key per user, valid for all of that user's verified sites.",
+      "requiredType": "string"
+    },
+    "SiteUrl": {
+      "label": "Site URL",
+      "isRequired": true,
+      "description": "The site exactly as it is registered in Bing Webmaster Tools, such as https://www.example.com/ (copy siteUrl from the address of any report).",
+      "requiredType": "string"
+    }
+  },
+  "authentication": {
+    "type": "apiKey",
+    "inject": {
+      "into": "query",
+      "name": "apikey",
+      "format": "{{ parameters.ApiKey }}"
+    }
+  },
+  "nodes": {
+    "page_stats": {
+      "overview": "Top pages by week: impressions, clicks and average positions per page URL (GetPageStats). Weekly buckets, top pages only.",
+      "destinationName": "bing_page_stats",
+      "request": {
+        "path": "/webmaster/api.svc/json/GetPageStats",
+        "method": "GET",
+        "queryParameters": {
+          "siteUrl": "{{ parameters.SiteUrl }}"
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["d"],
+        "responseFormat": "json"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "constant", "delayMs": 60000 },
+            "bodyMatch": { "path": ["Message"], "contains": "Throttle" }
+          }
+        ]
+      },
+      "uniqueKeys": ["date_raw", "page"],
+      "fields": {
+        "date": { "type": "date", "dataPath": "Date", "description": "Week date (UTC), parsed from Bing's /Date(epoch ms)/." },
+        "date_raw": { "type": "string", "dataPath": "Date", "description": "Week date as Bing returns it, /Date(epoch ms)/ in UTC. Part of the primary key." },
+        "page": { "type": "string", "dataPath": "Query", "description": "Page URL. Bing returns it in the field named Query." },
+        "clicks": { "type": "integer", "dataPath": "Clicks" },
+        "impressions": { "type": "integer", "dataPath": "Impressions" },
+        "avg_click_position": { "type": "number", "dataPath": "AvgClickPosition", "description": "-1 when Bing does not report it, even on rows with clicks." },
+        "avg_impression_position": { "type": "number", "dataPath": "AvgImpressionPosition" }
+      }
+    },
+    "query_stats": {
+      "overview": "Top search queries by week: impressions, clicks and average positions (GetQueryStats). Weekly buckets, top queries only.",
+      "destinationName": "bing_query_stats",
+      "request": {
+        "path": "/webmaster/api.svc/json/GetQueryStats",
+        "method": "GET",
+        "queryParameters": {
+          "siteUrl": "{{ parameters.SiteUrl }}"
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["d"],
+        "responseFormat": "json"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "constant", "delayMs": 60000 },
+            "bodyMatch": { "path": ["Message"], "contains": "Throttle" }
+          }
+        ]
+      },
+      "uniqueKeys": ["date_raw", "query"],
+      "fields": {
+        "date": { "type": "date", "dataPath": "Date", "description": "Week date (UTC), parsed from Bing's /Date(epoch ms)/." },
+        "date_raw": { "type": "string", "dataPath": "Date", "description": "Week date as Bing returns it, /Date(epoch ms)/ in UTC. Part of the primary key." },
+        "query": { "type": "string", "dataPath": "Query" },
+        "clicks": { "type": "integer", "dataPath": "Clicks" },
+        "impressions": { "type": "integer", "dataPath": "Impressions" },
+        "avg_click_position": { "type": "number", "dataPath": "AvgClickPosition", "description": "-1 when Bing does not report it, even on rows with clicks." },
+        "avg_impression_position": { "type": "number", "dataPath": "AvgImpressionPosition" }
+      }
+    },
+    "page_query_stats": {
+      "overview": "Queries per top page by week: one GetPageQueryStats call for every page GetPageStats returns.",
+      "destinationName": "bing_page_query_stats",
+      "request": {
+        "path": "/webmaster/api.svc/json/GetPageQueryStats",
+        "method": "GET",
+        "queryParameters": {
+          "page": "{{ stream_slice.page }}",
+          "siteUrl": "{{ parameters.SiteUrl }}"
+        }
+      },
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "key": "Query",
+          "request": {
+            "path": "/webmaster/api.svc/json/GetPageStats",
+            "method": "GET",
+            "queryParameters": {
+              "siteUrl": "{{ parameters.SiteUrl }}"
+            }
+          },
+          "recordPath": ["d"]
+        },
+        "partitionField": "page"
+      },
+      "recordSelector": {
+        "recordPath": ["d"],
+        "responseFormat": "json"
+      },
+      "transformations": [
+        { "type": "add", "field": "page", "value": "{{ stream_slice.page }}" }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "constant", "delayMs": 60000 },
+            "bodyMatch": { "path": ["Message"], "contains": "Throttle" }
+          }
+        ]
+      },
+      "uniqueKeys": ["date_raw", "page", "query"],
+      "fields": {
+        "date": { "type": "date", "dataPath": "Date", "description": "Week date (UTC), parsed from Bing's /Date(epoch ms)/." },
+        "date_raw": { "type": "string", "dataPath": "Date", "description": "Week date as Bing returns it, /Date(epoch ms)/ in UTC. Part of the primary key." },
+        "page": { "type": "string", "dataPath": "page", "description": "Page URL the queries belong to (the partition value of the GetPageStats list)." },
+        "query": { "type": "string", "dataPath": "Query" },
+        "clicks": { "type": "integer", "dataPath": "Clicks" },
+        "impressions": { "type": "integer", "dataPath": "Impressions" },
+        "avg_click_position": { "type": "number", "dataPath": "AvgClickPosition", "description": "-1 when Bing does not report it, even on rows with clicks." },
+        "avg_impression_position": { "type": "number", "dataPath": "AvgImpressionPosition" }
+      }
+    },
+    "site_daily": {
+      "overview": "Daily clicks and impressions of the whole site across all Bing verticals (GetRankAndTrafficStats).",
+      "destinationName": "bing_site_daily",
+      "request": {
+        "path": "/webmaster/api.svc/json/GetRankAndTrafficStats",
+        "method": "GET",
+        "queryParameters": {
+          "siteUrl": "{{ parameters.SiteUrl }}"
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["d"],
+        "responseFormat": "json"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "constant", "delayMs": 60000 },
+            "bodyMatch": { "path": ["Message"], "contains": "Throttle" }
+          }
+        ]
+      },
+      "uniqueKeys": ["date_raw"],
+      "fields": {
+        "date": { "type": "date", "dataPath": "Date", "description": "Day (UTC), parsed from Bing's /Date(epoch ms)/." },
+        "date_raw": { "type": "string", "dataPath": "Date", "description": "Day as Bing returns it, /Date(epoch ms)/ at 00:00 UTC. Part of the primary key." },
+        "clicks": { "type": "integer", "dataPath": "Clicks" },
+        "impressions": { "type": "integer", "dataPath": "Impressions" }
+      }
+    }
+  }
+}

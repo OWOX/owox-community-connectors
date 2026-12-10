@@ -1,0 +1,57 @@
+# Bing Webmaster Tools
+
+| Version | Updated | Author |
+|---|---|---|
+| 1.0.0 | Dec 10, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+
+Search performance of one site in Bing, from the [Bing Webmaster API](https://learn.microsoft.com/en-us/bingwebmaster/getting-access): clicks, impressions and average positions of the top queries and top pages by week, the queries of each top page by week, and the site's daily totals. One Data Mart loads one site. Bing returns a fixed window (about 16 months when this connector was written; Microsoft documents no period) and takes no dates, so every run reads that window again and updates rows by key.
+
+Requests go to `ssl.bing.com`, the host Microsoft documents in the [API method reference](https://learn.microsoft.com/en-us/dotnet/api/microsoft.bing.webmaster.api.interfaces.iwebmasterapi.getpagestats).
+
+## Tables
+
+| Node | Table | Primary key | One row is |
+|---|---|---|---|
+| `page_stats` | `bing_page_stats` | `date_raw`, `page` | one top page in one week |
+| `query_stats` | `bing_query_stats` | `date_raw`, `query` | one top query in one week |
+| `page_query_stats` | `bing_page_query_stats` | `date_raw`, `page`, `query` | one query of one top page in one week |
+| `site_daily` | `bing_site_daily` | `date_raw` | the whole site on one day, across all Bing verticals |
+
+`date` is the day parsed from Bing's `/Date(epoch ms)/` value, in UTC. `date_raw` keeps that value as Bing sends it and is part of every primary key.
+
+## Parameters
+
+| Parameter | What to enter |
+|---|---|
+| `ApiKey` | Secret. The API key from [Get the credentials](#get-the-credentials). |
+| `SiteUrl` | The site exactly as it is registered in Bing Webmaster Tools, such as `https://www.example.com/`. Copy it from the `siteUrl` part of the address of any report, decoded. |
+
+## Get the credentials
+
+The connector uses an API key. Bing ties the key to a user, not to a site, so one key works for every site that user has verified.
+
+1. Sign in to [Bing Webmaster Tools](https://www.bing.com/webmasters). Add and verify your site if you have not done so.
+2. Click **Settings** (the gear in the top right corner) and open **API Access**.
+3. The first time, read and accept the terms, then click **API Key**.
+4. Click **Generate API Key** and copy the key. Each user can have only one.
+5. Enter it in the OWOX credential form, never in a chat or in the manifest.
+
+Microsoft's documentation does not mention an expiry. If it leaks, delete it on the same page and generate a new one; every connector that used the old key stops until you enter the new one.
+
+Microsoft's documentation: [Getting Access to the Bing Webmaster Tools API](https://learn.microsoft.com/en-us/bingwebmaster/getting-access).
+
+## Data model
+
+[Bing Webmaster Tools in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/bing-webmaster-tools): what each table means and how they join. `page_query_stats` joins `page_stats` on `date_raw` and `page`, and `query_stats` on `date_raw` and `query`. `site_daily` stands alone: it is daily, the other three are weekly.
+
+## Limits
+
+- Weekly tables hold only the pages and queries Bing counts as top ones, so their sums can be lower than `site_daily` for the same days.
+- `avg_click_position` is `-1` when Bing does not report it, even on rows with clicks. Exclude `-1` before you average it.
+- AI Performance (citations in Copilot and other AI answers) is not in the API, so this connector cannot load it.
+- Microsoft has announced the retirement of the legacy SOAP and POX endpoints of the API. The JSON endpoint this connector uses answered on Dec 10, 2026.
+- Bing throttles the API. The connector sends at most 30 requests a minute and waits a minute when Bing answers with a throttle message.
+
+## Changelog
+
+- 1.0.0 · Dec 10, 2026 · First public version.

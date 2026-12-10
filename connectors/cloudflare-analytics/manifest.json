@@ -1,0 +1,517 @@
+{
+  "version": "1.0",
+  "name": "CloudflareAnalytics",
+  "title": "Cloudflare Analytics",
+  "description": "Traffic analytics of one Cloudflare zone from the GraphQL Analytics API, the parts a Free plan exposes: bot and AI crawler requests per page with Cloudflare's verified-bot category (hourly, no IPs), exact daily and hourly totals, daily splits by country, browser family, status, content type and IP class, and security events. Cloudflare keeps request-level data for a limited time and daily rollups longer, so the Data Marts load every completed day once and keep it; rows are written by key. Do not re-run a day of bot_requests that is already loaded: Cloudflare may sample the new answer differently, rows of the first load whose keys do not come back stay in place, and the day is counted twice. Delete the day's rows first. Three account nodes read the Workers of one Cloudflare account: worker_redirects (the _redirects file of every Worker that has one), workers (each Worker with its zone routes) and worker_domains (custom domains per Worker). They need a separate token with Account → Workers Scripts → Read.",
+  "docUrl": "https://developers.cloudflare.com/analytics/graphql-api/",
+  "baseUrl": "https://api.cloudflare.com/client/v4",
+  "rateLimit": {
+    "requests": 50,
+    "perSeconds": 60
+  },
+  "parameters": {
+    "ApiToken": {
+      "label": "API token",
+      "attributes": ["SECRET"],
+      "isRequired": true,
+      "description": "Cloudflare API token. Analytics nodes: Zone → Analytics → Read on the zone. Account nodes: Account → Workers Scripts → Read (My Profile → API Tokens).",
+      "requiredType": "string"
+    },
+    "ZoneTag": {
+      "label": "Zone ID",
+      "isRequired": true,
+      "description": "Zone ID from the API section of the zone's Overview page in the Cloudflare dashboard.",
+      "requiredType": "string"
+    },
+    "Host": {
+      "label": "Host for bot requests",
+      "isRequired": false,
+      "description": "Only the bot_requests node uses it, and that node needs it: the host whose bot traffic is loaded by page, such as www.example.com.",
+      "requiredType": "string"
+    },
+    "AccountId": {
+      "label": "Account ID",
+      "isRequired": false,
+      "description": "Only the account nodes use it (worker_redirects, workers, worker_domains): the Cloudflare account that holds the Workers (Workers & Pages → Account details).",
+      "requiredType": "string"
+    }
+  },
+  "authentication": {
+    "type": "bearer",
+    "inject": {
+      "into": "header",
+      "name": "Authorization",
+      "format": "Bearer {{ parameters.ApiToken }}"
+    }
+  },
+  "nodes": {
+    "bot_requests": {
+      "overview": "Requests from bots and AI crawlers to one host, by hour, page path, user agent, status and Cloudflare's verified-bot category. No IP addresses.",
+      "destinationName": "cloudflare_bot_requests",
+      "request": {
+        "path": "/graphql",
+        "method": "POST",
+        "headers": { "Content-Type": "application/json" },
+        "body": {
+          "query": "query CF($zone: string, $date: Date, $hour: Time, $host: string) { viewer { zones(filter: { zoneTag: $zone }) { httpRequestsAdaptiveGroups(limit: 10000, filter: { date: $date, datetimeHour: $hour, clientRequestHTTPHost: $host, OR: [ { userAgent_like: \"%bot%\" }, { userAgent_like: \"%Bot%\" }, { userAgent_like: \"%BOT%\" }, { userAgent_like: \"%crawl%\" }, { userAgent_like: \"%Crawl%\" }, { userAgent_like: \"%spider%\" }, { userAgent_like: \"%Spider%\" }, { userAgent_like: \"%User%\" }, { userAgent_like: \"%meta-external%\" }, { userAgent_like: \"%Google%\" }, { userAgent_like: \"%Gemini%\" }, { userAgent_like: \"%cohere%\" }, { userAgent_like: \"%facebookexternalhit%\" }, { userAgent_like: \"%Applebot%\" }, { userAgent_like: \"%Bytespider%\" }, { verifiedBotCategory_neq: \"\" } ] }) { count avg { sampleInterval } dimensions { datetimeHour clientRequestHTTPHost clientRequestPath clientRequestHTTPMethodName userAgent edgeResponseStatus edgeResponseContentTypeName verifiedBotCategory } } } } }",
+          "variables": {
+            "date": "{{ dateWindow.start }}",
+            "host": "{{ parameters.Host }}",
+            "hour": "{{ dateWindow.start }}T{{ stream_slice.hour }}:00:00Z",
+            "zone": "{{ parameters.ZoneTag }}"
+          }
+        }
+      },
+      "incremental": {
+        "request": { "into": "body", "format": "YYYY-MM-DD", "startPath": ["variables", "date"] },
+        "strategy": "day-by-day",
+        "endLagDays": 1
+      },
+      "partitionRouter": {
+        "type": "list",
+        "values": ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"],
+        "partitionField": "hour"
+      },
+      "recordSelector": {
+        "recordPath": ["data", "viewer", "zones", "0", "httpRequestsAdaptiveGroups"],
+        "responseFormat": "json"
+      },
+      "transformations": [
+        { "type": "add", "field": "date", "value": "{{ dateWindow.start }}" },
+        {
+          "type": "add",
+          "field": "row_key",
+          "value": "{{ record.dimensions.datetimeHour }}|{{ record.dimensions.clientRequestHTTPHost }}|{{ record.dimensions.clientRequestHTTPMethodName }}|{{ record.dimensions.clientRequestPath }}|{{ record.dimensions.edgeResponseStatus }}|{{ record.dimensions.edgeResponseContentTypeName }}|{{ record.dimensions.verifiedBotCategory }}|{{ record.dimensions.userAgent }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          { "action": "RETRY", "backoff": { "type": "constant", "delayMs": 60000 }, "httpCodes": [429] }
+        ]
+      },
+      "uniqueKeys": ["row_key"],
+      "fields": {
+        "date": { "type": "date", "description": "UTC day." },
+        "hour": { "type": "datetime", "dataPath": "dimensions.datetimeHour", "description": "Start of the UTC hour." },
+        "host": { "type": "string", "dataPath": "dimensions.clientRequestHTTPHost" },
+        "path": { "type": "string", "dataPath": "dimensions.clientRequestPath", "description": "Request path without the query string." },
+        "method": { "type": "string", "dataPath": "dimensions.clientRequestHTTPMethodName" },
+        "status": { "type": "integer", "dataPath": "dimensions.edgeResponseStatus", "description": "HTTP status Cloudflare returned." },
+        "content_type": { "type": "string", "dataPath": "dimensions.edgeResponseContentTypeName", "description": "html, md, empty (redirects), js, css, gif…" },
+        "user_agent": { "type": "string", "dataPath": "dimensions.userAgent" },
+        "verified_bot_category": { "type": "string", "dataPath": "dimensions.verifiedBotCategory", "description": "Cloudflare's verified-bot category (AI Crawler, AI Search, AI Assistant, Search Engine Crawler…). Empty when Cloudflare did not verify the bot: spoofed, unknown, or a bot Cloudflare does not list (PerplexityBot since 2025)." },
+        "requests": { "type": "integer", "dataPath": "count", "description": "Requests. An estimate when sample_interval > 1." },
+        "sample_interval": { "type": "number", "dataPath": "avg.sampleInterval", "description": "Cloudflare adaptive sampling: 1 = every request counted; 10 = one in ten, counts scaled up. Fixed by how Cloudflare stored the hour: a re-run returns nearly the same sample." },
+        "row_key": { "type": "string", "description": "Hour|host|method|path|status|content type|verified category|user agent. Unique per row. A re-run of a loaded day overwrites only the keys that come back, so delete the day's rows before reloading it." }
+      }
+    },
+    "daily_traffic": {
+      "overview": "Whole-zone daily totals from Cloudflare's exact rollups: requests, page views, unique visitors, bytes, cached and threats.",
+      "destinationName": "cloudflare_daily_traffic",
+      "request": {
+        "path": "/graphql",
+        "method": "POST",
+        "headers": { "Content-Type": "application/json" },
+        "body": {
+          "query": "query CF($zone: string, $date: Date) { viewer { zones(filter: { zoneTag: $zone }) { httpRequests1dGroups(limit: 1, filter: { date: $date }) { dimensions { date } uniq { uniques } sum { requests bytes cachedRequests cachedBytes pageViews threats encryptedRequests encryptedBytes } } } } }",
+          "variables": { "date": "{{ dateWindow.start }}", "zone": "{{ parameters.ZoneTag }}" }
+        }
+      },
+      "incremental": {
+        "request": { "into": "body", "format": "YYYY-MM-DD", "startPath": ["variables", "date"] },
+        "strategy": "day-by-day",
+        "endLagDays": 1
+      },
+      "recordSelector": {
+        "recordPath": ["data", "viewer", "zones", "0", "httpRequests1dGroups"],
+        "responseFormat": "json"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          { "action": "RETRY", "backoff": { "type": "constant", "delayMs": 60000 }, "httpCodes": [429] }
+        ]
+      },
+      "uniqueKeys": ["date"],
+      "fields": {
+        "date": { "type": "date", "dataPath": "dimensions.date" },
+        "requests": { "type": "integer", "dataPath": "sum.requests" },
+        "page_views": { "type": "integer", "dataPath": "sum.pageViews", "description": "Cloudflare page views: successful HTML responses, bots included." },
+        "uniques": { "type": "integer", "dataPath": "uniq.uniques", "description": "Unique client IPs that day." },
+        "bytes": { "type": "integer", "dataPath": "sum.bytes" },
+        "cached_requests": { "type": "integer", "dataPath": "sum.cachedRequests" },
+        "cached_bytes": { "type": "integer", "dataPath": "sum.cachedBytes" },
+        "threats": { "type": "integer", "dataPath": "sum.threats" },
+        "encrypted_requests": { "type": "integer", "dataPath": "sum.encryptedRequests" }
+      }
+    },
+    "hourly_traffic": {
+      "overview": "Whole-zone hourly totals from Cloudflare's exact rollups.",
+      "destinationName": "cloudflare_hourly_traffic",
+      "request": {
+        "path": "/graphql",
+        "method": "POST",
+        "headers": { "Content-Type": "application/json" },
+        "body": {
+          "query": "query CF($zone: string, $date: Date) { viewer { zones(filter: { zoneTag: $zone }) { httpRequests1hGroups(limit: 48, filter: { date: $date }) { dimensions { datetime } uniq { uniques } sum { requests bytes cachedRequests pageViews threats } } } } }",
+          "variables": { "date": "{{ dateWindow.start }}", "zone": "{{ parameters.ZoneTag }}" }
+        }
+      },
+      "incremental": {
+        "request": { "into": "body", "format": "YYYY-MM-DD", "startPath": ["variables", "date"] },
+        "strategy": "day-by-day",
+        "endLagDays": 1
+      },
+      "recordSelector": {
+        "recordPath": ["data", "viewer", "zones", "0", "httpRequests1hGroups"],
+        "responseFormat": "json"
+      },
+      "transformations": [
+        { "type": "add", "field": "date", "value": "{{ dateWindow.start }}" }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          { "action": "RETRY", "backoff": { "type": "constant", "delayMs": 60000 }, "httpCodes": [429] }
+        ]
+      },
+      "uniqueKeys": ["hour"],
+      "fields": {
+        "date": { "type": "date" },
+        "hour": { "type": "datetime", "dataPath": "dimensions.datetime" },
+        "requests": { "type": "integer", "dataPath": "sum.requests" },
+        "page_views": { "type": "integer", "dataPath": "sum.pageViews" },
+        "uniques": { "type": "integer", "dataPath": "uniq.uniques" },
+        "bytes": { "type": "integer", "dataPath": "sum.bytes" },
+        "cached_requests": { "type": "integer", "dataPath": "sum.cachedRequests" },
+        "threats": { "type": "integer", "dataPath": "sum.threats" }
+      }
+    },
+    "daily_by_status": {
+      "overview": "Whole-zone daily requests by HTTP status (exact).",
+      "destinationName": "cloudflare_daily_by_status",
+      "request": {
+        "path": "/graphql",
+        "method": "POST",
+        "headers": { "Content-Type": "application/json" },
+        "body": {
+          "query": "query CF($zone: string, $date: Date) { viewer { zones(filter: { zoneTag: $zone }) { httpRequests1dGroups(limit: 1, filter: { date: $date }) { sum { responseStatusMap { edgeResponseStatus requests } } } } } }",
+          "variables": { "date": "{{ dateWindow.start }}", "zone": "{{ parameters.ZoneTag }}" }
+        }
+      },
+      "incremental": {
+        "request": { "into": "body", "format": "YYYY-MM-DD", "startPath": ["variables", "date"] },
+        "strategy": "day-by-day",
+        "endLagDays": 1
+      },
+      "recordSelector": {
+        "recordPath": ["data", "viewer", "zones", "0", "httpRequests1dGroups", "0", "sum", "responseStatusMap"],
+        "responseFormat": "json"
+      },
+      "transformations": [
+        { "type": "add", "field": "date", "value": "{{ dateWindow.start }}" }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          { "action": "RETRY", "backoff": { "type": "constant", "delayMs": 60000 }, "httpCodes": [429] }
+        ]
+      },
+      "uniqueKeys": ["date", "status"],
+      "fields": {
+        "date": { "type": "date" },
+        "status": { "type": "integer", "dataPath": "edgeResponseStatus" },
+        "requests": { "type": "integer", "dataPath": "requests" }
+      }
+    },
+    "daily_by_browser": {
+      "overview": "Whole-zone daily page views by browser family (exact).",
+      "destinationName": "cloudflare_daily_by_browser",
+      "request": {
+        "path": "/graphql",
+        "method": "POST",
+        "headers": { "Content-Type": "application/json" },
+        "body": {
+          "query": "query CF($zone: string, $date: Date) { viewer { zones(filter: { zoneTag: $zone }) { httpRequests1dGroups(limit: 1, filter: { date: $date }) { sum { browserMap { uaBrowserFamily pageViews } } } } } }",
+          "variables": { "date": "{{ dateWindow.start }}", "zone": "{{ parameters.ZoneTag }}" }
+        }
+      },
+      "incremental": {
+        "request": { "into": "body", "format": "YYYY-MM-DD", "startPath": ["variables", "date"] },
+        "strategy": "day-by-day",
+        "endLagDays": 1
+      },
+      "recordSelector": {
+        "recordPath": ["data", "viewer", "zones", "0", "httpRequests1dGroups", "0", "sum", "browserMap"],
+        "responseFormat": "json"
+      },
+      "transformations": [
+        { "type": "add", "field": "date", "value": "{{ dateWindow.start }}" }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          { "action": "RETRY", "backoff": { "type": "constant", "delayMs": 60000 }, "httpCodes": [429] }
+        ]
+      },
+      "uniqueKeys": ["date", "browser_family"],
+      "fields": {
+        "date": { "type": "date" },
+        "browser_family": { "type": "string", "dataPath": "uaBrowserFamily" },
+        "page_views": { "type": "integer", "dataPath": "pageViews", "description": "Page views by browser family as Cloudflare reads the user agent; bot families such as BingBot, AppleBot appear here too." }
+      }
+    },
+    "daily_by_country": {
+      "overview": "Whole-zone daily requests, bytes and threats by client country (exact).",
+      "destinationName": "cloudflare_daily_by_country",
+      "request": {
+        "path": "/graphql",
+        "method": "POST",
+        "headers": { "Content-Type": "application/json" },
+        "body": {
+          "query": "query CF($zone: string, $date: Date) { viewer { zones(filter: { zoneTag: $zone }) { httpRequests1dGroups(limit: 1, filter: { date: $date }) { sum { countryMap { clientCountryName requests bytes threats } } } } } }",
+          "variables": { "date": "{{ dateWindow.start }}", "zone": "{{ parameters.ZoneTag }}" }
+        }
+      },
+      "incremental": {
+        "request": { "into": "body", "format": "YYYY-MM-DD", "startPath": ["variables", "date"] },
+        "strategy": "day-by-day",
+        "endLagDays": 1
+      },
+      "recordSelector": {
+        "recordPath": ["data", "viewer", "zones", "0", "httpRequests1dGroups", "0", "sum", "countryMap"],
+        "responseFormat": "json"
+      },
+      "transformations": [
+        { "type": "add", "field": "date", "value": "{{ dateWindow.start }}" }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          { "action": "RETRY", "backoff": { "type": "constant", "delayMs": 60000 }, "httpCodes": [429] }
+        ]
+      },
+      "uniqueKeys": ["date", "country"],
+      "fields": {
+        "date": { "type": "date" },
+        "country": { "type": "string", "dataPath": "clientCountryName" },
+        "requests": { "type": "integer", "dataPath": "requests" },
+        "bytes": { "type": "integer", "dataPath": "bytes" },
+        "threats": { "type": "integer", "dataPath": "threats" }
+      }
+    },
+    "daily_by_ip_class": {
+      "overview": "Whole-zone daily requests by Cloudflare IP class: searchEngine, badHost, tor, allowlist, monitoringService, unknown… (exact).",
+      "destinationName": "cloudflare_daily_by_ip_class",
+      "request": {
+        "path": "/graphql",
+        "method": "POST",
+        "headers": { "Content-Type": "application/json" },
+        "body": {
+          "query": "query CF($zone: string, $date: Date) { viewer { zones(filter: { zoneTag: $zone }) { httpRequests1dGroups(limit: 1, filter: { date: $date }) { sum { ipClassMap { ipType requests } } } } } }",
+          "variables": { "date": "{{ dateWindow.start }}", "zone": "{{ parameters.ZoneTag }}" }
+        }
+      },
+      "incremental": {
+        "request": { "into": "body", "format": "YYYY-MM-DD", "startPath": ["variables", "date"] },
+        "strategy": "day-by-day",
+        "endLagDays": 1
+      },
+      "recordSelector": {
+        "recordPath": ["data", "viewer", "zones", "0", "httpRequests1dGroups", "0", "sum", "ipClassMap"],
+        "responseFormat": "json"
+      },
+      "transformations": [
+        { "type": "add", "field": "date", "value": "{{ dateWindow.start }}" }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          { "action": "RETRY", "backoff": { "type": "constant", "delayMs": 60000 }, "httpCodes": [429] }
+        ]
+      },
+      "uniqueKeys": ["date", "ip_class"],
+      "fields": {
+        "date": { "type": "date" },
+        "ip_class": { "type": "string", "dataPath": "ipType" },
+        "requests": { "type": "integer", "dataPath": "requests" }
+      }
+    },
+    "daily_by_content_type": {
+      "overview": "Whole-zone daily requests and bytes by response content type (exact).",
+      "destinationName": "cloudflare_daily_by_content_type",
+      "request": {
+        "path": "/graphql",
+        "method": "POST",
+        "headers": { "Content-Type": "application/json" },
+        "body": {
+          "query": "query CF($zone: string, $date: Date) { viewer { zones(filter: { zoneTag: $zone }) { httpRequests1dGroups(limit: 1, filter: { date: $date }) { sum { contentTypeMap { edgeResponseContentTypeName requests bytes } } } } } }",
+          "variables": { "date": "{{ dateWindow.start }}", "zone": "{{ parameters.ZoneTag }}" }
+        }
+      },
+      "incremental": {
+        "request": { "into": "body", "format": "YYYY-MM-DD", "startPath": ["variables", "date"] },
+        "strategy": "day-by-day",
+        "endLagDays": 1
+      },
+      "recordSelector": {
+        "recordPath": ["data", "viewer", "zones", "0", "httpRequests1dGroups", "0", "sum", "contentTypeMap"],
+        "responseFormat": "json"
+      },
+      "transformations": [
+        { "type": "add", "field": "date", "value": "{{ dateWindow.start }}" }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          { "action": "RETRY", "backoff": { "type": "constant", "delayMs": 60000 }, "httpCodes": [429] }
+        ]
+      },
+      "uniqueKeys": ["date", "content_type"],
+      "fields": {
+        "date": { "type": "date" },
+        "content_type": { "type": "string", "dataPath": "edgeResponseContentTypeName" },
+        "requests": { "type": "integer", "dataPath": "requests" },
+        "bytes": { "type": "integer", "dataPath": "bytes" }
+      }
+    },
+    "security_events": {
+      "overview": "Security events (WAF managed rules, browser integrity check and other blocks or challenges), one row per event, without the client IP.",
+      "destinationName": "cloudflare_security_events",
+      "request": {
+        "path": "/graphql",
+        "method": "POST",
+        "headers": { "Content-Type": "application/json" },
+        "body": {
+          "query": "query CF($zone: string, $date: Date) { viewer { zones(filter: { zoneTag: $zone }) { firewallEventsAdaptive(limit: 10000, filter: { date: $date }) { rayName datetime action source ruleId description clientRequestHTTPHost clientRequestPath clientRequestHTTPMethodName userAgent clientCountryName edgeResponseStatus sampleInterval } } } }",
+          "variables": { "date": "{{ dateWindow.start }}", "zone": "{{ parameters.ZoneTag }}" }
+        }
+      },
+      "incremental": {
+        "request": { "into": "body", "format": "YYYY-MM-DD", "startPath": ["variables", "date"] },
+        "strategy": "day-by-day",
+        "endLagDays": 1
+      },
+      "recordSelector": {
+        "recordPath": ["data", "viewer", "zones", "0", "firewallEventsAdaptive"],
+        "responseFormat": "json"
+      },
+      "transformations": [
+        { "type": "add", "field": "date", "value": "{{ dateWindow.start }}" }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          { "action": "RETRY", "backoff": { "type": "constant", "delayMs": 60000 }, "httpCodes": [429] }
+        ]
+      },
+      "uniqueKeys": ["ray_name"],
+      "fields": {
+        "date": { "type": "date" },
+        "event_time": { "type": "datetime", "dataPath": "datetime" },
+        "ray_name": { "type": "string", "dataPath": "rayName", "description": "Cloudflare Ray ID of the request." },
+        "action": { "type": "string", "dataPath": "action", "description": "block, managed_challenge, js_challenge, log…" },
+        "source": { "type": "string", "dataPath": "source", "description": "firewallManaged (WAF managed rules), bic (browser integrity check), securitylevel…" },
+        "rule_id": { "type": "string", "dataPath": "ruleId" },
+        "description": { "type": "string", "dataPath": "description" },
+        "host": { "type": "string", "dataPath": "clientRequestHTTPHost" },
+        "path": { "type": "string", "dataPath": "clientRequestPath" },
+        "method": { "type": "string", "dataPath": "clientRequestHTTPMethodName" },
+        "user_agent": { "type": "string", "dataPath": "userAgent" },
+        "country": { "type": "string", "dataPath": "clientCountryName" },
+        "status": { "type": "integer", "dataPath": "edgeResponseStatus" },
+        "sample_interval": { "type": "number", "dataPath": "sampleInterval" }
+      }
+    },
+    "workers": {
+      "overview": "Every Worker in the account with its zone routes (such as www.example.com/*), to tell which host a Worker serves. A full refresh each run.",
+      "destinationName": "cloudflare_workers",
+      "request": {
+        "path": "/accounts/{{ parameters.AccountId }}/workers/scripts",
+        "method": "GET"
+      },
+      "isFullRefresh": true,
+      "recordSelector": {
+        "recordPath": ["result"],
+        "responseFormat": "json"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          { "action": "RETRY", "backoff": { "type": "constant", "delayMs": 60000 }, "httpCodes": [429] }
+        ]
+      },
+      "uniqueKeys": ["worker"],
+      "fields": {
+        "worker": { "type": "string", "dataPath": "id", "description": "Worker name." },
+        "routes": { "type": "array", "dataPath": "routes", "description": "Zone routes as JSON: [{pattern, script}]. Empty when the Worker is reached only through custom domains or other Workers." },
+        "has_assets": { "type": "boolean", "dataPath": "has_assets", "description": "The Worker serves static assets; only such a Worker can have a _redirects file." },
+        "created_on": { "type": "datetime", "dataPath": "created_on" },
+        "modified_on": { "type": "datetime", "dataPath": "modified_on", "description": "Last deploy of the Worker." }
+      }
+    },
+    "worker_domains": {
+      "overview": "Custom domains attached to the Workers of the account: one row per hostname. A full refresh each run.",
+      "destinationName": "cloudflare_worker_domains",
+      "request": {
+        "path": "/accounts/{{ parameters.AccountId }}/workers/domains",
+        "method": "GET"
+      },
+      "isFullRefresh": true,
+      "recordSelector": {
+        "recordPath": ["result"],
+        "responseFormat": "json"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          { "action": "RETRY", "backoff": { "type": "constant", "delayMs": 60000 }, "httpCodes": [429] }
+        ]
+      },
+      "uniqueKeys": ["hostname", "environment"],
+      "fields": {
+        "hostname": { "type": "string", "dataPath": "hostname" },
+        "worker": { "type": "string", "dataPath": "service", "description": "Worker name." },
+        "environment": { "type": "string", "dataPath": "environment" },
+        "zone_name": { "type": "string", "dataPath": "zone_name" },
+        "enabled": { "type": "boolean", "dataPath": "enabled" }
+      }
+    },
+    "worker_redirects": {
+      "overview": "The _redirects file of the latest version of every Worker in the account that has one: one row per Worker, the file as base64 text. A full refresh each run, so the table holds the rules the sites answer with now. A new Worker is picked up on its own.",
+      "destinationName": "cloudflare_worker_redirects",
+      "request": {
+        "path": "/accounts/{{ parameters.AccountId }}/workers/workers/{{ stream_slice.worker }}/versions/latest",
+        "method": "GET",
+        "queryParameters": { "include": "modules" }
+      },
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "key": "id",
+          "request": {
+            "path": "/accounts/{{ parameters.AccountId }}/workers/scripts",
+            "method": "GET"
+          },
+          "recordPath": ["result"]
+        },
+        "partitionField": "worker"
+      },
+      "isFullRefresh": true,
+      "recordSelector": {
+        "recordPath": ["result", "modules"],
+        "responseFormat": "json"
+      },
+      "recordFilter": {
+        "path": ["name"],
+        "value": "_redirects",
+        "operator": "equals"
+      },
+      "transformations": [
+        { "type": "add", "field": "worker", "value": "{{ stream_slice.worker }}" }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          { "action": "RETRY", "backoff": { "type": "constant", "delayMs": 60000 }, "httpCodes": [429] }
+        ]
+      },
+      "uniqueKeys": ["worker", "file_name"],
+      "fields": {
+        "worker": { "type": "string", "description": "Worker name." },
+        "file_name": { "type": "string", "dataPath": "name", "description": "Always _redirects." },
+        "content_type": { "type": "string", "dataPath": "content_type" },
+        "content_base64": { "type": "string", "dataPath": "content_base64", "description": "The whole _redirects file, base64. One rule per line: source, destination, status. Decode it in SQL with your warehouse's base64 function." }
+      }
+    }
+  }
+}

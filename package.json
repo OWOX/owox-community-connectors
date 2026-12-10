@@ -1,0 +1,16 @@
+{
+  "name": "owox-community-connectors",
+  "private": true,
+  "type": "module",
+  "description": "Custom connectors for OWOX Data Marts, shared by the community",
+  "license": "MIT",
+  "scripts": {
+    "validate": "node scripts/validate.mjs"
+  },
+  "devDependencies": {
+    "@owox/connectors": "0.47.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
