@@ -1,0 +1,2241 @@
+{
+  "name": "Stripe",
+  "nodes": {
+    "events": {
+      "title": "Events",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stripe object id, unique across the account."
+        },
+        "type": {
+          "type": "string",
+          "description": "Event type, e.g. invoice.paid, charge.succeeded, customer.subscription.deleted."
+        },
+        "created": {
+          "type": "integer",
+          "description": "When Stripe created the object, as Unix time in seconds (UTC). The field the daily window filters on."
+        },
+        "livemode": {
+          "type": "boolean",
+          "description": "true for live-mode objects, false for test mode."
+        },
+        "object_id": {
+          "type": "string",
+          "dataPath": "data.object.id",
+          "description": "Id of the object the event concerns."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your Stripe account id (acct_…) as entered in the connector; lets several Stripe accounts share one table."
+        },
+        "request_id": {
+          "type": "string",
+          "dataPath": "request.id",
+          "description": "Id of the API request that caused the event; null for automatic events."
+        },
+        "api_version": {
+          "type": "string",
+          "description": "API version the event payload is rendered in."
+        },
+        "object_type": {
+          "type": "string",
+          "dataPath": "data.object.object",
+          "description": "Type of that object: invoice, charge, subscription, …"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "dataPath": "request.idempotency_key",
+          "description": "Idempotency key of that request."
+        },
+        "pending_webhooks": {
+          "type": "integer",
+          "description": "Webhooks still to be delivered for this event."
+        }
+      },
+      "request": {
+        "path": "/v1/events",
+        "method": "GET",
+        "headers": {
+          "Stripe-Version": "2024-06-20"
+        },
+        "queryParameters": {
+          "limit": "100"
+        }
+      },
+      "overview": "The audit trail: every change Stripe recorded (invoice.paid, customer.subscription.updated, charge.refunded, …) with the id of the object it concerns. Stripe keeps 30 days of events, so the daily window is the only way to retain history.",
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "data",
+            "99",
+            "id"
+          ]
+        },
+        "cursorParam": "starting_after",
+        "stopCondition": {
+          "path": [
+            "has_more"
+          ],
+          "equals": false
+        }
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "X",
+          "endName": "created[lte]",
+          "startName": "created[gte]"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "backoff": {
+          "type": "exponential",
+          "baseMs": 1000,
+          "factor": 2
+        },
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "destinationName": "stripe_events",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ]
+    },
+    "prices": {
+      "title": "Prices",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stripe object id, unique across the account."
+        },
+        "type": {
+          "type": "string",
+          "description": "one_time or recurring."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the price can be used on new subscriptions."
+        },
+        "created": {
+          "type": "integer",
+          "description": "When Stripe created the object, as Unix time in seconds (UTC). The field the daily window filters on."
+        },
+        "product": {
+          "type": "string",
+          "description": "Product id (prod_). Join to products."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Three-letter ISO currency code, lowercase."
+        },
+        "livemode": {
+          "type": "boolean",
+          "description": "true for live-mode objects, false for test mode."
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Metadata object as a JSON string."
+        },
+        "nickname": {
+          "type": "string",
+          "description": "Price nickname (plan name)."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your Stripe account id (acct_…) as entered in the connector; lets several Stripe accounts share one table."
+        },
+        "lookup_key": {
+          "type": "string",
+          "description": "Your own key for the price."
+        },
+        "unit_amount": {
+          "type": "integer",
+          "description": "Price per unit in the smallest currency unit (cents for USD); null for tiered or metered prices."
+        },
+        "tax_behavior": {
+          "type": "string",
+          "description": "inclusive, exclusive or unspecified."
+        },
+        "billing_scheme": {
+          "type": "string",
+          "description": "per_unit or tiered."
+        },
+        "recurring_interval": {
+          "type": "string",
+          "dataPath": "recurring.interval",
+          "description": "month, year, week or day for recurring prices."
+        },
+        "recurring_usage_type": {
+          "type": "string",
+          "dataPath": "recurring.usage_type",
+          "description": "licensed or metered."
+        },
+        "recurring_interval_count": {
+          "type": "integer",
+          "dataPath": "recurring.interval_count",
+          "description": "Intervals per billing cycle."
+        }
+      },
+      "request": {
+        "path": "/v1/prices",
+        "method": "GET",
+        "headers": {
+          "Stripe-Version": "2024-06-20"
+        },
+        "queryParameters": {
+          "limit": "100"
+        }
+      },
+      "overview": "Every price (plan) of every product, active or not, with amount, currency and billing interval. Full refresh.",
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "data",
+            "99",
+            "id"
+          ]
+        },
+        "cursorParam": "starting_after",
+        "stopCondition": {
+          "path": [
+            "has_more"
+          ],
+          "equals": false
+        }
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "errorHandler": {
+        "backoff": {
+          "type": "exponential",
+          "baseMs": 1000,
+          "factor": 2
+        },
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "destinationName": "stripe_prices",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ]
+    },
+    "charges": {
+      "title": "Charges",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stripe object id, unique across the account."
+        },
+        "paid": {
+          "type": "boolean",
+          "description": "true when the charge succeeded or was successfully authorized."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Amount requested in the smallest currency unit (cents for USD)."
+        },
+        "status": {
+          "type": "string",
+          "description": "succeeded, pending or failed."
+        },
+        "created": {
+          "type": "integer",
+          "description": "When Stripe created the object, as Unix time in seconds (UTC). The field the daily window filters on."
+        },
+        "invoice": {
+          "type": "string",
+          "description": "Invoice id (in_) when the charge paid an invoice. Join to invoices."
+        },
+        "captured": {
+          "type": "boolean",
+          "description": "true when the charge was captured (funds taken), false for an uncaptured authorization."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Three-letter ISO currency code, lowercase."
+        },
+        "customer": {
+          "type": "string",
+          "description": "Customer id (cus_). Join to customers."
+        },
+        "disputed": {
+          "type": "boolean",
+          "description": "true when a dispute (chargeback) exists on this charge."
+        },
+        "livemode": {
+          "type": "boolean",
+          "description": "true for live-mode objects, false for test mode."
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Metadata object your systems attached (order ids, plan names) as a JSON string."
+        },
+        "refunded": {
+          "type": "boolean",
+          "description": "true when the charge is fully refunded."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your Stripe account id (acct_…) as entered in the connector; lets several Stripe accounts share one table."
+        },
+        "card_brand": {
+          "type": "string",
+          "dataPath": "payment_method_details.card.brand",
+          "description": "Card brand: visa, mastercard, amex, …"
+        },
+        "card_last4": {
+          "type": "string",
+          "dataPath": "payment_method_details.card.last4",
+          "description": "Last four digits of the card."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description set when the charge was created."
+        },
+        "card_country": {
+          "type": "string",
+          "dataPath": "payment_method_details.card.country",
+          "description": "Two-letter issuing country of the card."
+        },
+        "card_funding": {
+          "type": "string",
+          "dataPath": "payment_method_details.card.funding",
+          "description": "credit, debit or prepaid."
+        },
+        "failure_code": {
+          "type": "string",
+          "description": "Error code when the charge failed (card_declined, insufficient_funds, …)."
+        },
+        "receipt_email": {
+          "type": "string",
+          "description": "Email the receipt was sent to."
+        },
+        "payment_intent": {
+          "type": "string",
+          "description": "Payment intent id (pi_) this charge belongs to. Join to payment_intents."
+        },
+        "payment_method": {
+          "type": "string",
+          "description": "Payment method id (pm_) used."
+        },
+        "amount_captured": {
+          "type": "integer",
+          "description": "Amount actually captured in the smallest currency unit (cents for USD); equals amount unless the charge was authorized for more."
+        },
+        "amount_refunded": {
+          "type": "integer",
+          "description": "Amount refunded so far in the smallest currency unit (cents for USD); grows after creation."
+        },
+        "billing_country": {
+          "type": "string",
+          "dataPath": "billing_details.address.country",
+          "description": "Two-letter country from the billing address."
+        },
+        "failure_message": {
+          "type": "string",
+          "description": "Human-readable failure reason."
+        },
+        "outcome_risk_level": {
+          "type": "string",
+          "dataPath": "outcome.risk_level",
+          "description": "Stripe Radar risk level: normal, elevated, highest."
+        },
+        "balance_transaction": {
+          "type": "string",
+          "description": "Balance transaction id (txn_) carrying this charge's fee and net. Join to balance_transactions."
+        },
+        "payment_method_type": {
+          "type": "string",
+          "dataPath": "payment_method_details.type",
+          "description": "Payment method family: card, link, sepa_debit, us_bank_account, …"
+        },
+        "statement_descriptor": {
+          "type": "string",
+          "description": "Text shown on the customer's card statement."
+        },
+        "outcome_network_status": {
+          "type": "string",
+          "dataPath": "outcome.network_status",
+          "description": "approved_by_network, declined_by_network, not_sent_to_network or reversed_after_approval."
+        },
+        "outcome_seller_message": {
+          "type": "string",
+          "dataPath": "outcome.seller_message",
+          "description": "Human-readable outcome from Stripe."
+        }
+      },
+      "request": {
+        "path": "/v1/charges",
+        "method": "GET",
+        "headers": {
+          "Stripe-Version": "2024-06-20"
+        },
+        "queryParameters": {
+          "limit": "100"
+        }
+      },
+      "overview": "One row per charge attempt: amount, outcome, card details, who paid and which invoice or payment intent it belongs to. amount_refunded and disputed change after creation, so re-run a backfill over the last 60 days once a month, or read money from balance_transactions.",
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "data",
+            "99",
+            "id"
+          ]
+        },
+        "cursorParam": "starting_after",
+        "stopCondition": {
+          "path": [
+            "has_more"
+          ],
+          "equals": false
+        }
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "X",
+          "endName": "created[lte]",
+          "startName": "created[gte]"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "backoff": {
+          "type": "exponential",
+          "baseMs": 1000,
+          "factor": 2
+        },
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "destinationName": "stripe_charges",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ]
+    },
+    "payouts": {
+      "title": "Payouts",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stripe object id, unique across the account."
+        },
+        "type": {
+          "type": "string",
+          "description": "bank_account or card."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Amount sent to the bank in the smallest currency unit (cents for USD)."
+        },
+        "method": {
+          "type": "string",
+          "description": "standard or instant."
+        },
+        "status": {
+          "type": "string",
+          "description": "paid, pending, in_transit, canceled or failed."
+        },
+        "created": {
+          "type": "integer",
+          "description": "When Stripe created the object, as Unix time in seconds (UTC). The field the daily window filters on."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Three-letter ISO currency code, lowercase."
+        },
+        "livemode": {
+          "type": "boolean",
+          "description": "true for live-mode objects, false for test mode."
+        },
+        "automatic": {
+          "type": "boolean",
+          "description": "true for payouts Stripe created on the payout schedule, false for manual ones."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your Stripe account id (acct_…) as entered in the connector; lets several Stripe accounts share one table."
+        },
+        "description": {
+          "type": "string",
+          "description": "Stripe's description, usually STRIPE PAYOUT."
+        },
+        "destination": {
+          "type": "string",
+          "description": "Bank account (ba_) or card (card_) the payout went to."
+        },
+        "source_type": {
+          "type": "string",
+          "description": "Balance type paid out: card, bank_account or fpx."
+        },
+        "arrival_date": {
+          "type": "integer",
+          "description": "Date the funds are expected in (or arrived at) the bank. The cash date, as Unix time in seconds (UTC)."
+        },
+        "failure_code": {
+          "type": "string",
+          "description": "Why a payout failed (account_closed, no_account, …)."
+        },
+        "failure_message": {
+          "type": "string",
+          "description": "Human-readable failure reason."
+        },
+        "balance_transaction": {
+          "type": "string",
+          "description": "Balance transaction id (txn_) of the payout itself (type payout). Join to balance_transactions."
+        },
+        "statement_descriptor": {
+          "type": "string",
+          "description": "Text on the bank statement."
+        }
+      },
+      "request": {
+        "path": "/v1/payouts",
+        "method": "GET",
+        "headers": {
+          "Stripe-Version": "2024-06-20"
+        },
+        "queryParameters": {
+          "limit": "100"
+        }
+      },
+      "overview": "One row per transfer from the Stripe balance to the bank account: amount, arrival date, status. The bridge between Stripe and bank statements; the balance transactions inside a payout sum to its amount.",
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "data",
+            "99",
+            "id"
+          ]
+        },
+        "cursorParam": "starting_after",
+        "stopCondition": {
+          "path": [
+            "has_more"
+          ],
+          "equals": false
+        }
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "X",
+          "endName": "created[lte]",
+          "startName": "created[gte]"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "backoff": {
+          "type": "exponential",
+          "baseMs": 1000,
+          "factor": 2
+        },
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "destinationName": "stripe_payouts",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ]
+    },
+    "refunds": {
+      "title": "Refunds",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stripe object id, unique across the account."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Refunded amount in the smallest currency unit (cents for USD)."
+        },
+        "charge": {
+          "type": "string",
+          "description": "Charge id (ch_) refunded. Join to charges."
+        },
+        "reason": {
+          "type": "string",
+          "description": "duplicate, fraudulent, requested_by_customer or expired_uncaptured_charge; null when not given."
+        },
+        "status": {
+          "type": "string",
+          "description": "pending, requires_action, succeeded, failed or canceled."
+        },
+        "created": {
+          "type": "integer",
+          "description": "When Stripe created the object, as Unix time in seconds (UTC). The field the daily window filters on."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Three-letter ISO currency code, lowercase."
+        },
+        "livemode": {
+          "type": "boolean",
+          "description": "true for live-mode objects, false for test mode."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your Stripe account id (acct_…) as entered in the connector; lets several Stripe accounts share one table."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional description."
+        },
+        "payment_intent": {
+          "type": "string",
+          "description": "Payment intent id (pi_) refunded."
+        },
+        "receipt_number": {
+          "type": "string",
+          "description": "Receipt number shown to the customer."
+        },
+        "balance_transaction": {
+          "type": "string",
+          "description": "Balance transaction id (txn_) of the refund. Join to balance_transactions."
+        }
+      },
+      "request": {
+        "path": "/v1/refunds",
+        "method": "GET",
+        "headers": {
+          "Stripe-Version": "2024-06-20"
+        },
+        "queryParameters": {
+          "limit": "100"
+        }
+      },
+      "overview": "One row per refund: how much was returned on which charge, why, and the balance transaction that reversed the money.",
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "data",
+            "99",
+            "id"
+          ]
+        },
+        "cursorParam": "starting_after",
+        "stopCondition": {
+          "path": [
+            "has_more"
+          ],
+          "equals": false
+        }
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "X",
+          "endName": "created[lte]",
+          "startName": "created[gte]"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "backoff": {
+          "type": "exponential",
+          "baseMs": 1000,
+          "factor": 2
+        },
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "destinationName": "stripe_refunds",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ]
+    },
+    "disputes": {
+      "title": "Disputes",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stripe object id, unique across the account."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Disputed amount in the smallest currency unit (cents for USD)."
+        },
+        "charge": {
+          "type": "string",
+          "description": "Charge id (ch_) disputed. Join to charges."
+        },
+        "reason": {
+          "type": "string",
+          "description": "fraudulent, product_not_received, duplicate, subscription_canceled, credit_not_processed, general, …"
+        },
+        "status": {
+          "type": "string",
+          "description": "warning_needs_response, warning_under_review, warning_closed, needs_response, under_review, won or lost."
+        },
+        "created": {
+          "type": "integer",
+          "description": "When Stripe created the object, as Unix time in seconds (UTC). The field the daily window filters on."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Three-letter ISO currency code, lowercase."
+        },
+        "livemode": {
+          "type": "boolean",
+          "description": "true for live-mode objects, false for test mode."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your Stripe account id (acct_…) as entered in the connector; lets several Stripe accounts share one table."
+        },
+        "payment_intent": {
+          "type": "string",
+          "description": "Payment intent id (pi_) disputed."
+        },
+        "evidence_due_by": {
+          "type": "integer",
+          "dataPath": "evidence_details.due_by",
+          "description": "Deadline to submit evidence, as Unix time in seconds (UTC)."
+        },
+        "balance_transactions": {
+          "type": "array",
+          "description": "JSON list of the balance transactions (debit and, if won, credit) tied to the dispute."
+        },
+        "is_charge_refundable": {
+          "type": "boolean",
+          "description": "Whether the charge can still be refunded instead of fought."
+        },
+        "evidence_has_evidence": {
+          "type": "boolean",
+          "dataPath": "evidence_details.has_evidence",
+          "description": "Whether evidence has been submitted."
+        }
+      },
+      "request": {
+        "path": "/v1/disputes",
+        "method": "GET",
+        "headers": {
+          "Stripe-Version": "2024-06-20"
+        },
+        "queryParameters": {
+          "limit": "100"
+        }
+      },
+      "overview": "One row per dispute (chargeback) with its status and evidence deadline. A dispute debits the amount plus a dispute fee from the balance; both show in balance_transactions.",
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "data",
+            "99",
+            "id"
+          ]
+        },
+        "cursorParam": "starting_after",
+        "stopCondition": {
+          "path": [
+            "has_more"
+          ],
+          "equals": false
+        }
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "X",
+          "endName": "created[lte]",
+          "startName": "created[gte]"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "backoff": {
+          "type": "exponential",
+          "baseMs": 1000,
+          "factor": 2
+        },
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "destinationName": "stripe_disputes",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ]
+    },
+    "invoices": {
+      "title": "Invoices",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stripe object id, unique across the account."
+        },
+        "tax": {
+          "type": "integer",
+          "description": "Tax amount in the smallest currency unit (cents for USD)."
+        },
+        "paid": {
+          "type": "boolean",
+          "description": "Whether the invoice is paid."
+        },
+        "total": {
+          "type": "integer",
+          "description": "Total after discounts and tax in the smallest currency unit (cents for USD)."
+        },
+        "charge": {
+          "type": "string",
+          "description": "Charge id (ch_) that paid it. Join to charges."
+        },
+        "number": {
+          "type": "string",
+          "description": "Invoice number shown to the customer."
+        },
+        "status": {
+          "type": "string",
+          "description": "draft, open, paid, uncollectible or void."
+        },
+        "created": {
+          "type": "integer",
+          "description": "When Stripe created the object, as Unix time in seconds (UTC). The field the daily window filters on."
+        },
+        "paid_at": {
+          "type": "integer",
+          "dataPath": "status_transitions.paid_at",
+          "description": "When the invoice was paid, as Unix time in seconds (UTC)."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Three-letter ISO currency code, lowercase."
+        },
+        "customer": {
+          "type": "string",
+          "description": "Customer id (cus_). Join to customers."
+        },
+        "due_date": {
+          "type": "integer",
+          "description": "When payment is due (send_invoice collection), as Unix time in seconds (UTC)."
+        },
+        "livemode": {
+          "type": "boolean",
+          "description": "true for live-mode objects, false for test mode."
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Metadata object as a JSON string."
+        },
+        "subtotal": {
+          "type": "integer",
+          "description": "Sum of line items before discounts and tax in the smallest currency unit (cents for USD)."
+        },
+        "attempted": {
+          "type": "boolean",
+          "description": "Whether payment was attempted."
+        },
+        "voided_at": {
+          "type": "integer",
+          "dataPath": "status_transitions.voided_at",
+          "description": "When the invoice was voided, as Unix time in seconds (UTC)."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your Stripe account id (acct_…) as entered in the connector; lets several Stripe accounts share one table."
+        },
+        "amount_due": {
+          "type": "integer",
+          "description": "Amount still to collect when finalized in the smallest currency unit (cents for USD)."
+        },
+        "period_end": {
+          "type": "integer",
+          "description": "End of the usage period, as Unix time in seconds (UTC)."
+        },
+        "amount_paid": {
+          "type": "integer",
+          "description": "Amount paid in the smallest currency unit (cents for USD)."
+        },
+        "finalized_at": {
+          "type": "integer",
+          "dataPath": "status_transitions.finalized_at",
+          "description": "When the invoice was finalized, as Unix time in seconds (UTC)."
+        },
+        "period_start": {
+          "type": "integer",
+          "description": "Start of the usage period the invoice covers, as Unix time in seconds (UTC)."
+        },
+        "subscription": {
+          "type": "string",
+          "description": "Subscription id (sub_) when the invoice bills a subscription. Join to subscriptions."
+        },
+        "attempt_count": {
+          "type": "integer",
+          "description": "Number of payment attempts made."
+        },
+        "billing_reason": {
+          "type": "string",
+          "description": "subscription_create, subscription_cycle, subscription_update, manual, upcoming, …"
+        },
+        "payment_intent": {
+          "type": "string",
+          "description": "Payment intent id (pi_)."
+        },
+        "amount_remaining": {
+          "type": "integer",
+          "description": "Amount outstanding in the smallest currency unit (cents for USD)."
+        },
+        "starting_balance": {
+          "type": "integer",
+          "description": "Customer balance applied at creation in the smallest currency unit (cents for USD)."
+        },
+        "collection_method": {
+          "type": "string",
+          "description": "charge_automatically or send_invoice."
+        },
+        "hosted_invoice_url": {
+          "type": "string",
+          "description": "Link to the hosted invoice page."
+        }
+      },
+      "request": {
+        "path": "/v1/invoices",
+        "method": "GET",
+        "headers": {
+          "Stripe-Version": "2024-06-20"
+        },
+        "queryParameters": {
+          "limit": "100"
+        }
+      },
+      "overview": "One row per invoice with amounts, status and period. Status moves from draft to open to paid (or void, uncollectible) after creation, so re-run a backfill over the last 60 days once a month. Line items are in invoice_line_items.",
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "data",
+            "99",
+            "id"
+          ]
+        },
+        "cursorParam": "starting_after",
+        "stopCondition": {
+          "path": [
+            "has_more"
+          ],
+          "equals": false
+        }
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "X",
+          "endName": "created[lte]",
+          "startName": "created[gte]"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "backoff": {
+          "type": "exponential",
+          "baseMs": 1000,
+          "factor": 2
+        },
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "destinationName": "stripe_invoices",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ]
+    },
+    "products": {
+      "title": "Products",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stripe object id, unique across the account."
+        },
+        "name": {
+          "type": "string",
+          "description": "Product name."
+        },
+        "type": {
+          "type": "string",
+          "description": "service or good."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the product can be sold."
+        },
+        "created": {
+          "type": "integer",
+          "description": "When Stripe created the object, as Unix time in seconds (UTC). The field the daily window filters on."
+        },
+        "updated": {
+          "type": "integer",
+          "description": "Last update time, as Unix time in seconds (UTC)."
+        },
+        "livemode": {
+          "type": "boolean",
+          "description": "true for live-mode objects, false for test mode."
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Metadata object as a JSON string."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your Stripe account id (acct_…) as entered in the connector; lets several Stripe accounts share one table."
+        },
+        "unit_label": {
+          "type": "string",
+          "description": "Label for units (seat, GB) shown on invoices."
+        },
+        "description": {
+          "type": "string",
+          "description": "Product description."
+        },
+        "default_price": {
+          "type": "string",
+          "description": "Default price id (price_)."
+        },
+        "statement_descriptor": {
+          "type": "string",
+          "description": "Statement descriptor override."
+        }
+      },
+      "request": {
+        "path": "/v1/products",
+        "method": "GET",
+        "headers": {
+          "Stripe-Version": "2024-06-20"
+        },
+        "queryParameters": {
+          "limit": "100"
+        }
+      },
+      "overview": "The catalogue: every product, active or not. Full refresh. Names for prices, line items and subscription items.",
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "data",
+            "99",
+            "id"
+          ]
+        },
+        "cursorParam": "starting_after",
+        "stopCondition": {
+          "path": [
+            "has_more"
+          ],
+          "equals": false
+        }
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "errorHandler": {
+        "backoff": {
+          "type": "exponential",
+          "baseMs": 1000,
+          "factor": 2
+        },
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "destinationName": "stripe_products",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ]
+    },
+    "customers": {
+      "title": "Customers",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stripe object id, unique across the account."
+        },
+        "name": {
+          "type": "string",
+          "description": "Customer or company name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Customer email."
+        },
+        "balance": {
+          "type": "integer",
+          "description": "Account balance in the smallest currency unit (cents for USD): negative means credit the next invoice applies, positive means owed."
+        },
+        "created": {
+          "type": "integer",
+          "description": "When Stripe created the object, as Unix time in seconds (UTC). The field the daily window filters on."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency the customer is billed in, set after the first invoice."
+        },
+        "livemode": {
+          "type": "boolean",
+          "description": "true for live-mode objects, false for test mode."
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Metadata object your systems attached as a JSON string."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your Stripe account id (acct_…) as entered in the connector; lets several Stripe accounts share one table."
+        },
+        "delinquent": {
+          "type": "boolean",
+          "description": "true when the latest invoice is unpaid past its due date."
+        },
+        "tax_exempt": {
+          "type": "string",
+          "description": "none, exempt or reverse."
+        },
+        "description": {
+          "type": "string",
+          "description": "Free-text description."
+        },
+        "address_city": {
+          "type": "string",
+          "dataPath": "address.city",
+          "description": "Billing city."
+        },
+        "default_source": {
+          "type": "string",
+          "description": "Legacy default source id."
+        },
+        "invoice_prefix": {
+          "type": "string",
+          "description": "Prefix Stripe uses for this customer's invoice numbers."
+        },
+        "address_country": {
+          "type": "string",
+          "dataPath": "address.country",
+          "description": "Two-letter country of the billing address."
+        },
+        "default_payment_method": {
+          "type": "string",
+          "dataPath": "invoice_settings.default_payment_method",
+          "description": "Default payment method id for invoices."
+        }
+      },
+      "request": {
+        "path": "/v1/customers",
+        "method": "GET",
+        "headers": {
+          "Stripe-Version": "2024-06-20"
+        },
+        "queryParameters": {
+          "limit": "100"
+        }
+      },
+      "overview": "Every customer object: identity, billing country, delinquency and balance. Full refresh every run (small table) so status changes are picked up. The join to orders, CRM contacts and ad-platform conversions is by email or by the ids you stored in metadata.",
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "data",
+            "99",
+            "id"
+          ]
+        },
+        "cursorParam": "starting_after",
+        "stopCondition": {
+          "path": [
+            "has_more"
+          ],
+          "equals": false
+        }
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "errorHandler": {
+        "backoff": {
+          "type": "exponential",
+          "baseMs": 1000,
+          "factor": 2
+        },
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "destinationName": "stripe_customers",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ]
+    },
+    "subscriptions": {
+      "title": "Subscriptions",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stripe object id, unique across the account."
+        },
+        "status": {
+          "type": "string",
+          "description": "trialing, active, past_due, unpaid, canceled, incomplete, incomplete_expired or paused."
+        },
+        "created": {
+          "type": "integer",
+          "description": "When Stripe created the object, as Unix time in seconds (UTC). The field the daily window filters on."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Three-letter ISO currency code, lowercase."
+        },
+        "customer": {
+          "type": "string",
+          "description": "Customer id (cus_). Join to customers."
+        },
+        "ended_at": {
+          "type": "integer",
+          "description": "When the subscription ended, as Unix time in seconds (UTC)."
+        },
+        "livemode": {
+          "type": "boolean",
+          "description": "true for live-mode objects, false for test mode."
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Metadata object as a JSON string."
+        },
+        "cancel_at": {
+          "type": "integer",
+          "description": "Scheduled cancellation time, as Unix time in seconds (UTC)."
+        },
+        "trial_end": {
+          "type": "integer",
+          "description": "Trial end, as Unix time in seconds (UTC)."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your Stripe account id (acct_…) as entered in the connector; lets several Stripe accounts share one table."
+        },
+        "start_date": {
+          "type": "integer",
+          "description": "When the subscription started, as Unix time in seconds (UTC)."
+        },
+        "canceled_at": {
+          "type": "integer",
+          "description": "When the subscription was canceled, as Unix time in seconds (UTC)."
+        },
+        "trial_start": {
+          "type": "integer",
+          "description": "Trial start, as Unix time in seconds (UTC)."
+        },
+        "days_until_due": {
+          "type": "integer",
+          "description": "Days until an invoice is due for send_invoice subscriptions."
+        },
+        "latest_invoice": {
+          "type": "string",
+          "description": "Latest invoice id (in_). Join to invoices."
+        },
+        "collection_method": {
+          "type": "string",
+          "description": "charge_automatically or send_invoice."
+        },
+        "current_period_end": {
+          "type": "integer",
+          "description": "End of the current billing period; the next invoice date, as Unix time in seconds (UTC)."
+        },
+        "cancellation_reason": {
+          "type": "string",
+          "dataPath": "cancellation_details.reason",
+          "description": "Reason given at cancellation."
+        },
+        "cancel_at_period_end": {
+          "type": "boolean",
+          "description": "true when set to cancel at the end of the current period."
+        },
+        "current_period_start": {
+          "type": "integer",
+          "description": "Start of the current billing period, as Unix time in seconds (UTC)."
+        },
+        "cancellation_feedback": {
+          "type": "string",
+          "dataPath": "cancellation_details.feedback",
+          "description": "Customer feedback at cancellation."
+        },
+        "default_payment_method": {
+          "type": "string",
+          "description": "Default payment method id (pm_)."
+        }
+      },
+      "request": {
+        "path": "/v1/subscriptions",
+        "method": "GET",
+        "headers": {
+          "Stripe-Version": "2024-06-20"
+        },
+        "queryParameters": {
+          "limit": "100",
+          "status": "all"
+        }
+      },
+      "overview": "One row per subscription in any status (status=all), full refresh every run so cancellations and past-due states are current. Monthly recurring revenue comes from subscription_items joined to prices.",
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "data",
+            "99",
+            "id"
+          ]
+        },
+        "cursorParam": "starting_after",
+        "stopCondition": {
+          "path": [
+            "has_more"
+          ],
+          "equals": false
+        }
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "errorHandler": {
+        "backoff": {
+          "type": "exponential",
+          "baseMs": 1000,
+          "factor": 2
+        },
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "destinationName": "stripe_subscriptions",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ]
+    },
+    "payment_intents": {
+      "title": "Payment intents",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stripe object id, unique across the account."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Amount intended in the smallest currency unit (cents for USD)."
+        },
+        "status": {
+          "type": "string",
+          "description": "requires_payment_method, requires_confirmation, requires_action, processing, requires_capture, canceled or succeeded."
+        },
+        "created": {
+          "type": "integer",
+          "description": "When Stripe created the object, as Unix time in seconds (UTC). The field the daily window filters on."
+        },
+        "invoice": {
+          "type": "string",
+          "description": "Invoice id (in_) when the intent pays an invoice."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Three-letter ISO currency code, lowercase."
+        },
+        "customer": {
+          "type": "string",
+          "description": "Customer id (cus_). Join to customers."
+        },
+        "livemode": {
+          "type": "boolean",
+          "description": "true for live-mode objects, false for test mode."
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Metadata object as a JSON string."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your Stripe account id (acct_…) as entered in the connector; lets several Stripe accounts share one table."
+        },
+        "canceled_at": {
+          "type": "integer",
+          "description": "When the intent was canceled, as Unix time in seconds (UTC)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description set at creation."
+        },
+        "latest_charge": {
+          "type": "string",
+          "description": "Most recent charge id (ch_). Join to charges."
+        },
+        "capture_method": {
+          "type": "string",
+          "description": "automatic, automatic_async or manual."
+        },
+        "payment_method": {
+          "type": "string",
+          "description": "Payment method id (pm_)."
+        },
+        "amount_received": {
+          "type": "integer",
+          "description": "Amount received so far in the smallest currency unit (cents for USD)."
+        },
+        "last_error_code": {
+          "type": "string",
+          "dataPath": "last_payment_error.code",
+          "description": "Code of the last payment error."
+        },
+        "amount_capturable": {
+          "type": "integer",
+          "description": "Amount authorized but not yet captured in the smallest currency unit (cents for USD)."
+        },
+        "cancellation_reason": {
+          "type": "string",
+          "description": "duplicate, fraudulent, requested_by_customer, abandoned, failed_invoice, automatic, …"
+        },
+        "payment_method_types": {
+          "type": "array",
+          "description": "JSON list of payment method types offered."
+        },
+        "statement_descriptor": {
+          "type": "string",
+          "description": "Statement descriptor."
+        },
+        "last_error_decline_code": {
+          "type": "string",
+          "dataPath": "last_payment_error.decline_code",
+          "description": "Card network decline code of the last error."
+        }
+      },
+      "request": {
+        "path": "/v1/payment_intents",
+        "method": "GET",
+        "headers": {
+          "Stripe-Version": "2024-06-20"
+        },
+        "queryParameters": {
+          "limit": "100"
+        }
+      },
+      "overview": "One row per payment attempt lifecycle: how much was asked for, how much was received, and where it stands. Incomplete and failed intents are the lost checkouts charges never show.",
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "data",
+            "99",
+            "id"
+          ]
+        },
+        "cursorParam": "starting_after",
+        "stopCondition": {
+          "path": [
+            "has_more"
+          ],
+          "equals": false
+        }
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "X",
+          "endName": "created[lte]",
+          "startName": "created[gte]"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "backoff": {
+          "type": "exponential",
+          "baseMs": 1000,
+          "factor": 2
+        },
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "destinationName": "stripe_payment_intents",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ]
+    },
+    "invoice_line_items": {
+      "title": "Invoice line items",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stripe object id, unique across the account."
+        },
+        "type": {
+          "type": "string",
+          "description": "invoiceitem or subscription."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Line amount in the smallest currency unit (cents for USD), after quantity, before invoice-level discounts."
+        },
+        "invoice": {
+          "type": "string",
+          "description": "Invoice id (in_) the line belongs to. Join to invoices."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Three-letter ISO currency code, lowercase."
+        },
+        "livemode": {
+          "type": "boolean",
+          "description": "true for live-mode objects, false for test mode."
+        },
+        "price_id": {
+          "type": "string",
+          "dataPath": "price.id",
+          "description": "Price id (price_). Join to prices."
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Units billed."
+        },
+        "proration": {
+          "type": "boolean",
+          "description": "true for a proration line after a plan change."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your Stripe account id (acct_…) as entered in the connector; lets several Stripe accounts share one table."
+        },
+        "period_end": {
+          "type": "integer",
+          "dataPath": "period.end",
+          "description": "End of the period, as Unix time in seconds (UTC)."
+        },
+        "product_id": {
+          "type": "string",
+          "dataPath": "price.product",
+          "description": "Product id (prod_). Join to products."
+        },
+        "description": {
+          "type": "string",
+          "description": "Line description as printed."
+        },
+        "unit_amount": {
+          "type": "integer",
+          "dataPath": "price.unit_amount",
+          "description": "Unit price in the smallest currency unit (cents for USD)."
+        },
+        "discountable": {
+          "type": "boolean",
+          "description": "Whether invoice discounts apply to this line."
+        },
+        "period_start": {
+          "type": "integer",
+          "dataPath": "period.start",
+          "description": "Start of the period this line covers, as Unix time in seconds (UTC)."
+        },
+        "subscription": {
+          "type": "string",
+          "description": "Subscription id (sub_) when the line bills a subscription."
+        },
+        "subscription_item": {
+          "type": "string",
+          "description": "Subscription item id (si_). Join to subscription_items."
+        },
+        "recurring_interval": {
+          "type": "string",
+          "dataPath": "price.recurring.interval",
+          "description": "month, year, week or day for recurring prices."
+        }
+      },
+      "request": {
+        "path": "/v1/invoices/{{ stream_slice.invoice_id }}/lines",
+        "method": "GET",
+        "headers": {
+          "Stripe-Version": "2024-06-20"
+        },
+        "queryParameters": {
+          "limit": "100"
+        }
+      },
+      "overview": "Every line on every invoice: what was billed, for which price and product, for which period. Fetched invoice by invoice, so the window on invoices sets which invoices are read; run it after invoices.",
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "data",
+            "99",
+            "id"
+          ]
+        },
+        "cursorParam": "starting_after",
+        "stopCondition": {
+          "path": [
+            "has_more"
+          ],
+          "equals": false
+        }
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "errorHandler": {
+        "backoff": {
+          "type": "exponential",
+          "baseMs": 1000,
+          "factor": 2
+        },
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "destinationName": "stripe_invoice_line_items",
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "key": "id",
+          "request": {
+            "path": "/v1/invoices",
+            "method": "GET",
+            "headers": {
+              "Stripe-Version": "2024-06-20"
+            },
+            "queryParameters": {
+              "limit": "100"
+            }
+          },
+          "pagination": {
+            "type": "cursor",
+            "cursor": {
+              "from": "body",
+              "path": [
+                "data",
+                "99",
+                "id"
+              ]
+            },
+            "cursorParam": "starting_after",
+            "stopCondition": {
+              "path": [
+                "has_more"
+              ],
+              "equals": false
+            }
+          },
+          "recordPath": [
+            "data"
+          ]
+        },
+        "partitionField": "invoice_id"
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ]
+    },
+    "subscription_items": {
+      "title": "Subscription items",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stripe object id, unique across the account."
+        },
+        "created": {
+          "type": "integer",
+          "description": "When Stripe created the object, as Unix time in seconds (UTC). The field the daily window filters on."
+        },
+        "livemode": {
+          "type": "boolean",
+          "description": "true for live-mode objects, false for test mode."
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Metadata object as a JSON string."
+        },
+        "price_id": {
+          "type": "string",
+          "dataPath": "price.id",
+          "description": "Price id (price_). Join to prices."
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Units of the price on this item."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your Stripe account id (acct_…) as entered in the connector; lets several Stripe accounts share one table."
+        },
+        "product_id": {
+          "type": "string",
+          "dataPath": "price.product",
+          "description": "Product id (prod_). Join to products."
+        },
+        "unit_amount": {
+          "type": "integer",
+          "dataPath": "price.unit_amount",
+          "description": "Unit price in the smallest currency unit (cents for USD)."
+        },
+        "subscription": {
+          "type": "string",
+          "description": "Subscription id (sub_). Join to subscriptions."
+        },
+        "price_currency": {
+          "type": "string",
+          "dataPath": "price.currency",
+          "description": "Currency of the price."
+        },
+        "price_nickname": {
+          "type": "string",
+          "dataPath": "price.nickname",
+          "description": "Price nickname (plan name) if set."
+        },
+        "recurring_interval": {
+          "type": "string",
+          "dataPath": "price.recurring.interval",
+          "description": "month, year, week or day."
+        },
+        "recurring_interval_count": {
+          "type": "integer",
+          "dataPath": "price.recurring.interval_count",
+          "description": "Number of intervals per billing cycle (3 with month = quarterly)."
+        }
+      },
+      "request": {
+        "path": "/v1/subscription_items",
+        "method": "GET",
+        "headers": {
+          "Stripe-Version": "2024-06-20"
+        },
+        "queryParameters": {
+          "limit": "100",
+          "subscription": "{{ stream_slice.subscription_id }}"
+        }
+      },
+      "overview": "The lines of every subscription: which price, how many units. MRR = quantity × unit_amount normalised to a month (yearly ÷ 12). Fetched subscription by subscription.",
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "data",
+            "99",
+            "id"
+          ]
+        },
+        "cursorParam": "starting_after",
+        "stopCondition": {
+          "path": [
+            "has_more"
+          ],
+          "equals": false
+        }
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "errorHandler": {
+        "backoff": {
+          "type": "exponential",
+          "baseMs": 1000,
+          "factor": 2
+        },
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "destinationName": "stripe_subscription_items",
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "key": "id",
+          "request": {
+            "path": "/v1/subscriptions",
+            "method": "GET",
+            "headers": {
+              "Stripe-Version": "2024-06-20"
+            },
+            "queryParameters": {
+              "limit": "100",
+              "status": "all"
+            }
+          },
+          "pagination": {
+            "type": "cursor",
+            "cursor": {
+              "from": "body",
+              "path": [
+                "data",
+                "99",
+                "id"
+              ]
+            },
+            "cursorParam": "starting_after",
+            "stopCondition": {
+              "path": [
+                "has_more"
+              ],
+              "equals": false
+            }
+          },
+          "recordPath": [
+            "data"
+          ]
+        },
+        "partitionField": "subscription_id"
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ]
+    },
+    "balance_transactions": {
+      "title": "Balance transactions",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stripe object id, unique across the account."
+        },
+        "fee": {
+          "type": "integer",
+          "description": "Stripe fees taken on this transaction in the smallest currency unit (cents for USD)."
+        },
+        "net": {
+          "type": "integer",
+          "description": "Amount after fees in the smallest currency unit (cents for USD): amount minus fee. What moves to the balance and, later, to the bank."
+        },
+        "type": {
+          "type": "string",
+          "description": "Transaction type: charge, refund, payout, adjustment, stripe_fee, application_fee, transfer, payment, dispute and about forty more."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Gross amount of the transaction in the smallest currency unit (cents for USD); negative for money leaving the balance."
+        },
+        "source": {
+          "type": "string",
+          "description": "Id of the object that caused the movement: a charge (ch_), refund (re_), dispute (du_), payout (po_). Join key to those tables."
+        },
+        "status": {
+          "type": "string",
+          "description": "available or pending: whether the funds can be paid out yet."
+        },
+        "created": {
+          "type": "integer",
+          "description": "When Stripe created the object, as Unix time in seconds (UTC). The field the daily window filters on."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Three-letter ISO currency code of amount, fee and net, lowercase."
+        },
+        "livemode": {
+          "type": "boolean",
+          "description": "true for live-mode objects, false for test mode."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your Stripe account id (acct_…) as entered in the connector; lets several Stripe accounts share one table."
+        },
+        "description": {
+          "type": "string",
+          "description": "Free-text description Stripe attaches to the transaction."
+        },
+        "fee_details": {
+          "type": "array",
+          "description": "JSON list of the fees that make up fee: each with amount, currency, type (stripe_fee, application_fee, tax) and description."
+        },
+        "available_on": {
+          "type": "integer",
+          "description": "When the funds became (or become) available for payout. The date to use for revenue that has reached the balance, as Unix time in seconds (UTC)."
+        },
+        "exchange_rate": {
+          "type": "number",
+          "description": "Exchange rate applied when the charge currency differs from the balance currency; null otherwise."
+        },
+        "reporting_category": {
+          "type": "string",
+          "description": "Stripe's reporting category (charge, refund, dispute, fee, payout, …), the stable grouping Stripe uses in its own financial reports."
+        }
+      },
+      "request": {
+        "path": "/v1/balance_transactions",
+        "method": "GET",
+        "headers": {
+          "Stripe-Version": "2024-06-20"
+        },
+        "queryParameters": {
+          "limit": "100"
+        }
+      },
+      "overview": "Every movement of money through the Stripe balance: charges, refunds, disputes, fees, payouts, adjustments. Immutable once written, so the daily window by created is complete. The accounting spine: sum net by available_on for revenue that reached the balance, filter by source to tie a charge to its fee, group by the payout it left in.",
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "data",
+            "99",
+            "id"
+          ]
+        },
+        "cursorParam": "starting_after",
+        "stopCondition": {
+          "path": [
+            "has_more"
+          ],
+          "equals": false
+        }
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "X",
+          "endName": "created[lte]",
+          "startName": "created[gte]"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "backoff": {
+          "type": "exponential",
+          "baseMs": 1000,
+          "factor": 2
+        },
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "destinationName": "stripe_balance_transactions",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ]
+    }
+  },
+  "title": "Stripe",
+  "docUrl": "https://docs.stripe.com/api",
+  "baseUrl": "https://api.stripe.com",
+  "version": "1.0",
+  "rateLimit": {
+    "requests": 20,
+    "perSeconds": 1
+  },
+  "description": "Payments, payouts, customers, invoices, subscriptions and catalogue of one Stripe account from the Stripe REST API: balance transactions as the accounting spine (gross, fee, net, available_on), charges, refunds, disputes and payouts for the money side, customers, invoices with line items, subscriptions with items, products and prices for the billing side, payment intents for lost checkouts and events as the audit trail. Money fields are integers in the smallest currency unit, as Stripe returns them.",
+  "authentication": {
+    "type": "bearer",
+    "inject": {
+      "into": "header",
+      "name": "Authorization",
+      "format": "Bearer {{ parameters.SecretKey }}"
+    }
+  },
+  "parameters": {
+    "AccountId": {
+      "label": "Stripe account id (optional)",
+      "isRequired": false,
+      "description": "Your account id (acct_…, Settings → Account details). Stamped into account_id on every row so several Stripe accounts can share one table. Leave blank for a single account.",
+      "requiredType": "string"
+    },
+    "SecretKey": {
+      "label": "Stripe secret or restricted key",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "Developers → API keys. A restricted key (rk_…) with Read on Balance transactions, Charges, Customers, Disputes, Invoices, Payment Intents, Payouts, Prices, Products, Refunds, Subscriptions and Events is enough. Test-mode keys read test data, live keys read live data.",
+      "requiredType": "string"
+    }
+  }
+}

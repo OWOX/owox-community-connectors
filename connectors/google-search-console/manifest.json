@@ -1,0 +1,1256 @@
+{
+  "name": "GoogleSearchConsole",
+  "nodes": {
+    "sites": {
+      "title": "Properties",
+      "fields": {
+        "site_url": {
+          "type": "string",
+          "dataPath": "siteUrl",
+          "description": "Property identifier: sc-domain:example.com for a Domain property, the full URL with trailing slash for a URL-prefix property. Primary key."
+        },
+        "permission_level": {
+          "type": "string",
+          "dataPath": "permissionLevel",
+          "description": "siteOwner, siteFullUser, siteRestrictedUser or siteUnverifiedUser for the connected account."
+        }
+      },
+      "request": {
+        "path": "/webmasters/v3/sites",
+        "method": "GET"
+      },
+      "overview": "Every Search Console property the connected Google account can read, with its permission level. One row per property; full refresh. Use it to find the exact siteUrl string the other tables need.",
+      "uniqueKeys": [
+        "site_url"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "siteEntry"
+        ]
+      },
+      "destinationName": "search_console_sites"
+    },
+    "sitemaps": {
+      "title": "Sitemaps",
+      "fields": {
+        "path": {
+          "type": "string",
+          "dataPath": "path",
+          "description": "Sitemap URL. Key together with site_url."
+        },
+        "errors": {
+          "type": "integer",
+          "dataPath": "errors",
+          "description": "Number of errors Google reported for the sitemap."
+        },
+        "contents": {
+          "type": "array",
+          "dataPath": "contents",
+          "description": "Per content type (web, image, video, news): submitted and indexed URL counts, as JSON."
+        },
+        "site_url": {
+          "type": "string",
+          "description": "The property, stamped from the Search Console property parameter. Key together with path."
+        },
+        "warnings": {
+          "type": "integer",
+          "dataPath": "warnings",
+          "description": "Number of warnings Google reported for the sitemap."
+        },
+        "is_pending": {
+          "type": "boolean",
+          "dataPath": "isPending",
+          "description": "True while Google has not processed it yet."
+        },
+        "sitemap_type": {
+          "type": "string",
+          "dataPath": "type",
+          "description": "sitemap, rssFeed, atomFeed, urlList, oceanNews, notSitemap or patternSitemap."
+        },
+        "last_submitted": {
+          "type": "datetime",
+          "dataPath": "lastSubmitted",
+          "description": "When the sitemap was last submitted."
+        },
+        "last_downloaded": {
+          "type": "datetime",
+          "dataPath": "lastDownloaded",
+          "description": "When Google last downloaded it."
+        },
+        "is_sitemaps_index": {
+          "type": "boolean",
+          "dataPath": "isSitemapsIndex",
+          "description": "True for a sitemap index file."
+        }
+      },
+      "request": {
+        "path": "/webmasters/v3/sites/{{ parameters.SiteUrl }}/sitemaps",
+        "method": "GET"
+      },
+      "overview": "Sitemaps submitted for the property with Google's last download time, pending state and the count of warnings and errors. One row per sitemap; full refresh, so the table always shows the current state.",
+      "uniqueKeys": [
+        "site_url",
+        "path"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "sitemap"
+        ]
+      },
+      "destinationName": "search_console_sitemaps",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "site_url",
+          "value": "{{ parameters.SiteUrl }}"
+        }
+      ]
+    },
+    "url_inspection": {
+      "title": "URL inspection",
+      "fields": {
+        "verdict": {
+          "type": "string",
+          "dataPath": "indexStatusResult.verdict",
+          "description": "PASS (indexed), NEUTRAL (excluded), FAIL (error) or VERDICT_UNSPECIFIED."
+        },
+        "site_url": {
+          "type": "string",
+          "description": "The property, stamped from the Search Console property parameter."
+        },
+        "sitemaps": {
+          "type": "array",
+          "dataPath": "indexStatusResult.sitemap",
+          "description": "Sitemaps that list the URL, as JSON."
+        },
+        "crawled_as": {
+          "type": "string",
+          "dataPath": "indexStatusResult.crawledAs",
+          "description": "DESKTOP or MOBILE Googlebot."
+        },
+        "coverage_state": {
+          "type": "string",
+          "dataPath": "indexStatusResult.coverageState",
+          "description": "Human-readable index coverage, e.g. 'Submitted and indexed', 'Crawled - currently not indexed'."
+        },
+        "indexing_state": {
+          "type": "string",
+          "dataPath": "indexStatusResult.indexingState",
+          "description": "INDEXING_ALLOWED or the blocking reason (BLOCKED_BY_META_TAG, BLOCKED_BY_HTTP_HEADER, BLOCKED_BY_ROBOTS_TXT)."
+        },
+        "inspection_url": {
+          "type": "string",
+          "description": "The URL that was inspected. Key together with site_url."
+        },
+        "referring_urls": {
+          "type": "array",
+          "dataPath": "indexStatusResult.referringUrls",
+          "description": "URLs Google followed to find this page, as JSON."
+        },
+        "user_canonical": {
+          "type": "string",
+          "dataPath": "indexStatusResult.userCanonical",
+          "description": "The canonical URL the page declares. Differs from google_canonical when Google overrode it."
+        },
+        "last_crawl_time": {
+          "type": "datetime",
+          "dataPath": "indexStatusResult.lastCrawlTime",
+          "description": "When Googlebot last crawled the URL."
+        },
+        "google_canonical": {
+          "type": "string",
+          "dataPath": "indexStatusResult.googleCanonical",
+          "description": "The canonical URL Google chose."
+        },
+        "page_fetch_state": {
+          "type": "string",
+          "dataPath": "indexStatusResult.pageFetchState",
+          "description": "SUCCESSFUL, SOFT_404, NOT_FOUND, SERVER_ERROR, REDIRECT_ERROR and other fetch outcomes."
+        },
+        "robots_txt_state": {
+          "type": "string",
+          "dataPath": "indexStatusResult.robotsTxtState",
+          "description": "ALLOWED or DISALLOWED by robots.txt."
+        },
+        "rich_results_verdict": {
+          "type": "string",
+          "dataPath": "richResultsResult.verdict",
+          "description": "PASS, FAIL or NEUTRAL for structured data detected on the page."
+        },
+        "inspection_result_link": {
+          "type": "string",
+          "dataPath": "inspectionResultLink",
+          "description": "Link to the same inspection in the Search Console interface."
+        },
+        "mobile_usability_verdict": {
+          "type": "string",
+          "dataPath": "mobileUsabilityResult.verdict",
+          "description": "PASS, FAIL or NEUTRAL for mobile usability."
+        },
+        "rich_results_detected_items": {
+          "type": "array",
+          "dataPath": "richResultsResult.detectedItems",
+          "description": "Structured-data item types found and their issues, as JSON."
+        }
+      },
+      "request": {
+        "body": {
+          "siteUrl": "{{ parameters.SiteUrl }}",
+          "languageCode": "en-US",
+          "inspectionUrl": "{{ stream_slice.inspection_url }}"
+        },
+        "path": "/v1/urlInspection/index:inspect",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "overview": "Current index status of the URLs you list in the URLs to inspect parameter: verdict, coverage state, last crawl, canonical chosen by Google versus yours, robots.txt and mobile-usability verdicts. One row per inspected URL, overwritten on every run (the API has no history). Google allows 2,000 inspections per property per day.",
+      "uniqueKeys": [
+        "site_url",
+        "inspection_url"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "inspectionResult"
+        ]
+      },
+      "destinationName": "search_console_url_inspection",
+      "partitionRouter": {
+        "type": "list",
+        "partitionField": "inspection_url",
+        "valuesFromParameter": "InspectUrls"
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "site_url",
+          "value": "{{ parameters.SiteUrl }}"
+        },
+        {
+          "type": "add",
+          "field": "inspection_url",
+          "value": "{{ stream_slice.inspection_url }}"
+        }
+      ]
+    },
+    "performance_by_date": {
+      "title": "Performance by date",
+      "fields": {
+        "ctr": {
+          "type": "number",
+          "dataPath": "ctr",
+          "description": "clicks / impressions for the row, 0 to 1. Never average this column; recompute SUM(clicks)/SUM(impressions) in SQL."
+        },
+        "date": {
+          "type": "date",
+          "dataPath": "keys.0",
+          "description": "Day in Pacific Time, as Search Console reports it."
+        },
+        "clicks": {
+          "type": "integer",
+          "dataPath": "clicks",
+          "description": "Clicks from Google Search results to the property for this row."
+        },
+        "position": {
+          "type": "number",
+          "dataPath": "position",
+          "description": "Average top position of the property's results in this row, 1 = first. Weight by impressions in SQL: SUM(position*impressions)/SUM(impressions)."
+        },
+        "site_url": {
+          "type": "string",
+          "description": "The property, stamped from the Search Console property parameter. Key column together with search_type and the dimensions."
+        },
+        "impressions": {
+          "type": "integer",
+          "dataPath": "impressions",
+          "description": "Times a result for the property was shown to a user (an impression counts once a result is on a page the user viewed, scrolling not required)."
+        },
+        "search_type": {
+          "type": "string",
+          "description": "Search type the row belongs to (web, image, video, news, discover, googleNews), stamped from the Search type parameter."
+        }
+      },
+      "request": {
+        "body": {
+          "type": "{{ parameters.SearchType }}",
+          "rowLimit": 25000,
+          "startRow": 0,
+          "dataState": "{{ parameters.DataState }}",
+          "dimensions": [
+            "date"
+          ],
+          "aggregationType": "auto"
+        },
+        "path": "/webmasters/v3/sites/{{ parameters.SiteUrl }}/searchAnalytics/query",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "overview": "Daily clicks, impressions, CTR and average position for the whole property, the same totals the Performance report header shows. One row per day and search type; the smallest table and the reference every other breakdown is checked against (query and page breakdowns sum lower because Google omits rare queries). Loads by date window with a 3-day lag so only finalized days land.",
+      "pagination": {
+        "type": "offset",
+        "inject": {
+          "into": "body",
+          "path": [
+            "startRow"
+          ]
+        },
+        "pageSize": 25000,
+        "offsetParam": "startRow"
+      },
+      "uniqueKeys": [
+        "site_url",
+        "search_type",
+        "date"
+      ],
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DD",
+          "endPath": [
+            "endDate"
+          ],
+          "startPath": [
+            "startDate"
+          ]
+        },
+        "strategy": "range",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "search_console_by_date",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "site_url",
+          "value": "{{ parameters.SiteUrl }}"
+        },
+        {
+          "type": "add",
+          "field": "search_type",
+          "value": "{{ parameters.SearchType }}"
+        }
+      ]
+    },
+    "performance_by_page": {
+      "title": "Performance by page",
+      "fields": {
+        "ctr": {
+          "type": "number",
+          "dataPath": "ctr",
+          "description": "clicks / impressions for the row, 0 to 1. Never average this column; recompute SUM(clicks)/SUM(impressions) in SQL."
+        },
+        "date": {
+          "type": "date",
+          "dataPath": "keys.0",
+          "description": "Day in Pacific Time, as Search Console reports it."
+        },
+        "page": {
+          "type": "string",
+          "dataPath": "keys.1",
+          "description": "The final URL Google linked to, after redirects, as Search Console records it."
+        },
+        "clicks": {
+          "type": "integer",
+          "dataPath": "clicks",
+          "description": "Clicks from Google Search results to the property for this row."
+        },
+        "position": {
+          "type": "number",
+          "dataPath": "position",
+          "description": "Average top position of the property's results in this row, 1 = first. Weight by impressions in SQL: SUM(position*impressions)/SUM(impressions)."
+        },
+        "site_url": {
+          "type": "string",
+          "description": "The property, stamped from the Search Console property parameter. Key column together with search_type and the dimensions."
+        },
+        "impressions": {
+          "type": "integer",
+          "dataPath": "impressions",
+          "description": "Times a result for the property was shown to a user (an impression counts once a result is on a page the user viewed, scrolling not required)."
+        },
+        "search_type": {
+          "type": "string",
+          "description": "Search type the row belongs to (web, image, video, news, discover, googleNews), stamped from the Search type parameter."
+        }
+      },
+      "request": {
+        "body": {
+          "type": "{{ parameters.SearchType }}",
+          "rowLimit": 25000,
+          "startRow": 0,
+          "dataState": "{{ parameters.DataState }}",
+          "dimensions": [
+            "date",
+            "page"
+          ],
+          "aggregationType": "auto"
+        },
+        "path": "/webmasters/v3/sites/{{ parameters.SiteUrl }}/searchAnalytics/query",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "overview": "Daily clicks, impressions, CTR and position per landing URL. Join page to the URL of a session or a lead in your data warehouse to put organic demand next to what the page produced.",
+      "pagination": {
+        "type": "offset",
+        "inject": {
+          "into": "body",
+          "path": [
+            "startRow"
+          ]
+        },
+        "pageSize": 25000,
+        "offsetParam": "startRow"
+      },
+      "uniqueKeys": [
+        "site_url",
+        "search_type",
+        "date",
+        "page"
+      ],
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DD",
+          "endPath": [
+            "endDate"
+          ],
+          "startPath": [
+            "startDate"
+          ]
+        },
+        "strategy": "range",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "search_console_by_page",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "site_url",
+          "value": "{{ parameters.SiteUrl }}"
+        },
+        {
+          "type": "add",
+          "field": "search_type",
+          "value": "{{ parameters.SearchType }}"
+        }
+      ]
+    },
+    "performance_by_query": {
+      "title": "Performance by query",
+      "fields": {
+        "ctr": {
+          "type": "number",
+          "dataPath": "ctr",
+          "description": "clicks / impressions for the row, 0 to 1. Never average this column; recompute SUM(clicks)/SUM(impressions) in SQL."
+        },
+        "date": {
+          "type": "date",
+          "dataPath": "keys.0",
+          "description": "Day in Pacific Time, as Search Console reports it."
+        },
+        "query": {
+          "type": "string",
+          "dataPath": "keys.1",
+          "description": "The search query the user typed. Google omits rare and privacy-filtered queries, so SUM(clicks) here is below the by_date total."
+        },
+        "clicks": {
+          "type": "integer",
+          "dataPath": "clicks",
+          "description": "Clicks from Google Search results to the property for this row."
+        },
+        "position": {
+          "type": "number",
+          "dataPath": "position",
+          "description": "Average top position of the property's results in this row, 1 = first. Weight by impressions in SQL: SUM(position*impressions)/SUM(impressions)."
+        },
+        "site_url": {
+          "type": "string",
+          "description": "The property, stamped from the Search Console property parameter. Key column together with search_type and the dimensions."
+        },
+        "impressions": {
+          "type": "integer",
+          "dataPath": "impressions",
+          "description": "Times a result for the property was shown to a user (an impression counts once a result is on a page the user viewed, scrolling not required)."
+        },
+        "search_type": {
+          "type": "string",
+          "description": "Search type the row belongs to (web, image, video, news, discover, googleNews), stamped from the Search type parameter."
+        }
+      },
+      "request": {
+        "body": {
+          "type": "{{ parameters.SearchType }}",
+          "rowLimit": 25000,
+          "startRow": 0,
+          "dataState": "{{ parameters.DataState }}",
+          "dimensions": [
+            "date",
+            "query"
+          ],
+          "aggregationType": "auto"
+        },
+        "path": "/webmasters/v3/sites/{{ parameters.SiteUrl }}/searchAnalytics/query",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "overview": "Daily clicks, impressions, CTR and position per search query. Up to 25,000 rows per request, paged, so the whole long tail Google exposes is loaded, not the 1,000 rows the interface exports. Google omits rare and privacy-filtered queries from this breakdown.",
+      "pagination": {
+        "type": "offset",
+        "inject": {
+          "into": "body",
+          "path": [
+            "startRow"
+          ]
+        },
+        "pageSize": 25000,
+        "offsetParam": "startRow"
+      },
+      "uniqueKeys": [
+        "site_url",
+        "search_type",
+        "date",
+        "query"
+      ],
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DD",
+          "endPath": [
+            "endDate"
+          ],
+          "startPath": [
+            "startDate"
+          ]
+        },
+        "strategy": "range",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "search_console_by_query",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "site_url",
+          "value": "{{ parameters.SiteUrl }}"
+        },
+        {
+          "type": "add",
+          "field": "search_type",
+          "value": "{{ parameters.SearchType }}"
+        }
+      ]
+    },
+    "ai_performance_by_date": {
+      "title": "AI features performance by date",
+      "fields": {
+        "ctr": {
+          "type": "number",
+          "dataPath": "ctr",
+          "description": "clicks / impressions for the row, 0 to 1. Never average this column; recompute SUM(clicks)/SUM(impressions) in SQL."
+        },
+        "date": {
+          "type": "date",
+          "dataPath": "keys.0",
+          "description": "Day in Pacific Time, as Search Console reports it."
+        },
+        "clicks": {
+          "type": "integer",
+          "dataPath": "clicks",
+          "description": "Clicks on links to the property shown in AI Overviews or AI Mode. Already inside the clicks of performance_by_date: never add the two."
+        },
+        "site_url": {
+          "type": "string",
+          "description": "The property, stamped from the Search Console property parameter. Key column together with search_type and date."
+        },
+        "impressions": {
+          "type": "integer",
+          "dataPath": "impressions",
+          "description": "Times a link to the property was shown in AI Overviews or AI Mode (Google gives no split between the two), counted per site, as the Generative AI report chart shows it. Already inside the impressions of performance_by_date: never add the two."
+        },
+        "search_type": {
+          "type": "string",
+          "description": "Search type the row belongs to (web, webMultimodal or discover), stamped from the Search type parameter."
+        }
+      },
+      "request": {
+        "body": {
+          "type": "{{ parameters.SearchType }}",
+          "scope": "generativeAi",
+          "rowLimit": 25000,
+          "startRow": 0,
+          "dataState": "{{ parameters.DataState }}",
+          "dimensions": [
+            "date"
+          ],
+          "aggregationType": "auto"
+        },
+        "path": "/webmasters/v3/sites/{{ parameters.SiteUrl }}/searchAnalytics/query",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "overview": "Daily clicks, impressions and CTR of the property in Google's generative AI features (AI Overviews and AI Mode together), the totals the Generative AI performance report chart shows. One row per day and search type. Search type must be web, webMultimodal or discover. Google has the data from 2026-05-18 and returns no average position for it.",
+      "pagination": {
+        "type": "offset",
+        "inject": {
+          "into": "body",
+          "path": [
+            "startRow"
+          ]
+        },
+        "pageSize": 25000,
+        "offsetParam": "startRow"
+      },
+      "uniqueKeys": [
+        "site_url",
+        "search_type",
+        "date"
+      ],
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DD",
+          "endPath": [
+            "endDate"
+          ],
+          "startPath": [
+            "startDate"
+          ]
+        },
+        "strategy": "range",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "search_console_ai_by_date",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "site_url",
+          "value": "{{ parameters.SiteUrl }}"
+        },
+        {
+          "type": "add",
+          "field": "search_type",
+          "value": "{{ parameters.SearchType }}"
+        }
+      ]
+    },
+    "ai_performance_by_page": {
+      "title": "AI features performance by page",
+      "fields": {
+        "ctr": {
+          "type": "number",
+          "dataPath": "ctr",
+          "description": "clicks / impressions for the row, 0 to 1. Never average this column; recompute SUM(clicks)/SUM(impressions) in SQL."
+        },
+        "date": {
+          "type": "date",
+          "dataPath": "keys.0",
+          "description": "Day in Pacific Time, as Search Console reports it."
+        },
+        "page": {
+          "type": "string",
+          "dataPath": "keys.1",
+          "description": "The URL Google linked to in AI Overviews or AI Mode, as the Generative AI report lists it."
+        },
+        "clicks": {
+          "type": "integer",
+          "dataPath": "clicks",
+          "description": "Clicks on links to this URL shown in AI Overviews or AI Mode. Already inside the clicks of performance_by_page: never add the two."
+        },
+        "site_url": {
+          "type": "string",
+          "description": "The property, stamped from the Search Console property parameter. Key column together with search_type, date and page."
+        },
+        "impressions": {
+          "type": "integer",
+          "dataPath": "impressions",
+          "description": "Times a link to this URL was shown in AI Overviews or AI Mode (Google gives no split between the two). Counted per URL, so the sum over URLs is a little higher than the by_date total, which counts per site. Already inside the impressions of performance_by_page: never add the two."
+        },
+        "search_type": {
+          "type": "string",
+          "description": "Search type the row belongs to (web, webMultimodal or discover), stamped from the Search type parameter."
+        }
+      },
+      "request": {
+        "body": {
+          "type": "{{ parameters.SearchType }}",
+          "scope": "generativeAi",
+          "rowLimit": 25000,
+          "startRow": 0,
+          "dataState": "{{ parameters.DataState }}",
+          "dimensions": [
+            "date",
+            "page"
+          ],
+          "aggregationType": "auto"
+        },
+        "path": "/webmasters/v3/sites/{{ parameters.SiteUrl }}/searchAnalytics/query",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "overview": "Daily clicks, impressions and CTR per URL in Google's generative AI features (AI Overviews and AI Mode together): the Pages table of the Generative AI performance report, by day. Search type must be web, webMultimodal or discover. Google has the data from 2026-05-18, gives no average position and no query breakdown for it.",
+      "pagination": {
+        "type": "offset",
+        "inject": {
+          "into": "body",
+          "path": [
+            "startRow"
+          ]
+        },
+        "pageSize": 25000,
+        "offsetParam": "startRow"
+      },
+      "uniqueKeys": [
+        "site_url",
+        "search_type",
+        "date",
+        "page"
+      ],
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DD",
+          "endPath": [
+            "endDate"
+          ],
+          "startPath": [
+            "startDate"
+          ]
+        },
+        "strategy": "range",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "search_console_ai_by_page",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "site_url",
+          "value": "{{ parameters.SiteUrl }}"
+        },
+        {
+          "type": "add",
+          "field": "search_type",
+          "value": "{{ parameters.SearchType }}"
+        }
+      ]
+    },
+    "performance_by_query_page": {
+      "title": "Performance by query and page",
+      "fields": {
+        "ctr": {
+          "type": "number",
+          "dataPath": "ctr",
+          "description": "clicks / impressions for the row, 0 to 1. Never average this column; recompute SUM(clicks)/SUM(impressions) in SQL."
+        },
+        "date": {
+          "type": "date",
+          "dataPath": "keys.0",
+          "description": "Day in Pacific Time, as Search Console reports it."
+        },
+        "page": {
+          "type": "string",
+          "dataPath": "keys.2",
+          "description": "The final URL Google linked to, after redirects, as Search Console records it."
+        },
+        "query": {
+          "type": "string",
+          "dataPath": "keys.1",
+          "description": "The search query the user typed. Google omits rare and privacy-filtered queries, so SUM(clicks) here is below the by_date total."
+        },
+        "clicks": {
+          "type": "integer",
+          "dataPath": "clicks",
+          "description": "Clicks from Google Search results to the property for this row."
+        },
+        "position": {
+          "type": "number",
+          "dataPath": "position",
+          "description": "Average top position of the property's results in this row, 1 = first. Weight by impressions in SQL: SUM(position*impressions)/SUM(impressions)."
+        },
+        "site_url": {
+          "type": "string",
+          "description": "The property, stamped from the Search Console property parameter. Key column together with search_type and the dimensions."
+        },
+        "impressions": {
+          "type": "integer",
+          "dataPath": "impressions",
+          "description": "Times a result for the property was shown to a user (an impression counts once a result is on a page the user viewed, scrolling not required)."
+        },
+        "search_type": {
+          "type": "string",
+          "description": "Search type the row belongs to (web, image, video, news, discover, googleNews), stamped from the Search type parameter."
+        }
+      },
+      "request": {
+        "body": {
+          "type": "{{ parameters.SearchType }}",
+          "rowLimit": 25000,
+          "startRow": 0,
+          "dataState": "{{ parameters.DataState }}",
+          "dimensions": [
+            "date",
+            "query",
+            "page"
+          ],
+          "aggregationType": "auto"
+        },
+        "path": "/webmasters/v3/sites/{{ parameters.SiteUrl }}/searchAnalytics/query",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "overview": "Daily clicks, impressions, CTR and position for every query and landing page pair: which URL Google shows for which query, and where two of your pages compete for the same query. The largest table; paged at 25,000 rows per request.",
+      "pagination": {
+        "type": "offset",
+        "inject": {
+          "into": "body",
+          "path": [
+            "startRow"
+          ]
+        },
+        "pageSize": 25000,
+        "offsetParam": "startRow"
+      },
+      "uniqueKeys": [
+        "site_url",
+        "search_type",
+        "date",
+        "query",
+        "page"
+      ],
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DD",
+          "endPath": [
+            "endDate"
+          ],
+          "startPath": [
+            "startDate"
+          ]
+        },
+        "strategy": "range",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "search_console_by_query_page",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "site_url",
+          "value": "{{ parameters.SiteUrl }}"
+        },
+        {
+          "type": "add",
+          "field": "search_type",
+          "value": "{{ parameters.SearchType }}"
+        }
+      ]
+    },
+    "performance_by_country_device": {
+      "title": "Performance by country and device",
+      "fields": {
+        "ctr": {
+          "type": "number",
+          "dataPath": "ctr",
+          "description": "clicks / impressions for the row, 0 to 1. Never average this column; recompute SUM(clicks)/SUM(impressions) in SQL."
+        },
+        "date": {
+          "type": "date",
+          "dataPath": "keys.0",
+          "description": "Day in Pacific Time, as Search Console reports it."
+        },
+        "clicks": {
+          "type": "integer",
+          "dataPath": "clicks",
+          "description": "Clicks from Google Search results to the property for this row."
+        },
+        "device": {
+          "type": "string",
+          "dataPath": "keys.2",
+          "description": "DESKTOP, MOBILE or TABLET."
+        },
+        "country": {
+          "type": "string",
+          "dataPath": "keys.1",
+          "description": "Country of the search, ISO 3166-1 alpha-3 (usa, deu, ukr)."
+        },
+        "position": {
+          "type": "number",
+          "dataPath": "position",
+          "description": "Average top position of the property's results in this row, 1 = first. Weight by impressions in SQL: SUM(position*impressions)/SUM(impressions)."
+        },
+        "site_url": {
+          "type": "string",
+          "description": "The property, stamped from the Search Console property parameter. Key column together with search_type and the dimensions."
+        },
+        "impressions": {
+          "type": "integer",
+          "dataPath": "impressions",
+          "description": "Times a result for the property was shown to a user (an impression counts once a result is on a page the user viewed, scrolling not required)."
+        },
+        "search_type": {
+          "type": "string",
+          "description": "Search type the row belongs to (web, image, video, news, discover, googleNews), stamped from the Search type parameter."
+        }
+      },
+      "request": {
+        "body": {
+          "type": "{{ parameters.SearchType }}",
+          "rowLimit": 25000,
+          "startRow": 0,
+          "dataState": "{{ parameters.DataState }}",
+          "dimensions": [
+            "date",
+            "country",
+            "device"
+          ],
+          "aggregationType": "auto"
+        },
+        "path": "/webmasters/v3/sites/{{ parameters.SiteUrl }}/searchAnalytics/query",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "overview": "Daily clicks, impressions, CTR and position per country (ISO alpha-3) and device (DESKTOP, MOBILE, TABLET). The table for market and mobile questions; it sums to the by_date totals.",
+      "pagination": {
+        "type": "offset",
+        "inject": {
+          "into": "body",
+          "path": [
+            "startRow"
+          ]
+        },
+        "pageSize": 25000,
+        "offsetParam": "startRow"
+      },
+      "uniqueKeys": [
+        "site_url",
+        "search_type",
+        "date",
+        "country",
+        "device"
+      ],
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DD",
+          "endPath": [
+            "endDate"
+          ],
+          "startPath": [
+            "startDate"
+          ]
+        },
+        "strategy": "range",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "search_console_by_country_device",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "site_url",
+          "value": "{{ parameters.SiteUrl }}"
+        },
+        {
+          "type": "add",
+          "field": "search_type",
+          "value": "{{ parameters.SearchType }}"
+        }
+      ]
+    }
+  },
+  "title": "Google Search Console",
+  "docUrl": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query",
+  "baseUrl": "https://searchconsole.googleapis.com",
+  "version": "1.0",
+  "rateLimit": {
+    "requests": 600,
+    "perSeconds": 60
+  },
+  "description": "Search performance of one Search Console property from the Search Console API: daily clicks, impressions, CTR and position by date, query, page, country and device, plus the query-and-page pairs, loaded by date window into one table per breakdown. Also performance in Google's generative AI features (AI Overviews and AI Mode) by date and by page, the property list, submitted sitemaps and the index status of chosen URLs from the URL Inspection API. Where the bulk export starts on the day you enable it, the API backfills the 16 months Search Console keeps.",
+  "authentication": {
+    "type": "oauth2",
+    "scope": "https://www.googleapis.com/auth/webmasters.readonly",
+    "inject": {
+      "into": "header",
+      "name": "Authorization",
+      "format": "Bearer {{ auth.token }}"
+    },
+    "clientId": "{{ parameters.ClientId }}",
+    "tokenUrl": "https://oauth2.googleapis.com/token",
+    "grantType": "refresh_token",
+    "ttlSeconds": 3000,
+    "clientSecret": "{{ parameters.ClientSecret }}",
+    "refreshToken": "{{ parameters.RefreshToken }}"
+  },
+  "parameters": {
+    "SiteUrl": {
+      "label": "Search Console property",
+      "isRequired": true,
+      "description": "The property exactly as the Search Console API names it: a Domain property as sc-domain:example.com, a URL-prefix property URL-encoded, e.g. https%3A%2F%2Fwww.example.com%2F. The sites endpoint lists the properties your account can read.",
+      "requiredType": "string"
+    },
+    "ClientId": {
+      "label": "Google OAuth client ID",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "Google Cloud console → APIs & Services → Credentials → the OAuth 2.0 client (Web application) you created for OWOX.",
+      "requiredType": "string"
+    },
+    "DataState": {
+      "label": "Data state",
+      "default": "final",
+      "isRequired": true,
+      "description": "final (default) returns only finalized days; all also returns the most recent, still-changing days. Keep final for tables you reconcile against the Search Console interface.",
+      "requiredType": "string"
+    },
+    "SearchType": {
+      "label": "Search type",
+      "default": "web",
+      "isRequired": true,
+      "description": "web (default), image, video, news, discover or googleNews. The generative AI tables accept only web, webMultimodal (Google Lens and Circle to Search) or discover. Stamped on every performance row as search_type, so one dataset can hold several types side by side.",
+      "requiredType": "string"
+    },
+    "InspectUrls": {
+      "label": "URLs to inspect (comma-separated)",
+      "isRequired": false,
+      "description": "Only for the url_inspection table: full URLs of the property, separated by commas. The URL Inspection API allows 2,000 inspections per property per day.",
+      "requiredType": "string"
+    },
+    "ClientSecret": {
+      "label": "Google OAuth client secret",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "Same OAuth client as the Client ID.",
+      "requiredType": "string"
+    },
+    "RefreshToken": {
+      "label": "Google refresh token",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "A refresh token issued to that client for a Google account that can read the Search Console property, with the scope https://www.googleapis.com/auth/webmasters.readonly (OAuth 2.0 Playground with your own client works). Google does not expire it while the client stays in production and the account keeps access.",
+      "requiredType": "string"
+    }
+  }
+}

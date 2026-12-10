@@ -1,0 +1,3536 @@
+{
+  "name": "QuickBooksOnline",
+  "nodes": {
+    "bill": {
+      "title": "Bills",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "line": {
+          "type": "array",
+          "dataPath": "Line",
+          "description": "Line[] as JSON; DetailType is AccountBasedExpenseLineDetail (AccountRef) or ItemBasedExpenseLineDetail (ItemRef)."
+        },
+        "balance": {
+          "type": "number",
+          "dataPath": "Balance"
+        },
+        "due_date": {
+          "type": "date",
+          "dataPath": "DueDate"
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "txn_date": {
+          "type": "date",
+          "dataPath": "TxnDate",
+          "description": "Business date of the transaction (not the edit date)."
+        },
+        "total_amt": {
+          "type": "number",
+          "dataPath": "TotalAmt"
+        },
+        "vendor_id": {
+          "type": "string",
+          "dataPath": "VendorRef.value"
+        },
+        "doc_number": {
+          "type": "string",
+          "dataPath": "DocNumber"
+        },
+        "linked_txn": {
+          "type": "array",
+          "dataPath": "LinkedTxn"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "currency_id": {
+          "type": "string",
+          "dataPath": "CurrencyRef.value"
+        },
+        "vendor_name": {
+          "type": "string",
+          "dataPath": "VendorRef.name"
+        },
+        "home_balance": {
+          "type": "number",
+          "dataPath": "HomeBalance"
+        },
+        "private_note": {
+          "type": "string",
+          "dataPath": "PrivateNote"
+        },
+        "ap_account_id": {
+          "type": "string",
+          "dataPath": "APAccountRef.value"
+        },
+        "currency_name": {
+          "type": "string",
+          "dataPath": "CurrencyRef.name"
+        },
+        "department_id": {
+          "type": "string",
+          "dataPath": "DepartmentRef.value"
+        },
+        "exchange_rate": {
+          "type": "number",
+          "dataPath": "ExchangeRate"
+        },
+        "sales_term_id": {
+          "type": "string",
+          "dataPath": "SalesTermRef.value"
+        },
+        "ap_account_name": {
+          "type": "string",
+          "dataPath": "APAccountRef.name"
+        },
+        "department_name": {
+          "type": "string",
+          "dataPath": "DepartmentRef.name"
+        },
+        "sales_term_name": {
+          "type": "string",
+          "dataPath": "SalesTermRef.name"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM Bill WHERE MetaData.LastUpdatedTime > '{{ parameters.UpdatedSince }}' ORDERBY MetaData.LastUpdatedTime STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Vendor bills (payables). Incremental on MetaData.LastUpdatedTime.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "Bill"
+        ]
+      },
+      "destinationName": "quickbooks_bill",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "item": {
+      "title": "Items",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "sku": {
+          "type": "string",
+          "dataPath": "Sku"
+        },
+        "name": {
+          "type": "string",
+          "dataPath": "Name"
+        },
+        "type": {
+          "type": "string",
+          "dataPath": "Type",
+          "description": "Inventory, NonInventory, Service, Category, Group…"
+        },
+        "active": {
+          "type": "boolean",
+          "dataPath": "Active"
+        },
+        "taxable": {
+          "type": "boolean",
+          "dataPath": "Taxable"
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "sub_item": {
+          "type": "boolean",
+          "dataPath": "SubItem"
+        },
+        "parent_id": {
+          "type": "string",
+          "dataPath": "ParentRef.value"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "unit_price": {
+          "type": "number",
+          "dataPath": "UnitPrice"
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "Description"
+        },
+        "parent_name": {
+          "type": "string",
+          "dataPath": "ParentRef.name"
+        },
+        "qty_on_hand": {
+          "type": "number",
+          "dataPath": "QtyOnHand"
+        },
+        "purchase_cost": {
+          "type": "number",
+          "dataPath": "PurchaseCost"
+        },
+        "asset_account_id": {
+          "type": "string",
+          "dataPath": "AssetAccountRef.value"
+        },
+        "income_account_id": {
+          "type": "string",
+          "dataPath": "IncomeAccountRef.value"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        },
+        "track_qty_on_hand": {
+          "type": "boolean",
+          "dataPath": "TrackQtyOnHand"
+        },
+        "asset_account_name": {
+          "type": "string",
+          "dataPath": "AssetAccountRef.name"
+        },
+        "expense_account_id": {
+          "type": "string",
+          "dataPath": "ExpenseAccountRef.value"
+        },
+        "income_account_name": {
+          "type": "string",
+          "dataPath": "IncomeAccountRef.name"
+        },
+        "expense_account_name": {
+          "type": "string",
+          "dataPath": "ExpenseAccountRef.name"
+        },
+        "fully_qualified_name": {
+          "type": "string",
+          "dataPath": "FullyQualifiedName"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM Item WHERE Active IN (true, false) ORDERBY Id STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Products and services with price, purchase cost and the three account links. Full refresh, includes inactive.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "Item"
+        ]
+      },
+      "destinationName": "quickbooks_item",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "vendor": {
+      "title": "Vendors",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "active": {
+          "type": "boolean",
+          "dataPath": "Active"
+        },
+        "balance": {
+          "type": "number",
+          "dataPath": "Balance",
+          "description": "Open A/P balance owed to the vendor."
+        },
+        "term_id": {
+          "type": "string",
+          "dataPath": "TermRef.value"
+        },
+        "acct_num": {
+          "type": "string",
+          "dataPath": "AcctNum"
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "bill_addr": {
+          "type": "object",
+          "dataPath": "BillAddr"
+        },
+        "term_name": {
+          "type": "string",
+          "dataPath": "TermRef.name"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "currency_id": {
+          "type": "string",
+          "dataPath": "CurrencyRef.value"
+        },
+        "vendor_1099": {
+          "type": "boolean",
+          "dataPath": "Vendor1099"
+        },
+        "company_name": {
+          "type": "string",
+          "dataPath": "CompanyName"
+        },
+        "display_name": {
+          "type": "string",
+          "dataPath": "DisplayName"
+        },
+        "currency_name": {
+          "type": "string",
+          "dataPath": "CurrencyRef.name"
+        },
+        "primary_email": {
+          "type": "string",
+          "dataPath": "PrimaryEmailAddr.Address"
+        },
+        "primary_phone": {
+          "type": "string",
+          "dataPath": "PrimaryPhone.FreeFormNumber"
+        },
+        "bill_addr_country": {
+          "type": "string",
+          "dataPath": "BillAddr.Country"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM Vendor WHERE MetaData.LastUpdatedTime > '{{ parameters.UpdatedSince }}' AND Active IN (true, false) ORDERBY MetaData.LastUpdatedTime STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Vendors incl. inactive, with open payable balance. Incremental on MetaData.LastUpdatedTime.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "Vendor"
+        ]
+      },
+      "destinationName": "quickbooks_vendor",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "account": {
+      "title": "Accounts",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "name": {
+          "type": "string",
+          "dataPath": "Name"
+        },
+        "active": {
+          "type": "boolean",
+          "dataPath": "Active"
+        },
+        "acct_num": {
+          "type": "string",
+          "dataPath": "AcctNum"
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "parent_id": {
+          "type": "string",
+          "dataPath": "ParentRef.value"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "currency_id": {
+          "type": "string",
+          "dataPath": "CurrencyRef.value"
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "Description"
+        },
+        "parent_name": {
+          "type": "string",
+          "dataPath": "ParentRef.name"
+        },
+        "sub_account": {
+          "type": "boolean",
+          "dataPath": "SubAccount"
+        },
+        "account_type": {
+          "type": "string",
+          "dataPath": "AccountType",
+          "description": "Bank, Accounts Receivable, Expense, Income, Credit Card…"
+        },
+        "currency_name": {
+          "type": "string",
+          "dataPath": "CurrencyRef.name"
+        },
+        "classification": {
+          "type": "string",
+          "dataPath": "Classification",
+          "description": "Asset, Liability, Equity, Revenue, Expense."
+        },
+        "current_balance": {
+          "type": "number",
+          "dataPath": "CurrentBalance"
+        },
+        "account_sub_type": {
+          "type": "string",
+          "dataPath": "AccountSubType"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        },
+        "fully_qualified_name": {
+          "type": "string",
+          "dataPath": "FullyQualifiedName",
+          "description": "Parent:Child path for sub-accounts."
+        },
+        "current_balance_with_sub_accounts": {
+          "type": "number",
+          "dataPath": "CurrentBalanceWithSubAccounts"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM Account WHERE Active IN (true, false) ORDERBY Id STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Chart of accounts, active and inactive. Full refresh (no watermark): the table is small and every other node joins to it by *_account_id.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "Account"
+        ]
+      },
+      "destinationName": "quickbooks_account",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "deposit": {
+      "title": "Deposits",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "line": {
+          "type": "array",
+          "dataPath": "Line",
+          "description": "Line[] as JSON; lines either link received Payments (LinkedTxn) or post directly (DepositLineDetail.AccountRef, Entity)."
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "txn_date": {
+          "type": "date",
+          "dataPath": "TxnDate",
+          "description": "Business date of the transaction (not the edit date)."
+        },
+        "total_amt": {
+          "type": "number",
+          "dataPath": "TotalAmt"
+        },
+        "doc_number": {
+          "type": "string",
+          "dataPath": "DocNumber"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "currency_id": {
+          "type": "string",
+          "dataPath": "CurrencyRef.value"
+        },
+        "private_note": {
+          "type": "string",
+          "dataPath": "PrivateNote"
+        },
+        "currency_name": {
+          "type": "string",
+          "dataPath": "CurrencyRef.name"
+        },
+        "department_id": {
+          "type": "string",
+          "dataPath": "DepartmentRef.value"
+        },
+        "exchange_rate": {
+          "type": "number",
+          "dataPath": "ExchangeRate"
+        },
+        "home_total_amt": {
+          "type": "number",
+          "dataPath": "HomeTotalAmt"
+        },
+        "department_name": {
+          "type": "string",
+          "dataPath": "DepartmentRef.name"
+        },
+        "cash_back_amount": {
+          "type": "number",
+          "dataPath": "CashBack.Amount"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        },
+        "cash_back_account_id": {
+          "type": "string",
+          "dataPath": "CashBack.AccountRef.value"
+        },
+        "deposit_to_account_id": {
+          "type": "string",
+          "dataPath": "DepositToAccountRef.value"
+        },
+        "cash_back_account_name": {
+          "type": "string",
+          "dataPath": "CashBack.AccountRef.name"
+        },
+        "deposit_to_account_name": {
+          "type": "string",
+          "dataPath": "DepositToAccountRef.name"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM Deposit WHERE MetaData.LastUpdatedTime > '{{ parameters.UpdatedSince }}' ORDERBY MetaData.LastUpdatedTime STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Bank deposits, incl. the ones that group undeposited customer payments. Incremental on MetaData.LastUpdatedTime.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "Deposit"
+        ]
+      },
+      "destinationName": "quickbooks_deposit",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "invoice": {
+      "title": "Invoices",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "line": {
+          "type": "array",
+          "dataPath": "Line",
+          "description": "Line array kept as JSON. Unnest in SQL: DetailType decides which *LineDetail object is present."
+        },
+        "balance": {
+          "type": "number",
+          "dataPath": "Balance",
+          "description": "Unpaid remainder; 0 when fully paid."
+        },
+        "class_id": {
+          "type": "string",
+          "dataPath": "ClassRef.value"
+        },
+        "due_date": {
+          "type": "date",
+          "dataPath": "DueDate"
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "txn_date": {
+          "type": "date",
+          "dataPath": "TxnDate",
+          "description": "Business date of the transaction (not the edit date)."
+        },
+        "ship_date": {
+          "type": "date",
+          "dataPath": "ShipDate"
+        },
+        "total_amt": {
+          "type": "number",
+          "dataPath": "TotalAmt"
+        },
+        "total_tax": {
+          "type": "number",
+          "dataPath": "TxnTaxDetail.TotalTax"
+        },
+        "bill_email": {
+          "type": "string",
+          "dataPath": "BillEmail.Address"
+        },
+        "class_name": {
+          "type": "string",
+          "dataPath": "ClassRef.name"
+        },
+        "doc_number": {
+          "type": "string",
+          "dataPath": "DocNumber"
+        },
+        "linked_txn": {
+          "type": "array",
+          "dataPath": "LinkedTxn",
+          "description": "Header-level links (payments, estimates) as JSON: TxnId, TxnType."
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "currency_id": {
+          "type": "string",
+          "dataPath": "CurrencyRef.value"
+        },
+        "customer_id": {
+          "type": "string",
+          "dataPath": "CustomerRef.value"
+        },
+        "email_status": {
+          "type": "string",
+          "dataPath": "EmailStatus"
+        },
+        "home_balance": {
+          "type": "number",
+          "dataPath": "HomeBalance"
+        },
+        "print_status": {
+          "type": "string",
+          "dataPath": "PrintStatus"
+        },
+        "private_note": {
+          "type": "string",
+          "dataPath": "PrivateNote"
+        },
+        "tracking_num": {
+          "type": "string",
+          "dataPath": "TrackingNum"
+        },
+        "currency_name": {
+          "type": "string",
+          "dataPath": "CurrencyRef.name"
+        },
+        "customer_memo": {
+          "type": "string",
+          "dataPath": "CustomerMemo.value"
+        },
+        "customer_name": {
+          "type": "string",
+          "dataPath": "CustomerRef.name"
+        },
+        "department_id": {
+          "type": "string",
+          "dataPath": "DepartmentRef.value"
+        },
+        "exchange_rate": {
+          "type": "number",
+          "dataPath": "ExchangeRate"
+        },
+        "sales_term_id": {
+          "type": "string",
+          "dataPath": "SalesTermRef.value"
+        },
+        "home_total_amt": {
+          "type": "number",
+          "dataPath": "HomeTotalAmt"
+        },
+        "txn_tax_detail": {
+          "type": "object",
+          "dataPath": "TxnTaxDetail"
+        },
+        "department_name": {
+          "type": "string",
+          "dataPath": "DepartmentRef.name"
+        },
+        "sales_term_name": {
+          "type": "string",
+          "dataPath": "SalesTermRef.name"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        },
+        "deposit_to_account_id": {
+          "type": "string",
+          "dataPath": "DepositToAccountRef.value"
+        },
+        "deposit_to_account_name": {
+          "type": "string",
+          "dataPath": "DepositToAccountRef.name"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM Invoice WHERE MetaData.LastUpdatedTime > '{{ parameters.UpdatedSince }}' ORDERBY MetaData.LastUpdatedTime STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Invoices with header amounts, customer and Line[] as JSON (SalesItemLineDetail.ItemRef, Qty, UnitPrice, Amount). Incremental on MetaData.LastUpdatedTime.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "Invoice"
+        ]
+      },
+      "destinationName": "quickbooks_invoice",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "payment": {
+      "title": "Payments",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "line": {
+          "type": "array",
+          "dataPath": "Line",
+          "description": "Line[] as JSON; each line has Amount and LinkedTxn[] {TxnId, TxnType} pointing at the Invoice it settles."
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "txn_date": {
+          "type": "date",
+          "dataPath": "TxnDate",
+          "description": "Business date of the transaction (not the edit date)."
+        },
+        "total_amt": {
+          "type": "number",
+          "dataPath": "TotalAmt"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "currency_id": {
+          "type": "string",
+          "dataPath": "CurrencyRef.value"
+        },
+        "customer_id": {
+          "type": "string",
+          "dataPath": "CustomerRef.value"
+        },
+        "private_note": {
+          "type": "string",
+          "dataPath": "PrivateNote"
+        },
+        "currency_name": {
+          "type": "string",
+          "dataPath": "CurrencyRef.name"
+        },
+        "customer_name": {
+          "type": "string",
+          "dataPath": "CustomerRef.name"
+        },
+        "exchange_rate": {
+          "type": "number",
+          "dataPath": "ExchangeRate"
+        },
+        "unapplied_amt": {
+          "type": "number",
+          "dataPath": "UnappliedAmt"
+        },
+        "payment_ref_num": {
+          "type": "string",
+          "dataPath": "PaymentRefNum",
+          "description": "Check or reference number."
+        },
+        "process_payment": {
+          "type": "boolean",
+          "dataPath": "ProcessPayment"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        },
+        "payment_method_id": {
+          "type": "string",
+          "dataPath": "PaymentMethodRef.value"
+        },
+        "payment_method_name": {
+          "type": "string",
+          "dataPath": "PaymentMethodRef.name"
+        },
+        "deposit_to_account_id": {
+          "type": "string",
+          "dataPath": "DepositToAccountRef.value"
+        },
+        "deposit_to_account_name": {
+          "type": "string",
+          "dataPath": "DepositToAccountRef.name"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM Payment WHERE MetaData.LastUpdatedTime > '{{ parameters.UpdatedSince }}' ORDERBY MetaData.LastUpdatedTime STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Customer payments. The invoice-to-payment join runs through Line[].LinkedTxn (TxnType = Invoice). Incremental on MetaData.LastUpdatedTime.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "Payment"
+        ]
+      },
+      "destinationName": "quickbooks_payment",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "customer": {
+      "title": "Customers",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "job": {
+          "type": "boolean",
+          "dataPath": "Job",
+          "description": "True for sub-customers (projects)."
+        },
+        "active": {
+          "type": "boolean",
+          "dataPath": "Active"
+        },
+        "balance": {
+          "type": "number",
+          "dataPath": "Balance",
+          "description": "Open A/R balance for the customer."
+        },
+        "taxable": {
+          "type": "boolean",
+          "dataPath": "Taxable"
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "bill_addr": {
+          "type": "object",
+          "dataPath": "BillAddr",
+          "description": "Full billing address as JSON."
+        },
+        "parent_id": {
+          "type": "string",
+          "dataPath": "ParentRef.value"
+        },
+        "given_name": {
+          "type": "string",
+          "dataPath": "GivenName"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "currency_id": {
+          "type": "string",
+          "dataPath": "CurrencyRef.value"
+        },
+        "family_name": {
+          "type": "string",
+          "dataPath": "FamilyName"
+        },
+        "parent_name": {
+          "type": "string",
+          "dataPath": "ParentRef.name"
+        },
+        "company_name": {
+          "type": "string",
+          "dataPath": "CompanyName"
+        },
+        "display_name": {
+          "type": "string",
+          "dataPath": "DisplayName"
+        },
+        "currency_name": {
+          "type": "string",
+          "dataPath": "CurrencyRef.name"
+        },
+        "primary_email": {
+          "type": "string",
+          "dataPath": "PrimaryEmailAddr.Address"
+        },
+        "primary_phone": {
+          "type": "string",
+          "dataPath": "PrimaryPhone.FreeFormNumber"
+        },
+        "sales_term_id": {
+          "type": "string",
+          "dataPath": "SalesTermRef.value"
+        },
+        "bill_addr_city": {
+          "type": "string",
+          "dataPath": "BillAddr.City"
+        },
+        "sales_term_name": {
+          "type": "string",
+          "dataPath": "SalesTermRef.name"
+        },
+        "balance_with_jobs": {
+          "type": "number",
+          "dataPath": "BalanceWithJobs"
+        },
+        "bill_addr_country": {
+          "type": "string",
+          "dataPath": "BillAddr.Country"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        },
+        "payment_method_id": {
+          "type": "string",
+          "dataPath": "PaymentMethodRef.value"
+        },
+        "payment_method_name": {
+          "type": "string",
+          "dataPath": "PaymentMethodRef.name"
+        },
+        "bill_addr_postal_code": {
+          "type": "string",
+          "dataPath": "BillAddr.PostalCode"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM Customer WHERE MetaData.LastUpdatedTime > '{{ parameters.UpdatedSince }}' AND Active IN (true, false) ORDERBY MetaData.LastUpdatedTime STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Customers incl. inactive ones and sub-customers, with open balance and flattened billing address. Incremental on MetaData.LastUpdatedTime.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "Customer"
+        ]
+      },
+      "destinationName": "quickbooks_customer",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "purchase": {
+      "title": "Purchases",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "line": {
+          "type": "array",
+          "dataPath": "Line",
+          "description": "Line array kept as JSON. Unnest in SQL: DetailType decides which *LineDetail object is present."
+        },
+        "credit": {
+          "type": "boolean",
+          "dataPath": "Credit",
+          "description": "True for a credit-card refund."
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "txn_date": {
+          "type": "date",
+          "dataPath": "TxnDate",
+          "description": "Business date of the transaction (not the edit date)."
+        },
+        "entity_id": {
+          "type": "string",
+          "dataPath": "EntityRef.value",
+          "description": "Vendor, Customer or Employee paid."
+        },
+        "total_amt": {
+          "type": "number",
+          "dataPath": "TotalAmt"
+        },
+        "total_tax": {
+          "type": "number",
+          "dataPath": "TxnTaxDetail.TotalTax"
+        },
+        "account_id": {
+          "type": "string",
+          "dataPath": "AccountRef.value",
+          "description": "Bank or credit-card account the money left."
+        },
+        "doc_number": {
+          "type": "string",
+          "dataPath": "DocNumber"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "currency_id": {
+          "type": "string",
+          "dataPath": "CurrencyRef.value"
+        },
+        "entity_name": {
+          "type": "string",
+          "dataPath": "EntityRef.name"
+        },
+        "entity_type": {
+          "type": "string",
+          "dataPath": "EntityRef.type"
+        },
+        "account_name": {
+          "type": "string",
+          "dataPath": "AccountRef.name"
+        },
+        "payment_type": {
+          "type": "string",
+          "dataPath": "PaymentType",
+          "description": "Cash, Check or CreditCard."
+        },
+        "print_status": {
+          "type": "string",
+          "dataPath": "PrintStatus"
+        },
+        "private_note": {
+          "type": "string",
+          "dataPath": "PrivateNote"
+        },
+        "currency_name": {
+          "type": "string",
+          "dataPath": "CurrencyRef.name"
+        },
+        "department_id": {
+          "type": "string",
+          "dataPath": "DepartmentRef.value"
+        },
+        "exchange_rate": {
+          "type": "number",
+          "dataPath": "ExchangeRate"
+        },
+        "department_name": {
+          "type": "string",
+          "dataPath": "DepartmentRef.name"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        },
+        "payment_method_id": {
+          "type": "string",
+          "dataPath": "PaymentMethodRef.value"
+        },
+        "payment_method_name": {
+          "type": "string",
+          "dataPath": "PaymentMethodRef.name"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM Purchase WHERE MetaData.LastUpdatedTime > '{{ parameters.UpdatedSince }}' ORDERBY MetaData.LastUpdatedTime STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Expenses paid directly (cash, check, card) without a bill. Incremental on MetaData.LastUpdatedTime.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "Purchase"
+        ]
+      },
+      "destinationName": "quickbooks_purchase",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "transfer": {
+      "title": "Transfers",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "amount": {
+          "type": "number",
+          "dataPath": "Amount"
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "txn_date": {
+          "type": "date",
+          "dataPath": "TxnDate",
+          "description": "Business date of the transaction (not the edit date)."
+        },
+        "total_amt": {
+          "type": "number",
+          "dataPath": "TotalAmt"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "currency_id": {
+          "type": "string",
+          "dataPath": "CurrencyRef.value"
+        },
+        "private_note": {
+          "type": "string",
+          "dataPath": "PrivateNote"
+        },
+        "currency_name": {
+          "type": "string",
+          "dataPath": "CurrencyRef.name"
+        },
+        "exchange_rate": {
+          "type": "number",
+          "dataPath": "ExchangeRate"
+        },
+        "to_account_id": {
+          "type": "string",
+          "dataPath": "ToAccountRef.value"
+        },
+        "from_account_id": {
+          "type": "string",
+          "dataPath": "FromAccountRef.value"
+        },
+        "to_account_name": {
+          "type": "string",
+          "dataPath": "ToAccountRef.name"
+        },
+        "from_account_name": {
+          "type": "string",
+          "dataPath": "FromAccountRef.name"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM Transfer WHERE MetaData.LastUpdatedTime > '{{ parameters.UpdatedSince }}' ORDERBY MetaData.LastUpdatedTime STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Money moved between balance-sheet accounts. Incremental on MetaData.LastUpdatedTime.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "Transfer"
+        ]
+      },
+      "destinationName": "quickbooks_transfer",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "cash_flow": {
+      "title": "Cash Flow report",
+      "fields": {
+        "currency": {
+          "type": "string",
+          "dataPath": "Header.Currency"
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "end_period": {
+          "type": "date",
+          "dataPath": "Header.EndPeriod"
+        },
+        "report_name": {
+          "type": "string",
+          "dataPath": "Header.ReportName"
+        },
+        "report_rows": {
+          "type": "object",
+          "dataPath": "Rows",
+          "description": "Nested Section/Data rows as JSON. Flatten in SQL; ColData.id is the Account/Customer/Vendor Id."
+        },
+        "report_time": {
+          "type": "datetime",
+          "dataPath": "Header.Time",
+          "description": "When QuickBooks produced the snapshot."
+        },
+        "report_basis": {
+          "type": "string",
+          "dataPath": "Header.ReportBasis",
+          "description": "Cash or Accrual (absent on aging reports)."
+        },
+        "start_period": {
+          "type": "date",
+          "dataPath": "Header.StartPeriod"
+        },
+        "header_options": {
+          "type": "array",
+          "dataPath": "Header.Option",
+          "description": "Name/Value pairs; NoReportData=true means an empty report."
+        },
+        "report_columns": {
+          "type": "object",
+          "dataPath": "Columns",
+          "description": "Column metadata (ColTitle, ColType) as JSON; index-aligned with every ColData array."
+        },
+        "summarize_columns_by": {
+          "type": "string",
+          "dataPath": "Header.SummarizeColumnsBy"
+        },
+        "accounting_method_param": {
+          "type": "string",
+          "description": "AccountingMethod parameter used for the request (ReportBasis echoes it)."
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/reports/CashFlow",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "minorversion": "75",
+          "accounting_method": "{{ parameters.AccountingMethod }}",
+          "summarize_column_by": "Month"
+        }
+      },
+      "overview": "Statement of Cash Flows for the run window. Snapshot per period.",
+      "uniqueKeys": [
+        "realm_id",
+        "report_name",
+        "start_period",
+        "end_period",
+        "accounting_method_param"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "end_date",
+          "startName": "start_date"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "destinationName": "quickbooks_report_cash_flow",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        },
+        {
+          "type": "add",
+          "field": "accounting_method_param",
+          "value": "{{ parameters.AccountingMethod }}"
+        }
+      ]
+    },
+    "cdc_invoice": {
+      "title": "Invoice changes (CDC, incl. deletes)",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id"
+        },
+        "entity": {
+          "type": "string",
+          "description": "Entity name, constant per node."
+        },
+        "status": {
+          "type": "string",
+          "dataPath": "status",
+          "description": "\"Deleted\" for hard-deleted objects; absent for live ones. Live rows carry the full payload."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Whole object as JSON (CDC returns the full payload, so the main node's columns can be re-derived)."
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "txn_date": {
+          "type": "date",
+          "dataPath": "TxnDate"
+        },
+        "total_amt": {
+          "type": "number",
+          "dataPath": "TotalAmt"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/cdc",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "entities": "Invoice",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Change data capture for Invoice: every invoice created, updated or deleted since the run window start, full payload, deleted ones with status = Deleted. Look-back is capped at 30 days and 1,000 objects per request, so run it daily. Clone this node per entity (entities=<Name>, recordPath last element <Name>) to track deletes of other tables.",
+      "uniqueKeys": [
+        "realm_id",
+        "id",
+        "last_updated_time"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DDTHH:mm:ss",
+          "startName": "changedSince"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "CDCResponse",
+          "0",
+          "QueryResponse",
+          "0",
+          "Invoice"
+        ]
+      },
+      "destinationName": "quickbooks_cdc_invoice",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        },
+        {
+          "type": "add",
+          "field": "entity",
+          "value": "Invoice"
+        }
+      ]
+    },
+    "credit_memo": {
+      "title": "Credit memos",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "line": {
+          "type": "array",
+          "dataPath": "Line",
+          "description": "Line array kept as JSON. Unnest in SQL: DetailType decides which *LineDetail object is present."
+        },
+        "balance": {
+          "type": "number",
+          "dataPath": "Balance"
+        },
+        "class_id": {
+          "type": "string",
+          "dataPath": "ClassRef.value"
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "txn_date": {
+          "type": "date",
+          "dataPath": "TxnDate",
+          "description": "Business date of the transaction (not the edit date)."
+        },
+        "total_amt": {
+          "type": "number",
+          "dataPath": "TotalAmt"
+        },
+        "total_tax": {
+          "type": "number",
+          "dataPath": "TxnTaxDetail.TotalTax"
+        },
+        "class_name": {
+          "type": "string",
+          "dataPath": "ClassRef.name"
+        },
+        "doc_number": {
+          "type": "string",
+          "dataPath": "DocNumber"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "currency_id": {
+          "type": "string",
+          "dataPath": "CurrencyRef.value"
+        },
+        "customer_id": {
+          "type": "string",
+          "dataPath": "CustomerRef.value"
+        },
+        "private_note": {
+          "type": "string",
+          "dataPath": "PrivateNote"
+        },
+        "currency_name": {
+          "type": "string",
+          "dataPath": "CurrencyRef.name"
+        },
+        "customer_name": {
+          "type": "string",
+          "dataPath": "CustomerRef.name"
+        },
+        "department_id": {
+          "type": "string",
+          "dataPath": "DepartmentRef.value"
+        },
+        "exchange_rate": {
+          "type": "number",
+          "dataPath": "ExchangeRate"
+        },
+        "home_total_amt": {
+          "type": "number",
+          "dataPath": "HomeTotalAmt"
+        },
+        "department_name": {
+          "type": "string",
+          "dataPath": "DepartmentRef.name"
+        },
+        "remaining_credit": {
+          "type": "number",
+          "dataPath": "RemainingCredit"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM CreditMemo WHERE MetaData.LastUpdatedTime > '{{ parameters.UpdatedSince }}' ORDERBY MetaData.LastUpdatedTime STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Credits issued to customers (reduce receivables; negative revenue in reconciliations). Incremental on MetaData.LastUpdatedTime.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "CreditMemo"
+        ]
+      },
+      "destinationName": "quickbooks_credit_memo",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "preferences": {
+      "title": "Preferences",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "home_currency": {
+          "type": "string",
+          "dataPath": "CurrencyPrefs.HomeCurrency.value"
+        },
+        "tax_year_month": {
+          "type": "string",
+          "dataPath": "AccountingInfoPrefs.TaxYearMonth"
+        },
+        "book_close_date": {
+          "type": "date",
+          "dataPath": "AccountingInfoPrefs.BookCloseDate"
+        },
+        "using_sales_tax": {
+          "type": "boolean",
+          "dataPath": "TaxPrefs.UsingSalesTax"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        },
+        "sales_forms_prefs": {
+          "type": "object",
+          "dataPath": "SalesFormsPrefs"
+        },
+        "track_departments": {
+          "type": "boolean",
+          "dataPath": "AccountingInfoPrefs.TrackDepartments"
+        },
+        "class_tracking_per_txn": {
+          "type": "boolean",
+          "dataPath": "AccountingInfoPrefs.ClassTrackingPerTxn"
+        },
+        "multi_currency_enabled": {
+          "type": "boolean",
+          "dataPath": "CurrencyPrefs.MultiCurrencyEnabled"
+        },
+        "first_month_of_fiscal_year": {
+          "type": "string",
+          "dataPath": "AccountingInfoPrefs.FirstMonthOfFiscalYear"
+        },
+        "product_and_services_prefs": {
+          "type": "object",
+          "dataPath": "ProductAndServicesPrefs"
+        },
+        "vendor_and_purchases_prefs": {
+          "type": "object",
+          "dataPath": "VendorAndPurchasesPrefs"
+        },
+        "class_tracking_per_txn_line": {
+          "type": "boolean",
+          "dataPath": "AccountingInfoPrefs.ClassTrackingPerTxnLine"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM Preferences ORDERBY Id STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "One row per company: home currency, multi-currency flag, fiscal-year and tracking settings. Full refresh.",
+      "uniqueKeys": [
+        "realm_id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "Preferences"
+        ]
+      },
+      "destinationName": "quickbooks_preferences",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "bill_payment": {
+      "title": "Bill payments",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "line": {
+          "type": "array",
+          "dataPath": "Line",
+          "description": "Line[] as JSON; LinkedTxn[] {TxnId, TxnType=Bill} names the bills settled."
+        },
+        "pay_type": {
+          "type": "string",
+          "dataPath": "PayType",
+          "description": "Check or CreditCard."
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "txn_date": {
+          "type": "date",
+          "dataPath": "TxnDate",
+          "description": "Business date of the transaction (not the edit date)."
+        },
+        "total_amt": {
+          "type": "number",
+          "dataPath": "TotalAmt"
+        },
+        "vendor_id": {
+          "type": "string",
+          "dataPath": "VendorRef.value"
+        },
+        "doc_number": {
+          "type": "string",
+          "dataPath": "DocNumber"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "currency_id": {
+          "type": "string",
+          "dataPath": "CurrencyRef.value"
+        },
+        "vendor_name": {
+          "type": "string",
+          "dataPath": "VendorRef.name"
+        },
+        "private_note": {
+          "type": "string",
+          "dataPath": "PrivateNote"
+        },
+        "ap_account_id": {
+          "type": "string",
+          "dataPath": "APAccountRef.value"
+        },
+        "currency_name": {
+          "type": "string",
+          "dataPath": "CurrencyRef.name"
+        },
+        "exchange_rate": {
+          "type": "number",
+          "dataPath": "ExchangeRate"
+        },
+        "ap_account_name": {
+          "type": "string",
+          "dataPath": "APAccountRef.name"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        },
+        "check_print_status": {
+          "type": "string",
+          "dataPath": "CheckPayment.PrintStatus"
+        },
+        "check_bank_account_id": {
+          "type": "string",
+          "dataPath": "CheckPayment.BankAccountRef.value"
+        },
+        "credit_card_account_id": {
+          "type": "string",
+          "dataPath": "CreditCardPayment.CCAccountRef.value"
+        },
+        "check_bank_account_name": {
+          "type": "string",
+          "dataPath": "CheckPayment.BankAccountRef.name"
+        },
+        "credit_card_account_name": {
+          "type": "string",
+          "dataPath": "CreditCardPayment.CCAccountRef.name"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM BillPayment WHERE MetaData.LastUpdatedTime > '{{ parameters.UpdatedSince }}' ORDERBY MetaData.LastUpdatedTime STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Payments against vendor bills; joins to Bill through Line[].LinkedTxn. Incremental on MetaData.LastUpdatedTime.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "BillPayment"
+        ]
+      },
+      "destinationName": "quickbooks_bill_payment",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "company_info": {
+      "title": "Company info",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "email": {
+          "type": "string",
+          "dataPath": "Email.Address"
+        },
+        "country": {
+          "type": "string",
+          "dataPath": "Country"
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "legal_name": {
+          "type": "string",
+          "dataPath": "LegalName"
+        },
+        "name_value": {
+          "type": "array",
+          "dataPath": "NameValue",
+          "description": "Extra settings as Name/Value pairs (industry type, subscription status…)."
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "company_addr": {
+          "type": "object",
+          "dataPath": "CompanyAddr"
+        },
+        "company_name": {
+          "type": "string",
+          "dataPath": "CompanyName"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        },
+        "company_start_date": {
+          "type": "date",
+          "dataPath": "CompanyStartDate"
+        },
+        "supported_languages": {
+          "type": "string",
+          "dataPath": "SupportedLanguages"
+        },
+        "company_addr_country": {
+          "type": "string",
+          "dataPath": "CompanyAddr.Country"
+        },
+        "fiscal_year_start_month": {
+          "type": "string",
+          "dataPath": "FiscalYearStartMonth"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM CompanyInfo ORDERBY Id STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "One row per company: names, country, fiscal-year start. Full refresh.",
+      "uniqueKeys": [
+        "realm_id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "CompanyInfo"
+        ]
+      },
+      "destinationName": "quickbooks_company_info",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "aged_payables": {
+      "title": "A/P Aging Summary report",
+      "fields": {
+        "currency": {
+          "type": "string",
+          "dataPath": "Header.Currency"
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "end_period": {
+          "type": "date",
+          "dataPath": "Header.EndPeriod"
+        },
+        "report_name": {
+          "type": "string",
+          "dataPath": "Header.ReportName"
+        },
+        "report_rows": {
+          "type": "object",
+          "dataPath": "Rows",
+          "description": "Nested Section/Data rows as JSON. Flatten in SQL; ColData.id is the Account/Customer/Vendor Id."
+        },
+        "report_time": {
+          "type": "datetime",
+          "dataPath": "Header.Time",
+          "description": "When QuickBooks produced the snapshot."
+        },
+        "report_basis": {
+          "type": "string",
+          "dataPath": "Header.ReportBasis",
+          "description": "Cash or Accrual (absent on aging reports)."
+        },
+        "start_period": {
+          "type": "date",
+          "dataPath": "Header.StartPeriod"
+        },
+        "header_options": {
+          "type": "array",
+          "dataPath": "Header.Option",
+          "description": "Name/Value pairs; NoReportData=true means an empty report."
+        },
+        "report_columns": {
+          "type": "object",
+          "dataPath": "Columns",
+          "description": "Column metadata (ColTitle, ColType) as JSON; index-aligned with every ColData array."
+        },
+        "summarize_columns_by": {
+          "type": "string",
+          "dataPath": "Header.SummarizeColumnsBy"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/reports/AgedPayables",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "aging_method": "Report_Date",
+          "minorversion": "75"
+        }
+      },
+      "overview": "A/P Aging Summary as of report_date (window end): one row per vendor with aging buckets. Snapshot per date.",
+      "uniqueKeys": [
+        "realm_id",
+        "report_name",
+        "start_period",
+        "end_period"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "report_date"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "destinationName": "quickbooks_report_aged_payables",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "balance_sheet": {
+      "title": "Balance Sheet report",
+      "fields": {
+        "currency": {
+          "type": "string",
+          "dataPath": "Header.Currency"
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "end_period": {
+          "type": "date",
+          "dataPath": "Header.EndPeriod"
+        },
+        "report_name": {
+          "type": "string",
+          "dataPath": "Header.ReportName"
+        },
+        "report_rows": {
+          "type": "object",
+          "dataPath": "Rows",
+          "description": "Nested Section/Data rows as JSON. Flatten in SQL; ColData.id is the Account/Customer/Vendor Id."
+        },
+        "report_time": {
+          "type": "datetime",
+          "dataPath": "Header.Time",
+          "description": "When QuickBooks produced the snapshot."
+        },
+        "report_basis": {
+          "type": "string",
+          "dataPath": "Header.ReportBasis",
+          "description": "Cash or Accrual (absent on aging reports)."
+        },
+        "start_period": {
+          "type": "date",
+          "dataPath": "Header.StartPeriod"
+        },
+        "header_options": {
+          "type": "array",
+          "dataPath": "Header.Option",
+          "description": "Name/Value pairs; NoReportData=true means an empty report."
+        },
+        "report_columns": {
+          "type": "object",
+          "dataPath": "Columns",
+          "description": "Column metadata (ColTitle, ColType) as JSON; index-aligned with every ColData array."
+        },
+        "summarize_columns_by": {
+          "type": "string",
+          "dataPath": "Header.SummarizeColumnsBy"
+        },
+        "accounting_method_param": {
+          "type": "string",
+          "description": "AccountingMethod parameter used for the request (ReportBasis echoes it)."
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/reports/BalanceSheet",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "minorversion": "75",
+          "accounting_method": "{{ parameters.AccountingMethod }}",
+          "summarize_column_by": "Month"
+        }
+      },
+      "overview": "Balance Sheet as of the run window end (Assets, Liabilities, Equity by account). Snapshot per period.",
+      "uniqueKeys": [
+        "realm_id",
+        "report_name",
+        "start_period",
+        "end_period",
+        "accounting_method_param"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "end_date",
+          "startName": "start_date"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "destinationName": "quickbooks_report_balance_sheet",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        },
+        {
+          "type": "add",
+          "field": "accounting_method_param",
+          "value": "{{ parameters.AccountingMethod }}"
+        }
+      ]
+    },
+    "journal_entry": {
+      "title": "Journal entries",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "line": {
+          "type": "array",
+          "dataPath": "Line",
+          "description": "Line[] as JSON; JournalEntryLineDetail has PostingType (Debit/Credit), AccountRef and optional Entity {Type, EntityRef}."
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "txn_date": {
+          "type": "date",
+          "dataPath": "TxnDate",
+          "description": "Business date of the transaction (not the edit date)."
+        },
+        "total_amt": {
+          "type": "number",
+          "dataPath": "TotalAmt",
+          "description": "Sum of one side of the entry."
+        },
+        "adjustment": {
+          "type": "boolean",
+          "dataPath": "Adjustment"
+        },
+        "doc_number": {
+          "type": "string",
+          "dataPath": "DocNumber"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "currency_id": {
+          "type": "string",
+          "dataPath": "CurrencyRef.value"
+        },
+        "private_note": {
+          "type": "string",
+          "dataPath": "PrivateNote"
+        },
+        "currency_name": {
+          "type": "string",
+          "dataPath": "CurrencyRef.name"
+        },
+        "exchange_rate": {
+          "type": "number",
+          "dataPath": "ExchangeRate"
+        },
+        "home_total_amt": {
+          "type": "number",
+          "dataPath": "HomeTotalAmt"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM JournalEntry WHERE MetaData.LastUpdatedTime > '{{ parameters.UpdatedSince }}' ORDERBY MetaData.LastUpdatedTime STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Manual and adjusting journal entries; the postings the transaction tables miss. Incremental on MetaData.LastUpdatedTime.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "JournalEntry"
+        ]
+      },
+      "destinationName": "quickbooks_journal_entry",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "sales_receipt": {
+      "title": "Sales receipts",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "line": {
+          "type": "array",
+          "dataPath": "Line",
+          "description": "Line array kept as JSON. Unnest in SQL: DetailType decides which *LineDetail object is present."
+        },
+        "class_id": {
+          "type": "string",
+          "dataPath": "ClassRef.value"
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "txn_date": {
+          "type": "date",
+          "dataPath": "TxnDate",
+          "description": "Business date of the transaction (not the edit date)."
+        },
+        "total_amt": {
+          "type": "number",
+          "dataPath": "TotalAmt"
+        },
+        "total_tax": {
+          "type": "number",
+          "dataPath": "TxnTaxDetail.TotalTax"
+        },
+        "bill_email": {
+          "type": "string",
+          "dataPath": "BillEmail.Address"
+        },
+        "class_name": {
+          "type": "string",
+          "dataPath": "ClassRef.name"
+        },
+        "doc_number": {
+          "type": "string",
+          "dataPath": "DocNumber"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "currency_id": {
+          "type": "string",
+          "dataPath": "CurrencyRef.value"
+        },
+        "customer_id": {
+          "type": "string",
+          "dataPath": "CustomerRef.value"
+        },
+        "private_note": {
+          "type": "string",
+          "dataPath": "PrivateNote"
+        },
+        "currency_name": {
+          "type": "string",
+          "dataPath": "CurrencyRef.name"
+        },
+        "customer_name": {
+          "type": "string",
+          "dataPath": "CustomerRef.name"
+        },
+        "department_id": {
+          "type": "string",
+          "dataPath": "DepartmentRef.value"
+        },
+        "exchange_rate": {
+          "type": "number",
+          "dataPath": "ExchangeRate"
+        },
+        "home_total_amt": {
+          "type": "number",
+          "dataPath": "HomeTotalAmt"
+        },
+        "department_name": {
+          "type": "string",
+          "dataPath": "DepartmentRef.name"
+        },
+        "payment_ref_num": {
+          "type": "string",
+          "dataPath": "PaymentRefNum"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        },
+        "payment_method_id": {
+          "type": "string",
+          "dataPath": "PaymentMethodRef.value"
+        },
+        "payment_method_name": {
+          "type": "string",
+          "dataPath": "PaymentMethodRef.name"
+        },
+        "deposit_to_account_id": {
+          "type": "string",
+          "dataPath": "DepositToAccountRef.value"
+        },
+        "deposit_to_account_name": {
+          "type": "string",
+          "dataPath": "DepositToAccountRef.name"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM SalesReceipt WHERE MetaData.LastUpdatedTime > '{{ parameters.UpdatedSince }}' ORDERBY MetaData.LastUpdatedTime STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Sales paid at the time of sale (no receivable). Same Line[] shape as Invoice. Incremental on MetaData.LastUpdatedTime.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "SalesReceipt"
+        ]
+      },
+      "destinationName": "quickbooks_sales_receipt",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "customer_sales": {
+      "title": "Sales by Customer report",
+      "fields": {
+        "currency": {
+          "type": "string",
+          "dataPath": "Header.Currency"
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "end_period": {
+          "type": "date",
+          "dataPath": "Header.EndPeriod"
+        },
+        "report_name": {
+          "type": "string",
+          "dataPath": "Header.ReportName"
+        },
+        "report_rows": {
+          "type": "object",
+          "dataPath": "Rows",
+          "description": "Nested Section/Data rows as JSON. Flatten in SQL; ColData.id is the Account/Customer/Vendor Id."
+        },
+        "report_time": {
+          "type": "datetime",
+          "dataPath": "Header.Time",
+          "description": "When QuickBooks produced the snapshot."
+        },
+        "report_basis": {
+          "type": "string",
+          "dataPath": "Header.ReportBasis",
+          "description": "Cash or Accrual (absent on aging reports)."
+        },
+        "start_period": {
+          "type": "date",
+          "dataPath": "Header.StartPeriod"
+        },
+        "header_options": {
+          "type": "array",
+          "dataPath": "Header.Option",
+          "description": "Name/Value pairs; NoReportData=true means an empty report."
+        },
+        "report_columns": {
+          "type": "object",
+          "dataPath": "Columns",
+          "description": "Column metadata (ColTitle, ColType) as JSON; index-aligned with every ColData array."
+        },
+        "summarize_columns_by": {
+          "type": "string",
+          "dataPath": "Header.SummarizeColumnsBy"
+        },
+        "accounting_method_param": {
+          "type": "string",
+          "description": "AccountingMethod parameter used for the request (ReportBasis echoes it)."
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/reports/CustomerSales",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "minorversion": "75",
+          "accounting_method": "{{ parameters.AccountingMethod }}",
+          "summarize_column_by": "Month"
+        }
+      },
+      "overview": "Sales by Customer Summary for the run window. Snapshot per period.",
+      "uniqueKeys": [
+        "realm_id",
+        "report_name",
+        "start_period",
+        "end_period",
+        "accounting_method_param"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "end_date",
+          "startName": "start_date"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "destinationName": "quickbooks_report_customer_sales",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        },
+        {
+          "type": "add",
+          "field": "accounting_method_param",
+          "value": "{{ parameters.AccountingMethod }}"
+        }
+      ]
+    },
+    "refund_receipt": {
+      "title": "Refund receipts",
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "QuickBooks entity Id (string). Primary key together with realm_id."
+        },
+        "line": {
+          "type": "array",
+          "dataPath": "Line",
+          "description": "Line array kept as JSON. Unnest in SQL: DetailType decides which *LineDetail object is present."
+        },
+        "class_id": {
+          "type": "string",
+          "dataPath": "ClassRef.value"
+        },
+        "realm_id": {
+          "type": "string",
+          "description": "Company (realm) id, stamped from the RealmId parameter."
+        },
+        "txn_date": {
+          "type": "date",
+          "dataPath": "TxnDate",
+          "description": "Business date of the transaction (not the edit date)."
+        },
+        "total_amt": {
+          "type": "number",
+          "dataPath": "TotalAmt"
+        },
+        "total_tax": {
+          "type": "number",
+          "dataPath": "TxnTaxDetail.TotalTax"
+        },
+        "class_name": {
+          "type": "string",
+          "dataPath": "ClassRef.name"
+        },
+        "doc_number": {
+          "type": "string",
+          "dataPath": "DocNumber"
+        },
+        "sync_token": {
+          "type": "string",
+          "dataPath": "SyncToken",
+          "description": "Version counter; changes on every edit."
+        },
+        "create_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.CreateTime"
+        },
+        "currency_id": {
+          "type": "string",
+          "dataPath": "CurrencyRef.value"
+        },
+        "customer_id": {
+          "type": "string",
+          "dataPath": "CustomerRef.value"
+        },
+        "private_note": {
+          "type": "string",
+          "dataPath": "PrivateNote"
+        },
+        "currency_name": {
+          "type": "string",
+          "dataPath": "CurrencyRef.name"
+        },
+        "customer_name": {
+          "type": "string",
+          "dataPath": "CustomerRef.name"
+        },
+        "department_id": {
+          "type": "string",
+          "dataPath": "DepartmentRef.value"
+        },
+        "exchange_rate": {
+          "type": "number",
+          "dataPath": "ExchangeRate"
+        },
+        "home_total_amt": {
+          "type": "number",
+          "dataPath": "HomeTotalAmt"
+        },
+        "department_name": {
+          "type": "string",
+          "dataPath": "DepartmentRef.name"
+        },
+        "payment_ref_num": {
+          "type": "string",
+          "dataPath": "PaymentRefNum"
+        },
+        "last_updated_time": {
+          "type": "datetime",
+          "dataPath": "MetaData.LastUpdatedTime",
+          "description": "Incremental cursor."
+        },
+        "payment_method_id": {
+          "type": "string",
+          "dataPath": "PaymentMethodRef.value"
+        },
+        "payment_method_name": {
+          "type": "string",
+          "dataPath": "PaymentMethodRef.name"
+        },
+        "deposit_to_account_id": {
+          "type": "string",
+          "dataPath": "DepositToAccountRef.value",
+          "description": "Account the refund was paid from."
+        },
+        "deposit_to_account_name": {
+          "type": "string",
+          "dataPath": "DepositToAccountRef.name"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/query",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "query": "SELECT * FROM RefundReceipt WHERE MetaData.LastUpdatedTime > '{{ parameters.UpdatedSince }}' ORDERBY MetaData.LastUpdatedTime STARTPOSITION 1 MAXRESULTS 1000",
+          "minorversion": "75"
+        }
+      },
+      "overview": "Money refunded to customers. Incremental on MetaData.LastUpdatedTime.",
+      "uniqueKeys": [
+        "realm_id",
+        "id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "QueryResponse",
+          "RefundReceipt"
+        ]
+      },
+      "destinationName": "quickbooks_refund_receipt",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "profit_and_loss": {
+      "title": "Profit and Loss report",
+      "fields": {
+        "currency": {
+          "type": "string",
+          "dataPath": "Header.Currency"
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "end_period": {
+          "type": "date",
+          "dataPath": "Header.EndPeriod"
+        },
+        "report_name": {
+          "type": "string",
+          "dataPath": "Header.ReportName"
+        },
+        "report_rows": {
+          "type": "object",
+          "dataPath": "Rows",
+          "description": "Nested Section/Data rows as JSON. Flatten in SQL; ColData.id is the Account/Customer/Vendor Id."
+        },
+        "report_time": {
+          "type": "datetime",
+          "dataPath": "Header.Time",
+          "description": "When QuickBooks produced the snapshot."
+        },
+        "report_basis": {
+          "type": "string",
+          "dataPath": "Header.ReportBasis",
+          "description": "Cash or Accrual (absent on aging reports)."
+        },
+        "start_period": {
+          "type": "date",
+          "dataPath": "Header.StartPeriod"
+        },
+        "header_options": {
+          "type": "array",
+          "dataPath": "Header.Option",
+          "description": "Name/Value pairs; NoReportData=true means an empty report."
+        },
+        "report_columns": {
+          "type": "object",
+          "dataPath": "Columns",
+          "description": "Column metadata (ColTitle, ColType) as JSON; index-aligned with every ColData array."
+        },
+        "summarize_columns_by": {
+          "type": "string",
+          "dataPath": "Header.SummarizeColumnsBy"
+        },
+        "accounting_method_param": {
+          "type": "string",
+          "description": "AccountingMethod parameter used for the request (ReportBasis echoes it)."
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/reports/ProfitAndLoss",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "minorversion": "75",
+          "accounting_method": "{{ parameters.AccountingMethod }}",
+          "summarize_column_by": "Month"
+        }
+      },
+      "overview": "Profit and Loss per run window, one column per month (summarize_column_by=Month), rows nested by account group. Snapshot per period.",
+      "uniqueKeys": [
+        "realm_id",
+        "report_name",
+        "start_period",
+        "end_period",
+        "accounting_method_param"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "end_date",
+          "startName": "start_date"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "destinationName": "quickbooks_report_profit_and_loss",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        },
+        {
+          "type": "add",
+          "field": "accounting_method_param",
+          "value": "{{ parameters.AccountingMethod }}"
+        }
+      ]
+    },
+    "vendor_expenses": {
+      "title": "Vendor Expenses report",
+      "fields": {
+        "currency": {
+          "type": "string",
+          "dataPath": "Header.Currency"
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "end_period": {
+          "type": "date",
+          "dataPath": "Header.EndPeriod"
+        },
+        "report_name": {
+          "type": "string",
+          "dataPath": "Header.ReportName"
+        },
+        "report_rows": {
+          "type": "object",
+          "dataPath": "Rows",
+          "description": "Nested Section/Data rows as JSON. Flatten in SQL; ColData.id is the Account/Customer/Vendor Id."
+        },
+        "report_time": {
+          "type": "datetime",
+          "dataPath": "Header.Time",
+          "description": "When QuickBooks produced the snapshot."
+        },
+        "report_basis": {
+          "type": "string",
+          "dataPath": "Header.ReportBasis",
+          "description": "Cash or Accrual (absent on aging reports)."
+        },
+        "start_period": {
+          "type": "date",
+          "dataPath": "Header.StartPeriod"
+        },
+        "header_options": {
+          "type": "array",
+          "dataPath": "Header.Option",
+          "description": "Name/Value pairs; NoReportData=true means an empty report."
+        },
+        "report_columns": {
+          "type": "object",
+          "dataPath": "Columns",
+          "description": "Column metadata (ColTitle, ColType) as JSON; index-aligned with every ColData array."
+        },
+        "summarize_columns_by": {
+          "type": "string",
+          "dataPath": "Header.SummarizeColumnsBy"
+        },
+        "accounting_method_param": {
+          "type": "string",
+          "description": "AccountingMethod parameter used for the request (ReportBasis echoes it)."
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/reports/VendorExpenses",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "minorversion": "75",
+          "accounting_method": "{{ parameters.AccountingMethod }}"
+        }
+      },
+      "overview": "Expenses by Vendor for the run window. Snapshot per period.",
+      "uniqueKeys": [
+        "realm_id",
+        "report_name",
+        "start_period",
+        "end_period",
+        "accounting_method_param"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "end_date",
+          "startName": "start_date"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "destinationName": "quickbooks_report_vendor_expenses",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        },
+        {
+          "type": "add",
+          "field": "accounting_method_param",
+          "value": "{{ parameters.AccountingMethod }}"
+        }
+      ]
+    },
+    "aged_receivables": {
+      "title": "A/R Aging Summary report",
+      "fields": {
+        "currency": {
+          "type": "string",
+          "dataPath": "Header.Currency"
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "end_period": {
+          "type": "date",
+          "dataPath": "Header.EndPeriod"
+        },
+        "report_name": {
+          "type": "string",
+          "dataPath": "Header.ReportName"
+        },
+        "report_rows": {
+          "type": "object",
+          "dataPath": "Rows",
+          "description": "Nested Section/Data rows as JSON. Flatten in SQL; ColData.id is the Account/Customer/Vendor Id."
+        },
+        "report_time": {
+          "type": "datetime",
+          "dataPath": "Header.Time",
+          "description": "When QuickBooks produced the snapshot."
+        },
+        "report_basis": {
+          "type": "string",
+          "dataPath": "Header.ReportBasis",
+          "description": "Cash or Accrual (absent on aging reports)."
+        },
+        "start_period": {
+          "type": "date",
+          "dataPath": "Header.StartPeriod"
+        },
+        "header_options": {
+          "type": "array",
+          "dataPath": "Header.Option",
+          "description": "Name/Value pairs; NoReportData=true means an empty report."
+        },
+        "report_columns": {
+          "type": "object",
+          "dataPath": "Columns",
+          "description": "Column metadata (ColTitle, ColType) as JSON; index-aligned with every ColData array."
+        },
+        "summarize_columns_by": {
+          "type": "string",
+          "dataPath": "Header.SummarizeColumnsBy"
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/reports/AgedReceivables",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "aging_method": "Report_Date",
+          "minorversion": "75"
+        }
+      },
+      "overview": "A/R Aging Summary as of report_date (window end): one row per customer with Current, 1-30, 31-60, 61-90, 91+ and Total columns. Snapshot per date.",
+      "uniqueKeys": [
+        "realm_id",
+        "report_name",
+        "start_period",
+        "end_period"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "report_date"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "destinationName": "quickbooks_report_aged_receivables",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        }
+      ]
+    },
+    "general_ledger_detail": {
+      "title": "General Ledger Detail report",
+      "fields": {
+        "currency": {
+          "type": "string",
+          "dataPath": "Header.Currency"
+        },
+        "realm_id": {
+          "type": "string"
+        },
+        "end_period": {
+          "type": "date",
+          "dataPath": "Header.EndPeriod"
+        },
+        "report_name": {
+          "type": "string",
+          "dataPath": "Header.ReportName"
+        },
+        "report_rows": {
+          "type": "object",
+          "dataPath": "Rows",
+          "description": "Nested Section/Data rows as JSON. Flatten in SQL; ColData.id is the Account/Customer/Vendor Id."
+        },
+        "report_time": {
+          "type": "datetime",
+          "dataPath": "Header.Time",
+          "description": "When QuickBooks produced the snapshot."
+        },
+        "report_basis": {
+          "type": "string",
+          "dataPath": "Header.ReportBasis",
+          "description": "Cash or Accrual (absent on aging reports)."
+        },
+        "start_period": {
+          "type": "date",
+          "dataPath": "Header.StartPeriod"
+        },
+        "header_options": {
+          "type": "array",
+          "dataPath": "Header.Option",
+          "description": "Name/Value pairs; NoReportData=true means an empty report."
+        },
+        "report_columns": {
+          "type": "object",
+          "dataPath": "Columns",
+          "description": "Column metadata (ColTitle, ColType) as JSON; index-aligned with every ColData array."
+        },
+        "summarize_columns_by": {
+          "type": "string",
+          "dataPath": "Header.SummarizeColumnsBy"
+        },
+        "accounting_method_param": {
+          "type": "string",
+          "description": "AccountingMethod parameter used for the request (ReportBasis echoes it)."
+        }
+      },
+      "request": {
+        "path": "/v3/company/{{ parameters.RealmId }}/reports/GeneralLedgerDetail",
+        "method": "GET",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "minorversion": "75",
+          "accounting_method": "{{ parameters.AccountingMethod }}"
+        }
+      },
+      "overview": "General Ledger: every posting line per account for the run window, with opening balance and totals. Large; keep windows to one month. Snapshot per period.",
+      "uniqueKeys": [
+        "realm_id",
+        "report_name",
+        "start_period",
+        "end_period",
+        "accounting_method_param"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "end_date",
+          "startName": "start_date"
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "destinationName": "quickbooks_report_general_ledger_detail",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "realm_id",
+          "value": "{{ parameters.RealmId }}"
+        },
+        {
+          "type": "add",
+          "field": "accounting_method_param",
+          "value": "{{ parameters.AccountingMethod }}"
+        }
+      ]
+    }
+  },
+  "title": "QuickBooks Online",
+  "docUrl": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/account",
+  "baseUrl": "https://sandbox-quickbooks.api.intuit.com",
+  "version": "1.0",
+  "rateLimit": {
+    "requests": 8,
+    "perSeconds": 1
+  },
+  "description": "Chart of accounts, customers, vendors, items, sales and purchase transactions, journal entries and company settings of one QuickBooks Online company, plus dated snapshots of the main financial reports. Transactions are read through the query endpoint with a MetaData.LastUpdatedTime watermark; the cdc_invoice node shows the change-data-capture pattern that also surfaces hard deletes (status = Deleted). Line arrays and report Rows are kept as JSON for SQL flattening.",
+  "authentication": {
+    "type": "oauth2",
+    "scope": "com.intuit.quickbooks.accounting",
+    "inject": {
+      "into": "header",
+      "name": "Authorization",
+      "format": "Bearer {{ auth.token }}"
+    },
+    "clientId": "{{ parameters.ClientId }}",
+    "tokenUrl": "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
+    "grantType": "refresh_token",
+    "ttlSeconds": 3600,
+    "clientSecret": "{{ parameters.ClientSecret }}",
+    "refreshToken": "{{ parameters.RefreshToken }}"
+  },
+  "parameters": {
+    "RealmId": {
+      "label": "Company ID (realmId)",
+      "isRequired": true,
+      "description": "The numeric company id Intuit returns with the OAuth callback (realmId). Also under Settings → Additional Info → Company ID in QuickBooks Online. Tokens work only for the realm they were issued for.",
+      "requiredType": "string"
+    },
+    "ClientId": {
+      "label": "Intuit Client ID",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "developer.intuit.com → your app → Keys and credentials → Development (sandbox) or Production.",
+      "requiredType": "string"
+    },
+    "ClientSecret": {
+      "label": "Intuit Client secret",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "Same page as the Client ID.",
+      "requiredType": "string"
+    },
+    "RefreshToken": {
+      "label": "Intuit refresh token",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "developer.intuit.com → Tools → OAuth 2.0 Playground → Get tokens, for the company whose RealmId you enter. Intuit rotates it every 24 h and expires it after 100 days.",
+      "requiredType": "string"
+    },
+    "UpdatedSince": {
+      "label": "Load changes since (ISO 8601)",
+      "default": "2000-01-01T00:00:00Z",
+      "isRequired": true,
+      "description": "Lower bound for MetaData.LastUpdatedTime in every transaction query, e.g. 2026-01-01T00:00:00Z. Used as the watermark because the spec cannot inject the run window into the SQL text. Each query returns at most 1,000 rows, so narrow this value until every node returns fewer than 1,000.",
+      "requiredType": "string"
+    },
+    "AccountingMethod": {
+      "label": "Report accounting method",
+      "default": "Accrual",
+      "isRequired": true,
+      "description": "Accrual or Cash. Applied to ProfitAndLoss, BalanceSheet, CashFlow, VendorExpenses, GeneralLedgerDetail and CustomerSales; aging reports ignore it.",
+      "requiredType": "string"
+    }
+  }
+}

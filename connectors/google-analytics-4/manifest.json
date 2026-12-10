@@ -1,0 +1,458 @@
+{
+  "name": "GoogleAnalytics4",
+  "nodes": {
+    "transactions_daily": {
+      "title": "Transactions daily",
+      "fields": {
+        "date": {
+          "type": "date",
+          "description": "Day in the property's reporting time zone, stamped from the request window (one request per day). Part of the key."
+        },
+        "medium": {
+          "type": "string",
+          "dataPath": "dimensionValues.3.value",
+          "description": "Session medium. Part of the key."
+        },
+        "source": {
+          "type": "string",
+          "dataPath": "dimensionValues.2.value",
+          "description": "Session source. Part of the key."
+        },
+        "campaign": {
+          "type": "string",
+          "dataPath": "dimensionValues.4.value",
+          "description": "Session campaign name; (not set) or (organic) when none. Part of the key."
+        },
+        "property_id": {
+          "type": "string",
+          "description": "GA4 property ID, stamped from the Property ID parameter. Part of the key."
+        },
+        "transactions": {
+          "type": "integer",
+          "dataPath": "metricValues.0.value",
+          "description": "Purchases with a transaction_id."
+        },
+        "channel_group": {
+          "type": "string",
+          "dataPath": "dimensionValues.1.value",
+          "description": "Session default channel group: Organic Search, Paid Search, Direct, Referral, Email, Organic Social... Part of the key."
+        },
+        "transaction_id": {
+          "type": "string",
+          "dataPath": "dimensionValues.0.value",
+          "description": "Transaction ID sent with the purchase event; join key to orders in your store or CRM. Part of the key."
+        },
+        "purchase_revenue": {
+          "type": "number",
+          "dataPath": "metricValues.1.value",
+          "description": "Revenue from purchase events only, property currency."
+        }
+      },
+      "request": {
+        "body": {
+          "limit": "10000",
+          "offset": "0",
+          "metrics": [
+            {
+              "name": "transactions"
+            },
+            {
+              "name": "purchaseRevenue"
+            }
+          ],
+          "dateRanges": [
+            {
+              "endDate": "2026-01-01",
+              "startDate": "2026-01-01"
+            }
+          ],
+          "dimensions": [
+            {
+              "name": "transactionId"
+            },
+            {
+              "name": "sessionDefaultChannelGroup"
+            },
+            {
+              "name": "sessionSource"
+            },
+            {
+              "name": "sessionMedium"
+            },
+            {
+              "name": "sessionCampaignName"
+            }
+          ],
+          "keepEmptyRows": false,
+          "dimensionFilter": {
+            "notExpression": {
+              "filter": {
+                "fieldName": "transactionId",
+                "inListFilter": {
+                  "values": [
+                    "(not set)",
+                    ""
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "path": "/v1beta/properties/{{ parameters.PropertyId }}:runReport",
+        "method": "POST"
+      },
+      "overview": "One row per purchase transaction per day with the channel group, session source, medium and campaign of the session it happened in, plus purchase revenue. Join transaction_id to the orders in your store or CRM.",
+      "pagination": {
+        "type": "offset",
+        "inject": {
+          "into": "body",
+          "path": [
+            "offset"
+          ]
+        },
+        "pageSize": 10000,
+        "offsetParam": "offset"
+      },
+      "uniqueKeys": [
+        "property_id",
+        "date",
+        "transaction_id",
+        "channel_group",
+        "source",
+        "medium",
+        "campaign"
+      ],
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DD",
+          "endPath": [
+            "dateRanges",
+            "0",
+            "endDate"
+          ],
+          "startPath": [
+            "dateRanges",
+            "0",
+            "startDate"
+          ]
+        },
+        "strategy": "day-by-day",
+        "endLagDays": 1
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "ga4_transactions_daily",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "property_id",
+          "value": "{{ parameters.PropertyId }}"
+        },
+        {
+          "type": "add",
+          "field": "date",
+          "value": "{{ dateWindow.start }}"
+        }
+      ]
+    },
+    "traffic_sources_daily": {
+      "title": "Traffic sources daily",
+      "fields": {
+        "date": {
+          "type": "date",
+          "description": "Day in the property's reporting time zone, stamped from the request window (one request per day). Part of the key."
+        },
+        "medium": {
+          "type": "string",
+          "dataPath": "dimensionValues.2.value",
+          "description": "Session medium. Part of the key."
+        },
+        "source": {
+          "type": "string",
+          "dataPath": "dimensionValues.1.value",
+          "description": "Session source. Part of the key."
+        },
+        "campaign": {
+          "type": "string",
+          "dataPath": "dimensionValues.3.value",
+          "description": "Session campaign name; (not set) or (organic) when none. Part of the key."
+        },
+        "sessions": {
+          "type": "integer",
+          "dataPath": "metricValues.0.value",
+          "description": "Sessions started."
+        },
+        "new_users": {
+          "type": "integer",
+          "dataPath": "metricValues.2.value",
+          "description": "Users who first visited."
+        },
+        "key_events": {
+          "type": "number",
+          "dataPath": "metricValues.6.value",
+          "description": "Key events (formerly conversions)."
+        },
+        "page_views": {
+          "type": "integer",
+          "dataPath": "metricValues.4.value",
+          "description": "Page and screen views."
+        },
+        "event_count": {
+          "type": "integer",
+          "dataPath": "metricValues.5.value",
+          "description": "Events fired, all event names."
+        },
+        "property_id": {
+          "type": "string",
+          "description": "GA4 property ID, stamped from the Property ID parameter. Part of the key."
+        },
+        "total_users": {
+          "type": "integer",
+          "dataPath": "metricValues.1.value",
+          "description": "Distinct active users (not additive across rows or days)."
+        },
+        "transactions": {
+          "type": "integer",
+          "dataPath": "metricValues.7.value",
+          "description": "Purchases with a transaction_id."
+        },
+        "channel_group": {
+          "type": "string",
+          "dataPath": "dimensionValues.0.value",
+          "description": "Session default channel group: Organic Search, Paid Search, Direct, Referral, Email, Organic Social... Part of the key."
+        },
+        "total_revenue": {
+          "type": "number",
+          "dataPath": "metricValues.9.value",
+          "description": "Purchase, ad and subscription revenue in the property currency."
+        },
+        "engaged_sessions": {
+          "type": "integer",
+          "dataPath": "metricValues.3.value",
+          "description": "Sessions longer than 10s, with a key event or 2+ page views."
+        },
+        "purchase_revenue": {
+          "type": "number",
+          "dataPath": "metricValues.8.value",
+          "description": "Revenue from purchase events only, property currency."
+        }
+      },
+      "request": {
+        "body": {
+          "limit": "10000",
+          "offset": "0",
+          "metrics": [
+            {
+              "name": "sessions"
+            },
+            {
+              "name": "totalUsers"
+            },
+            {
+              "name": "newUsers"
+            },
+            {
+              "name": "engagedSessions"
+            },
+            {
+              "name": "screenPageViews"
+            },
+            {
+              "name": "eventCount"
+            },
+            {
+              "name": "keyEvents"
+            },
+            {
+              "name": "transactions"
+            },
+            {
+              "name": "purchaseRevenue"
+            },
+            {
+              "name": "totalRevenue"
+            }
+          ],
+          "dateRanges": [
+            {
+              "endDate": "2026-01-01",
+              "startDate": "2026-01-01"
+            }
+          ],
+          "dimensions": [
+            {
+              "name": "sessionDefaultChannelGroup"
+            },
+            {
+              "name": "sessionSource"
+            },
+            {
+              "name": "sessionMedium"
+            },
+            {
+              "name": "sessionCampaignName"
+            }
+          ],
+          "keepEmptyRows": false
+        },
+        "path": "/v1beta/properties/{{ parameters.PropertyId }}:runReport",
+        "method": "POST"
+      },
+      "overview": "Sessions, users, engagement, page views, events, key events, transactions and revenue per day, default channel group, session source, medium and campaign. The acquisition table: which channels and campaigns bring traffic and conversions.",
+      "pagination": {
+        "type": "offset",
+        "inject": {
+          "into": "body",
+          "path": [
+            "offset"
+          ]
+        },
+        "pageSize": 10000,
+        "offsetParam": "offset"
+      },
+      "uniqueKeys": [
+        "property_id",
+        "date",
+        "channel_group",
+        "source",
+        "medium",
+        "campaign"
+      ],
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DD",
+          "endPath": [
+            "dateRanges",
+            "0",
+            "endDate"
+          ],
+          "startPath": [
+            "dateRanges",
+            "0",
+            "startDate"
+          ]
+        },
+        "strategy": "day-by-day",
+        "endLagDays": 1
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "ga4_traffic_sources_daily",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "property_id",
+          "value": "{{ parameters.PropertyId }}"
+        },
+        {
+          "type": "add",
+          "field": "date",
+          "value": "{{ dateWindow.start }}"
+        }
+      ]
+    }
+  },
+  "title": "Google Analytics 4",
+  "docUrl": "https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport",
+  "baseUrl": "https://analyticsdata.googleapis.com",
+  "version": "1.0",
+  "rateLimit": {
+    "requests": 30,
+    "perSeconds": 60
+  },
+  "description": "Daily aggregated reports from one GA4 property through the Google Analytics Data API v1 (runReport): traffic, events, key events and transactions by day, channel, source, medium and campaign, plus one row per purchase transaction for joining to your orders. Two tables, loaded day by day with a 1-day lag.",
+  "authentication": {
+    "type": "oauth2",
+    "scope": "https://www.googleapis.com/auth/analytics.readonly",
+    "inject": {
+      "into": "header",
+      "name": "Authorization",
+      "format": "Bearer {{ auth.token }}"
+    },
+    "clientId": "{{ parameters.ClientId }}",
+    "tokenUrl": "https://oauth2.googleapis.com/token",
+    "grantType": "refresh_token",
+    "ttlSeconds": 3000,
+    "clientSecret": "{{ parameters.ClientSecret }}",
+    "refreshToken": "{{ parameters.RefreshToken }}"
+  },
+  "parameters": {
+    "ClientId": {
+      "label": "Google OAuth client ID",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "Google Cloud console → APIs & Services → Credentials → OAuth 2.0 client. The project must have the Google Analytics Data API enabled.",
+      "requiredType": "string"
+    },
+    "PropertyId": {
+      "label": "GA4 property ID",
+      "isRequired": true,
+      "description": "Numeric GA4 property ID: GA4 → Admin → Property details (e.g. 123456789). Stamped on every row as property_id.",
+      "requiredType": "string"
+    },
+    "ClientSecret": {
+      "label": "Google OAuth client secret",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "Same OAuth client as the Client ID.",
+      "requiredType": "string"
+    },
+    "RefreshToken": {
+      "label": "Google refresh token",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "Refresh token issued to that client for a Google account with at least Viewer access to the property, scope https://www.googleapis.com/auth/analytics.readonly (OAuth 2.0 Playground with your own client works).",
+      "requiredType": "string"
+    }
+  }
+}

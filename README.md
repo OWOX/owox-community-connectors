@@ -10,8 +10,12 @@ If you have built a connector in the [OWOX Connector Builder](https://docs.owox.
 |---|---|---|
 | <img src="assets/icons/bing-webmaster-tools.svg" width="16" height="16" alt=""> [Bing Webmaster Tools](connectors/bing-webmaster-tools/) | Clicks, impressions and positions of one site in Bing search: top queries, top pages and the queries of each page by week, site totals by day | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/bing-webmaster-tools) |
 | <img src="assets/icons/cloudflare-analytics.svg" width="16" height="16" alt=""> [Cloudflare Analytics](connectors/cloudflare-analytics/) | Traffic of one Cloudflare zone: bot and AI crawler requests by page, daily and hourly totals, daily splits, security events, Workers and their redirects | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/cloudflare-analytics) |
-| <img src="assets/icons/youtube-channel-analytics.svg" width="16" height="16" alt=""> [YouTube Channel Analytics](connectors/youtube-channel-analytics/) | Daily views and watch time of one channel: by traffic source, by video, by video and traffic source, the YouTube search terms and external sites that brought viewers | — |
+| <img src="assets/icons/google-analytics-4.svg" width="16" height="16" alt=""> [Google Analytics 4](connectors/google-analytics-4/) | Daily sessions, users, events, key events and revenue of one GA4 property by channel, source, medium and campaign, and one row per purchase transaction | — |
+| <img src="assets/icons/google-search-console.svg" width="16" height="16" alt=""> [Google Search Console](connectors/google-search-console/) | Daily clicks, impressions, CTR and position of one property by query, page, country and device, performance in AI Overviews and AI Mode, sitemaps and the index status of chosen URLs | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/google-search-console) |
+| <img src="assets/icons/quickbooks-online.svg" width="16" height="16" alt=""> [QuickBooks Online](connectors/quickbooks-online/) | Chart of accounts, customers, vendors, items, sales and purchase transactions, journal entries and snapshots of the main financial reports of one company | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/quickbooks) |
+| <img src="assets/icons/stripe.svg" width="16" height="16" alt=""> [Stripe](connectors/stripe/) | Balance transactions, charges, refunds, disputes, payouts, customers, invoices with line items, subscriptions with items, products, prices, payment intents and events of one account | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/stripe) |
 | <img src="assets/icons/youtube-channel-data.svg" width="16" height="16" alt=""> [YouTube Channel](connectors/youtube-channel-data/) | The channel and every upload with its title, description, duration and lifetime views, likes and comments | — |
+| <img src="assets/icons/youtube-channel-analytics.svg" width="16" height="16" alt=""> [YouTube Channel Analytics](connectors/youtube-channel-analytics/) | Daily views and watch time of one channel: by traffic source, by video, by video and traffic source, the YouTube search terms and external sites that brought viewers | — |
 
 Each connector folder holds `manifest.json` and a `README.md` with its version, last update, author, tables, the parameters to fill in and how to get the credentials.
 
@@ -42,7 +46,7 @@ On top of the loaded tables, a Data Owner defines [Data Marts](https://docs.owox
 - <img src="assets/icons/slack.svg" width="16" height="16" alt=""> [Slack](https://docs.owox.com/docs/destinations/supported-destinations/slack/)
 - <img src="assets/icons/microsoft-teams.svg" width="16" height="16" alt=""> [Microsoft Teams](https://docs.owox.com/docs/destinations/supported-destinations/microsoft-teams/)
 - <img src="assets/icons/google-chat.svg" width="16" height="16" alt=""> [Google Chat](https://docs.owox.com/docs/destinations/supported-destinations/google-chat/)
-- <img src="assets/icons/claude.svg" width="16" height="16" alt=""> Claude, <img src="assets/icons/chatgpt.svg" width="16" height="16" alt=""> ChatGPT and other AI assistants, through the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/)
+- <img src="assets/icons/claude.svg" width="16" height="16" alt=""> Claude, <img src="assets/icons/chatgpt.svg" width="16" height="16" alt=""> ChatGPT, <img src="assets/icons/grok.svg" width="16" height="16" alt=""> Grok, <img src="assets/icons/microsoft-copilot.svg" width="16" height="16" alt=""> Microsoft Copilot and other AI assistants, through the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/)
 
 ## More than a table in your data warehouse
 
@@ -70,7 +74,7 @@ Keys for every source, Storage and Destination live in the project's [Credential
 
 An AI assistant connected to the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/) does the whole setup: it creates the connector, tests it, publishes it, creates the Data Marts and schedules them. The one thing you do yourself is enter the key in the OWOX credential form, so it never passes through the chat.
 
-1. Connect your assistant (<img src="assets/icons/claude.svg" width="16" height="16" alt=""> Claude, <img src="assets/icons/chatgpt.svg" width="16" height="16" alt=""> ChatGPT or another MCP client) to the OWOX MCP server.
+1. Connect your assistant (<img src="assets/icons/claude.svg" width="16" height="16" alt=""> Claude, <img src="assets/icons/chatgpt.svg" width="16" height="16" alt=""> ChatGPT, <img src="assets/icons/grok.svg" width="16" height="16" alt=""> Grok, <img src="assets/icons/microsoft-copilot.svg" width="16" height="16" alt=""> Microsoft Copilot or another MCP client) to the OWOX MCP server.
 2. Tell it what you need, for example:
 
    > Set up the custom connector from https://github.com/OWOX/owox-community-connectors/tree/main/connectors/bing-webmaster-tools in my OWOX Data Marts project. Read its README and AGENTS.md in the repository root first. Ask me which tables I need, have me enter the keys in the OWOX credential form, test it, and publish it only after I confirm.
