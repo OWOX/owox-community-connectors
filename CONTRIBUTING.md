@@ -18,10 +18,12 @@ A connector that needs code, such as an XML API or one that signs each request, 
 connectors/<slug>/
   manifest.json   the connector, exported from the Connector Builder or written by hand
   README.md       made from connectors/_template/README.md
+assets/icons/<slug>.svg   the source's logo, square, SVG without scripts
 ```
 
 - `<slug>` is the source name in lower case with hyphens, such as `bing-webmaster-tools`.
 - The manifest `name` is the same words in PascalCase, such as `BingWebmasterTools`: lower-cased word by word, it gives the folder name back.
+- Add the source's logo as `assets/icons/<slug>.svg` and show it before the source's name in the root table and in the title of the connector's README. Reuse an icon that is already in `assets/icons/` when the service has one.
 - Add the connector to the **Connectors** table in the root [README.md](README.md). Put `—` in the **Data model** column when the source has no bundle in OWOX/models yet.
 
 ## The manifest
@@ -43,7 +45,7 @@ Write it with the [Connector Manifest Reference](https://docs.owox.com/docs/conn
 
 Copy [`connectors/_template/README.md`](connectors/_template/README.md) and fill it in. The validator checks the parts in bold below.
 
-1. **Title**: `# ` followed by the manifest `title`.
+1. **Title**: `# `, the logo as `<img src="../../assets/icons/<slug>.svg" width="28" height="28" alt="">`, then the manifest `title`.
 2. **Metadata table**, right under the title:
 
    | Version | Updated | Author |
@@ -63,7 +65,8 @@ Copy [`connectors/_template/README.md`](connectors/_template/README.md) and fill
 
    If the API needs no key, keep the heading and write one line: `The API is public and needs no key.`
 6. **`## Changelog`**: one line per version, newest first: `- 1.1.0 · Jan 5, 2027 · what changed`.
-7. Optional: `## Data model` (a link to the source's bundle in [OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources), when there is one) and `## Limits` (what the API does not give, quotas, things that can double-count).
+7. Links to `www.owox.com` carry `?utm_source=github&utm_medium=referral&utm_campaign=community-connectors`, so visits from this repository can be counted. Links to `docs.owox.com` need none.
+8. Optional: `## Data model` (a link to the source's bundle in [OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources), when there is one) and `## Limits` (what the API does not give, quotas, things that can double-count).
 
 ## Versions
 
