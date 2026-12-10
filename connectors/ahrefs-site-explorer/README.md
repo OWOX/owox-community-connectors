@@ -4,7 +4,7 @@
 |---|---|---|
 | 1.0.0 | Dec 10, 2026 | Julija Ponomarenko · [GitHub](https://github.com/jponomarenko-dot) · [LinkedIn](https://www.linkedin.com/in/julija-ponomarenko-836b34206/) |
 
-Monthly history of one or more domains from the [Ahrefs API v3](https://docs.ahrefs.com/api/docs/introduction) Site Explorer: estimated organic traffic and its cost, the number of ranking keywords by position bucket, and the number of live referring domains. One Data Mart loads the domains you list in `Targets`, one request per domain. Each run reads every month from `HistoryFrom` to today and updates rows by domain and month.
+Monthly history of one or more domains from the [Ahrefs API v3](https://docs.ahrefs.com/api/docs/introduction) Site Explorer: estimated organic traffic and its cost, the number of ranking keywords by position bucket, and the number of live referring domains. One Data Mart loads the domains you list in `Targets`, one request per domain. Each domain is counted with its subdomains. Each run reads every month from `HistoryFrom` to today and updates rows by domain and month.
 
 Requests go to `api.ahrefs.com`, the host the [Ahrefs API documentation](https://docs.ahrefs.com/api/docs/introduction) names as the API endpoint.
 
@@ -34,21 +34,21 @@ The assistant creates the connector, tests it and creates the Data Marts. You on
 
 ## Get the credentials
 
-The connector uses an Ahrefs API v3 key. The API is part of Ahrefs plans that include API access; a plan without it cannot create a key.
+The connector uses an Ahrefs API v3 key. API v3 is part of the Lite plan and higher ([About API v3](https://help.ahrefs.com/en/articles/6559232-about-api-v3)).
 
 1. Sign in to [Ahrefs](https://app.ahrefs.com/) as a workspace owner or admin.
 2. Open **Account settings** and then **API keys**.
 3. Click **Create API key**, give it a name such as `OWOX`, and copy the key.
 4. Enter it in the OWOX credential form, never in a chat or in the manifest.
 
-An Ahrefs API key cannot be limited to some endpoints: it reads whatever the plan allows, and the connector only reads. Ahrefs shows the key's expiry date on the same page; create a new key before it expires and enter it in the OWOX credential form, and the Data Marts that use it keep running. If a key leaks, delete it on that page.
+An Ahrefs API key cannot be limited to some endpoints, only to a monthly cap of API units: it reads whatever the plan allows, and the connector only reads. Ahrefs shows the key's expiry date on the same page; create a new key before it expires and enter it in the OWOX credential form, and the Data Marts that use it keep running. If a key leaks, delete it on that page.
 
-Ahrefs documentation: [Introduction to the API v3](https://docs.ahrefs.com/api/docs/introduction).
+Ahrefs documentation: [API keys](https://docs.ahrefs.com/api/docs/api-keys-creation-and-management) and [Introduction to the API v3](https://docs.ahrefs.com/api/docs/introduction).
 
 ## Limits
 
-- Every request costs at least 50 Ahrefs API units, and the three nodes cost about 50 units per domain per run. Load the history monthly or weekly, not daily, unless your plan has units to spare.
-- The history is monthly and covers all countries. A country filter is not available on some plans, so this connector does not offer one.
+- Each node sends one request per domain per run, and a request costs at least 50 Ahrefs API units. Above that, Ahrefs charges per month returned: about 21 units a month for `metrics_history`, 4 for `keywords_history` and 6 for `refdomains_history`. With 12 months of history the three nodes cost about 375 units per domain per run, and the cost grows with every month since `HistoryFrom` ([API limits and consumption](https://docs.ahrefs.com/api/docs/limits-consumption)). Load weekly or monthly, not daily, unless your plan has units to spare.
+- The history is monthly and covers all countries. Ahrefs can filter `metrics_history` and `keywords_history` by country, but not `refdomains_history`, so this connector does not filter by country.
 - Each run reads the whole history from `HistoryFrom` and updates rows by key, so a late correction by Ahrefs reaches your table on the next run.
 - The connector does not load the lists of keywords or referring domains, only their monthly counts.
 
