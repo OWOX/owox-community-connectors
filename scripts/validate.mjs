@@ -27,9 +27,9 @@ const looksLikeSecretName = name => {
 };
 // Header or query names that carry a credential.
 const CRED_NAME = /(authorization|^x-auth|api[-_]?key|access[-_]?key|token|secret|password|passphrase|signature|cookie|^key$|^sid$|session|licen[cs]e|^auth([-_]?(key|token))?$)/i;
-// Headers that never carry a key. Any other header that takes its value from a parameter
+// Headers that never carry a key, such as an API version or revision (Klaviyo). Any other header that takes its value from a parameter
 // treats that parameter as a key.
-const PLAIN_HEADER = /^(accept(-[a-z]+)?|content-type|user-agent|[a-z-]*version|x-request-id|prefer)$/i;
+const PLAIN_HEADER = /^(accept(-[a-z]+)?|content-type|user-agent|[a-z-]*version|revision|x-request-id|prefer)$/i;
 // Text an agent reads but a reviewer may not see on the rendered page: HTML comments,
 // zero-width and direction characters, Unicode tag characters.
 const HIDDEN_TEXT = /<!--|[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]|[\u{E0000}-\u{E007F}]/u;

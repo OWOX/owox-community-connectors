@@ -41,6 +41,8 @@ Write it with the [Connector Manifest Reference](https://docs.owox.com/docs/conn
 6. Give every node an `overview`, and every field whose meaning is not obvious from its name a `description`.
 7. Give every node `uniqueKeys` that are among its fields: OWOX does not publish a node without them. Two nodes never write to the same `destinationName`.
 8. A node `path` starts with one `/` and stays under `baseUrl`.
+9. A dated node has `incremental` with a `strategy`. Its `request` block, which sends the date window as query parameters or body fields, is optional: leave it out when `{{ dateWindow.start }}` and `{{ dateWindow.end }}` already put the dates into the `path` or the body. Never send a parameter the API does not document.
+10. If the data of a past day can still change, such as late events, approvals or reversals, add a `ReimportLookbackWindow` parameter (`requiredType` `number`) whose default covers that period: each run reloads that many days. Without it the engine reloads 2 days. List it in `## Parameters` and say in `## Limits` how many days a run reloads.
 
 **A client's connector needs the client's consent.** Parameters, filters and field choices can reveal how a business is set up. Publish a connector built for a client only after they agree, and only after you have removed their values.
 
@@ -71,6 +73,8 @@ Copy [`connectors/_template/README.md`](connectors/_template/README.md) and fill
 7. **`## Changelog`**: one line that links to [`CHANGELOG.md`](connectors/_template/CHANGELOG.md).
 8. Links to `www.owox.com` carry `?utm_source=github&utm_medium=referral&utm_campaign=community-connectors`, so visits from this repository can be counted. Links to `docs.owox.com` need none.
 9. Optional: `## Data model` (a link to the source's bundle in [OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources), when there is one) and `## Limits` (what the API does not give, quotas, things that can double-count).
+
+Every claim in `## Get the credentials` and `## Limits`, such as a menu path, a permission, a quota or a cost, comes from the provider's documentation and links to the page that says it. Leave out what the documentation does not say and you have not seen yourself.
 
 ## Versions
 
@@ -107,6 +111,6 @@ The validator does not call the API: run every node on live data in OWOX before 
 ## Pull requests
 
 1. One connector per pull request.
-2. Fill in the pull request template: which nodes you tested on live data, and with which plan or account type of the provider.
+2. Fill in the pull request template: which nodes you tested on live data, and with which plan or account type of the provider. Keep the checklist items word for word. Tick only what is true; leave an item unticked and say why when it is not true or does not apply.
 3. The maintainer reviews every pull request. Expect questions about hosts, permissions and anything that looks specific to one account.
 4. By contributing, you agree that your contribution is licensed under the [MIT License](LICENSE).
