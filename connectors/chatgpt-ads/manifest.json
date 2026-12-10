@@ -55,12 +55,6 @@
         }
       },
       "incremental": {
-        "request": {
-          "into": "query",
-          "format": "YYYY-MM-DD",
-          "endName": "owox_window_end",
-          "startName": "owox_window_start"
-        },
         "strategy": "range"
       },
       "uniqueKeys": ["date", "campaign_id"],
@@ -72,7 +66,7 @@
         "spend": { "type": "number", "description": "Spend in the ad account's currency." },
         "impressions": { "type": "integer" },
         "clicks": { "type": "integer" },
-        "conversions": { "type": "integer", "description": "Goal conversions (click-through and view-through; default windows: 30-day click, 1-day view, by ad event time)." }
+        "conversions": { "type": "integer", "description": "Goal conversions, click-through and view-through, counted with the ad account's default attribution policy." }
       }
     }
   }

@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/chatgpt-ads.svg" width="28" height="28" alt=""> ChatGPT Ads
+# <img src="../../assets/icons/chatgpt.svg" width="28" height="28" alt=""> ChatGPT Ads
 
 | Version | Updated | Author |
 |---|---|---|
@@ -30,11 +30,11 @@ The assistant creates the connector, tests it and creates the Data Marts. You on
 
 ## Get the credentials
 
-The connector uses an Advertiser API key. One key belongs to one ad account.
+The connector uses an Advertiser API key. Each key belongs to one ad account ([Authentication](https://developers.openai.com/ads/api-reference/authentication)).
 
 1. Sign in to [ChatGPT Ads](https://ads.openai.com/) as a user who can manage the ad account.
-2. Open **Settings** and then **API keys**.
-3. Create a key and copy it. If the form lets you choose what the key may do, choose reporting or read-only access: the connector only reads campaign insights.
+2. Open the **Settings** tab of Ads Manager.
+3. Create an API key and copy it. The connector only reads campaign insights.
 4. Enter it in the OWOX credential form, never in a chat or in the manifest.
 
 If a key leaks, delete it on the same page, create a new one and enter it in the OWOX credential form; every Data Mart that used the old key stops until you do.
@@ -45,7 +45,8 @@ OpenAI documentation: [Ads API overview](https://developers.openai.com/ads/api-o
 
 - Spend is in the currency of the ad account; the table does not hold the currency, so keep it next to the Data Mart.
 - `campaign_status` is the status at load time, not at the date of the row.
-- `conversions` are goal conversions, click-through and view-through, with the API's default attribution windows (30-day click, 1-day view, by ad event time).
+- `conversions` are goal conversions, click-through and view-through, counted with the ad account's default attribution policy, because the connector sends no attribution settings ([Reporting](https://developers.openai.com/ads/reporting)).
+- Days are in the ad account's time zone. A window with conversions covers at most 365 days, so load a longer history in parts.
 - The connector loads data per campaign. It does not load ad groups or ads.
 
 ## Changelog
