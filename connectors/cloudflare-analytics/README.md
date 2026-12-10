@@ -43,7 +43,7 @@ The connector uses a Cloudflare API token with read-only permissions.
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **My Profile** → **API Tokens** (in the new navigation: **Manage account** → **Settings** → **API tokens**) and select **Create token**.
 2. Start a custom token (**Custom token** → **Get started**, or **Start from scratch**) and give it a name, such as `OWOX Data Marts`.
 3. Add the permissions for the nodes you load, and nothing else:
-   - analytics nodes (all but the three Workers nodes): **Zone** → **Analytics** → **Read**;
+   - analytics nodes (all but the three Workers nodes): **Zone** → **Analytics** → **Read**. This covers `security_events` too; Account Analytics is not needed;
    - Workers nodes: **Account** → **Workers Scripts** → **Read**.
 4. Under **Zone Resources**, include only the zone you load. Under **Account Resources**, include only the account that holds the Workers.
 5. Optionally set an expiry under **Token expiration** (or **TTL**). When the token expires, the Data Marts stop until you create a new one and update the Credential.

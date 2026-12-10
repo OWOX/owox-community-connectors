@@ -23,7 +23,7 @@ Requests go to `ssl.bing.com`, the host Microsoft documents in the [API method r
 
 | Parameter | What to enter |
 |---|---|
-| `apikey` | Secret. The API key from [Get the credentials](#get-the-credentials). |
+| `ApiKey` | Secret. The API key from [Get the credentials](#get-the-credentials). |
 | `SiteUrl` | The site exactly as it is registered in Bing Webmaster Tools, such as `https://www.example.com/`. Copy it from the `siteUrl` part of the address of any report, decoded. |
 
 ## Get the credentials

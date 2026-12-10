@@ -24,7 +24,9 @@ A connector gives you raw tables. In OWOX Data Marts, each source also has a dat
 ## What it costs
 
 - **Self-managed:** the [Community edition](https://docs.owox.com/docs/editions/self-managed-editions/) is free. It runs on your own infrastructure, and loading data with connectors is not metered. The platform is source-available (ELv2), the connectors are open source (MIT). Delivering reports to destinations such as Google Sheets needs a license key from an OWOX Cloud project and is billed to that project.
-- **OWOX Cloud:** [sign up free](https://www.owox.com/app-signup). A new project starts with free one-time runs; connector runs and report runs count against them. Current amounts are on [owox.com/pricing](https://www.owox.com/pricing#credits). Any OWOX Cloud project can be connected to an AI assistant through the [MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/), so the assistant can set a connector up for you.
+- **OWOX Cloud:** [sign up free](https://www.owox.com/app-signup). A new project starts with free one-time runs; connector runs and report runs count against them. Current amounts are on [owox.com/pricing](https://www.owox.com/pricing#credits).
+
+An OWOX Data Marts project connects to an AI assistant through the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/), so the assistant can set a connector up for you.
 
 ## Use a connector
 

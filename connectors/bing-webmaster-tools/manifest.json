@@ -10,7 +10,7 @@
     "perSeconds": 60
   },
   "parameters": {
-    "apikey": {
+    "ApiKey": {
       "label": "API key",
       "attributes": ["SECRET"],
       "isRequired": true,
@@ -29,7 +29,7 @@
     "inject": {
       "into": "query",
       "name": "apikey",
-      "format": "{{ parameters.apikey }}"
+      "format": "{{ parameters.ApiKey }}"
     }
   },
   "nodes": {
