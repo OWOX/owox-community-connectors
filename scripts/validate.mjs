@@ -148,8 +148,10 @@ function metadata(readme, where) {
   else if (date.getTime() > Date.now() + 36 * 3600 * 1000) fail(where, `Updated "${updated}" is in the future`);
   for (const person of (author ?? '').split(';')) {
     if (!/^[^·[\]()]*[A-Za-z][^·[\]()]*·/.test(person.trim())) fail(where, `Author "${person.trim()}" must start with a name, then " · " and the links`);
-    if (!/\]\(https:\/\/github\.com\/[A-Za-z0-9-]+\/?\)/.test(person)) {
-      fail(where, `Author "${person.trim()}" has no GitHub profile link`);
+    const hasGitHub = /\]\(https:\/\/github\.com\/[A-Za-z0-9-]+\/?\)/.test(person);
+    const hasLinkedIn = /\]\(https:\/\/([a-z]{2,3}|www)\.linkedin\.com\/in\/[^/)]+\/?\)/.test(person);
+    if (!hasGitHub && !hasLinkedIn) {
+      fail(where, `Author "${person.trim()}" has neither a GitHub nor a LinkedIn profile link`);
     }
     for (const link of person.matchAll(/\]\((https?:\/\/[^)]*linkedin[^)]*)\)/g)) {
       if (!/^https:\/\/([a-z]{2,3}|www)\.linkedin\.com\/in\/[^/]+\/?$/.test(link[1])) {

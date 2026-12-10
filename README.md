@@ -10,6 +10,12 @@ If you have built a connector in the [OWOX Connector Builder](https://docs.owox.
 |---|---|---|
 | <img src="assets/icons/bing-webmaster-tools.svg" width="16" height="16" alt=""> [Bing Webmaster Tools](connectors/bing-webmaster-tools/) | Clicks, impressions and positions of one site in Bing search: top queries, top pages and the queries of each page by week, site totals by day | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/bing-webmaster-tools) |
 | <img src="assets/icons/cloudflare-analytics.svg" width="16" height="16" alt=""> [Cloudflare Analytics](connectors/cloudflare-analytics/) | Traffic of one Cloudflare zone: bot and AI crawler requests by page, daily and hourly totals, daily splits, security events, Workers and their redirects | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/cloudflare-analytics) |
+| <img src="assets/icons/google-analytics-4.svg" width="16" height="16" alt=""> [Google Analytics 4](connectors/google-analytics-4/) | Daily sessions, users, events, key events and revenue of one GA4 property by channel, source, medium and campaign, and one row per purchase transaction | — |
+| <img src="assets/icons/google-search-console.svg" width="16" height="16" alt=""> [Google Search Console](connectors/google-search-console/) | Daily clicks, impressions, CTR and position of one property by query, page, country and device, performance in AI Overviews and AI Mode, sitemaps and the index status of chosen URLs | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/google-search-console) |
+| <img src="assets/icons/quickbooks-online.svg" width="16" height="16" alt=""> [QuickBooks Online](connectors/quickbooks-online/) | Chart of accounts, customers, vendors, items, sales and purchase transactions, journal entries and snapshots of the main financial reports of one company | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/quickbooks) |
+| <img src="assets/icons/stripe.svg" width="16" height="16" alt=""> [Stripe](connectors/stripe/) | Balance transactions, charges, refunds, disputes, payouts, customers, invoices with line items, subscriptions with items, products, prices, payment intents and events of one account | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/stripe) |
+| <img src="assets/icons/youtube-channel-data.svg" width="16" height="16" alt=""> [YouTube Channel](connectors/youtube-channel-data/) | The channel and every upload with its title, description, duration and lifetime views, likes and comments | — |
+| <img src="assets/icons/youtube-channel-analytics.svg" width="16" height="16" alt=""> [YouTube Channel Analytics](connectors/youtube-channel-analytics/) | Daily views and watch time of one channel: by traffic source, by video, by video and traffic source, the YouTube search terms and external sites that brought viewers | — |
 
 Each connector folder holds `manifest.json` and a `README.md` with its version, last update, author, tables, the parameters to fill in and how to get the credentials.
 
@@ -40,7 +46,7 @@ On top of the loaded tables, a Data Owner defines [Data Marts](https://docs.owox
 - <img src="assets/icons/slack.svg" width="16" height="16" alt=""> [Slack](https://docs.owox.com/docs/destinations/supported-destinations/slack/)
 - <img src="assets/icons/microsoft-teams.svg" width="16" height="16" alt=""> [Microsoft Teams](https://docs.owox.com/docs/destinations/supported-destinations/microsoft-teams/)
 - <img src="assets/icons/google-chat.svg" width="16" height="16" alt=""> [Google Chat](https://docs.owox.com/docs/destinations/supported-destinations/google-chat/)
-- <img src="assets/icons/claude.svg" width="16" height="16" alt=""> Claude, <img src="assets/icons/chatgpt.svg" width="16" height="16" alt=""> ChatGPT and other AI assistants, through the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/)
+- <img src="assets/icons/claude.svg" width="16" height="16" alt=""> Claude, <img src="assets/icons/chatgpt.svg" width="16" height="16" alt=""> ChatGPT, <img src="assets/icons/grok.svg" width="16" height="16" alt=""> Grok, <img src="assets/icons/microsoft-copilot.svg" width="16" height="16" alt=""> Microsoft Copilot and other AI assistants, through the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/)
 
 ## More than a table in your data warehouse
 
@@ -66,30 +72,39 @@ Keys for every source, Storage and Destination live in the project's [Credential
 
 ## Use a connector
 
-### With an AI assistant
+An AI assistant connected to the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/) does the whole setup: it creates the connector, tests it, publishes it, creates the Data Marts and schedules them. The one thing you do yourself is enter the key in the OWOX credential form, so it never passes through the chat.
 
-The assistant does the setup through the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/). The only thing you do by hand is enter the keys.
-
-1. Connect your assistant (<img src="assets/icons/claude.svg" width="16" height="16" alt=""> Claude, <img src="assets/icons/chatgpt.svg" width="16" height="16" alt=""> ChatGPT or another MCP client) to the OWOX MCP server.
+1. Connect your assistant (<img src="assets/icons/claude.svg" width="16" height="16" alt=""> Claude, <img src="assets/icons/chatgpt.svg" width="16" height="16" alt=""> ChatGPT, <img src="assets/icons/grok.svg" width="16" height="16" alt=""> Grok, <img src="assets/icons/microsoft-copilot.svg" width="16" height="16" alt=""> Microsoft Copilot or another MCP client) to the OWOX MCP server.
 2. Tell it what you need, for example:
 
    > Set up the custom connector from https://github.com/OWOX/owox-community-connectors/tree/main/connectors/bing-webmaster-tools in my OWOX Data Marts project. Read its README and AGENTS.md in the repository root first. Ask me which tables I need, have me enter the keys in the OWOX credential form, test it, and publish it only after I confirm.
 
-3. The assistant creates the connector and sends you a link to an OWOX credential form that lists the fields to fill in. Get the key as the connector's README describes and enter it there. Never paste a key into the chat.
-4. The assistant tests the connector on live data, shows you sample rows and publishes it after you confirm. Then it creates a Data Mart for each table you need, with a trigger so the data loads on a schedule.
+3. Open the credential form the assistant sends you. Get the key as the connector's README describes and enter it there.
+4. Confirm the publish when the assistant shows you sample rows. It then creates a Data Mart for each table you need, with a trigger so the data loads on a schedule.
 
-[AGENTS.md](AGENTS.md) tells the assistant how to do each step.
+Later changes work the same way: ask the assistant to add a field, a table or a filter, and it edits, tests and republishes the connector. [AGENTS.md](AGENTS.md) tells it how to do each step.
 
-### In the OWOX Data Marts app
+<details>
+<summary>Without an AI assistant</summary>
 
 1. Get the key as the connector's README describes, and save it in a [Credential](https://docs.owox.com/docs/project/credentials/).
 2. Open **Connectors**, click **New connector**, switch to the **Code** tab and paste `manifest.json`.
 3. Click **Test**, open **Test settings**, pick a node, enter the parameter values, and run the test on live data. Then click **Publish**.
 4. Create a [connector-based Data Mart](https://docs.owox.com/docs/getting-started/setup-guide/connector-data-mart/) for each node you need, and add a trigger so it loads on a schedule.
 
+</details>
+
+## No connector for your source?
+
+Your assistant can build one. Give it two links: how OWOX custom connectors work, and the documentation of the API you need. For example:
+
+> Build an OWOX Data Marts custom connector for the <source name> API and set it up in my project through the OWOX MCP server. Read how custom connectors work at https://docs.owox.com/docs/connectors/custom-connectors/ and the manifest reference at https://docs.owox.com/docs/connectors/manifest-reference.llms.txt. The API documentation is at <link>. Before you write the manifest, check https://github.com/OWOX/owox-community-connectors for a connector to start from. Tell me which key to create and with which permissions, and have me enter it in the OWOX credential form. Test every table on live data and publish only after I confirm.
+
+The assistant writes the manifest, tests it against the API and tells you what to do on your side. When the connector works, please add it here (see below): the next person who needs that source starts from your manifest.
+
 ## Change a connector to fit your needs
 
-A manifest is a description of the API, so changing a connector means editing JSON: add a field the API returns, add a node for another endpoint, or change what a parameter defaults to. An AI assistant can make the change and test it through the MCP server.
+A manifest is a description of the API, so changing a connector means editing JSON: add a field the API returns, add a node for another endpoint, or change what a parameter defaults to. Your assistant can make the change and test it through the MCP server.
 
 The [Connector Manifest Reference](https://docs.owox.com/docs/connectors/manifest-reference/) describes every key. For an AI assistant there is a [version written for models](https://docs.owox.com/docs/connectors/manifest-reference.llms.txt). Keys always go into parameters marked `SECRET`, and their values into a Credential, never into the manifest.
 
