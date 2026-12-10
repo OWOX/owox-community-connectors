@@ -1,0 +1,133 @@
+{
+  "version": "1.0",
+  "name": "AhrefsSiteExplorer",
+  "title": "Ahrefs Site Explorer",
+  "description": "Monthly history of one or more domains from the Ahrefs API v3 Site Explorer: estimated organic traffic and traffic cost, the number of ranking keywords by position bucket, and the number of live referring domains. Every run returns all months from the chosen start date and updates rows by target and date. Every request costs at least 50 Ahrefs API units.",
+  "docUrl": "https://docs.ahrefs.com/api/docs/introduction",
+  "baseUrl": "https://api.ahrefs.com/v3",
+  "accounts": {
+    "from": "{{ parameters.Targets }}",
+    "parse": {
+      "trim": true,
+      "split": "[,;]"
+    }
+  },
+  "rateLimit": {
+    "requests": 50,
+    "perSeconds": 60
+  },
+  "parameters": {
+    "ApiKey": {
+      "label": "API key",
+      "attributes": ["SECRET"],
+      "isRequired": true,
+      "description": "Ahrefs → Account settings → API keys.",
+      "requiredType": "string"
+    },
+    "Targets": {
+      "label": "Target domains",
+      "isRequired": true,
+      "description": "Comma-separated domains, such as example.com or example.com,example.org. Each domain is one request per run and node.",
+      "requiredType": "string"
+    },
+    "HistoryFrom": {
+      "label": "History from",
+      "isRequired": true,
+      "description": "First day of the history, YYYY-MM-DD, such as 2025-01-01. Each run returns every month from this date to today.",
+      "requiredType": "string"
+    }
+  },
+  "authentication": {
+    "type": "bearer",
+    "inject": {
+      "into": "header",
+      "name": "Authorization",
+      "format": "Bearer {{ parameters.ApiKey }}"
+    }
+  },
+  "nodes": {
+    "metrics_history": {
+      "overview": "Monthly estimated organic traffic and traffic cost of the target, all countries. Each run returns all months since HistoryFrom; rows update by target and date.",
+      "destinationName": "ahrefs_metrics_history",
+      "request": {
+        "path": "/site-explorer/metrics-history",
+        "method": "GET",
+        "queryParameters": {
+          "mode": "subdomains",
+          "select": "date,org_traffic,org_cost",
+          "target": "{{ account.id }}",
+          "date_from": "{{ parameters.HistoryFrom }}",
+          "history_grouping": "monthly"
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["metrics"]
+      },
+      "transformations": [
+        { "type": "add", "field": "target", "value": "{{ account.id }}" }
+      ],
+      "uniqueKeys": ["target", "date"],
+      "fields": {
+        "target": { "type": "string", "description": "The domain this row belongs to." },
+        "date": { "type": "date", "description": "First day of the month." },
+        "org_traffic": { "type": "integer", "description": "Estimated monthly organic visits." },
+        "org_cost": { "type": "number", "description": "Estimated cost of the organic traffic, in USD cents." }
+      }
+    },
+    "keywords_history": {
+      "overview": "Monthly number of organic keywords of the target by position bucket, all countries. Each run returns all months since HistoryFrom; rows update by target and date.",
+      "destinationName": "ahrefs_keywords_history",
+      "request": {
+        "path": "/site-explorer/keywords-history",
+        "method": "GET",
+        "queryParameters": {
+          "mode": "subdomains",
+          "select": "date,top3,top4_10,top11_plus",
+          "target": "{{ account.id }}",
+          "date_from": "{{ parameters.HistoryFrom }}",
+          "history_grouping": "monthly"
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["keywords"]
+      },
+      "transformations": [
+        { "type": "add", "field": "target", "value": "{{ account.id }}" }
+      ],
+      "uniqueKeys": ["target", "date"],
+      "fields": {
+        "target": { "type": "string", "description": "The domain this row belongs to." },
+        "date": { "type": "date", "description": "First day of the month." },
+        "top3": { "type": "integer", "description": "Keywords ranking in positions 1 to 3." },
+        "top4_10": { "type": "integer", "description": "Keywords ranking in positions 4 to 10." },
+        "top11_plus": { "type": "integer", "description": "Keywords ranking in position 11 or lower." }
+      }
+    },
+    "refdomains_history": {
+      "overview": "Monthly number of live referring domains of the target, with no quality filter. Each run returns all months since HistoryFrom; rows update by target and date.",
+      "destinationName": "ahrefs_refdomains_history",
+      "request": {
+        "path": "/site-explorer/refdomains-history",
+        "method": "GET",
+        "queryParameters": {
+          "mode": "subdomains",
+          "target": "{{ account.id }}",
+          "date_from": "{{ parameters.HistoryFrom }}",
+          "history_grouping": "monthly"
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["refdomains"]
+      },
+      "transformations": [
+        { "type": "add", "field": "target", "value": "{{ account.id }}" }
+      ],
+      "uniqueKeys": ["target", "date"],
+      "fields": {
+        "target": { "type": "string", "description": "The domain this row belongs to." },
+        "date": { "type": "date", "description": "First day of the month." },
+        "refdomains": { "type": "integer", "description": "Live referring domains in that month." }
+      }
+    }
+  }
+}

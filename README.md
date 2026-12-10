@@ -8,6 +8,7 @@ If you have built a connector in the [OWOX Connector Builder](https://docs.owox.
 
 | Connector | What it loads | Data model |
 |---|---|---|
+| <img src="assets/icons/ahrefs-site-explorer.svg" width="16" height="16" alt=""> [Ahrefs Site Explorer](connectors/ahrefs-site-explorer/) | Monthly estimated organic traffic and traffic cost, ranking keywords by position bucket and live referring domains of one or more domains | — |
 | <img src="assets/icons/bing-webmaster-tools.svg" width="16" height="16" alt=""> [Bing Webmaster Tools](connectors/bing-webmaster-tools/) | Clicks, impressions and positions of one site in Bing search: top queries, top pages and the queries of each page by week, site totals by day | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/bing-webmaster-tools) |
 | <img src="assets/icons/cloudflare-analytics.svg" width="16" height="16" alt=""> [Cloudflare Analytics](connectors/cloudflare-analytics/) | Traffic of one Cloudflare zone: bot and AI crawler requests by page, daily and hourly totals, daily splits, security events, Workers and their redirects | [bundle](https://github.com/OWOX/models/tree/main/bundles/sources/cloudflare-analytics) |
 | <img src="assets/icons/google-analytics-4.svg" width="16" height="16" alt=""> [Google Analytics 4](connectors/google-analytics-4/) | Daily sessions, users, events, key events and revenue of one GA4 property by channel, source, medium and campaign, and one row per purchase transaction | — |
