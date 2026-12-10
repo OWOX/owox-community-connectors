@@ -72,6 +72,10 @@ Cloudflare's documentation: [Create API token](https://developers.cloudflare.com
 - `verified_bot_category` is empty when Cloudflare did not verify the bot: it is spoofed, unknown, or not on Cloudflare's list.
 - The daily and hourly totals count people and bots together, across every host of the zone.
 - `bot_requests` reads at most 10,000 groups per hour and does not page. An hour with more groups is cut without an error.
+- `security_events` reads at most 10,000 events per day and does not page. A busier day is cut without an error.
+- `bot_requests` and `security_events` keep about 30 days at Cloudflare. For the first load, run a backfill over the last 30 days; a longer window returns empty days or fails.
+- Cloudflare can answer a GraphQL query with HTTP 200 and an error inside, for example when the token lacks a permission or the query exceeds the plan's limits. The run then succeeds with no rows for that day. If a day is empty, check the token permissions and run the day again.
+- `worker_redirects` downloads the source code of every Worker on each run to read its redirect rules. It needs the Workers Scripts read permission, which also reads the code.
 - The Workers nodes use the Workers API. Cloudflare marks the list-scripts endpoint as deprecated, and `worker_redirects` reads the latest version of each Worker through an endpoint in beta. Either can change before the analytics nodes do.
 
 ## Changelog

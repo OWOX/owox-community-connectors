@@ -73,7 +73,7 @@ Stripe's documentation: [API keys](https://docs.stripe.com/keys) and [API permis
 
 - Money fields are integers in the smallest unit of the row's `currency`, such as cents for USD.
 - Stripe keeps events for 30 days. A window older than that returns no events, so run `events` daily to keep the history.
-- Charges and invoices change after they are created: `amount_refunded` and `disputed` grow, and an invoice moves from draft to open to paid, void or uncollectible. A run by `created` does not see those changes. Re-run a backfill over the last 60 days once a month, or read money from `balance_transactions`, which do not change once written.
+- Charges and invoices change after they are created: `amount_refunded` and `disputed` grow, and an invoice moves from draft to open to paid, void or uncollectible. A run by `created` does not see those changes. Once a month, re-run a backfill over the last 60 days in two runs of up to 31 days each. Or read money from `balance_transactions`: their amounts do not change once written, only `status` moves from `pending` to `available`.
 - `invoice_line_items` and `subscription_items` do not use the date window. Each run lists every invoice or subscription of the account, then sends one request per invoice or subscription. Run them after `invoices` and `subscriptions`; on a large account they take the longest.
 - Line `amount` is before invoice-level discounts, so the lines of an invoice can add up to more than its `total`.
 - `customers` and `charges` hold personal data: names, emails, city and country, and the last four digits of cards.

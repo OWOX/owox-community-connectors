@@ -44,6 +44,8 @@ The connector uses an API key. Bing ties the key to a user, not to a site, so on
 4. Click **Generate API Key** and copy the key. Each user can have only one.
 5. Enter it in the OWOX credential form, never in a chat or in the manifest.
 
+**The key is not read-only.** It can do everything the user can do in Bing Webmaster Tools, for every site of that user: submit and block URLs, add users, remove sites. Microsoft advises against giving it to third parties. To limit what a leaked key can do, create a separate Microsoft account, give it access to this one site only, and generate the key there.
+
 Microsoft's documentation does not mention an expiry. If it leaks, delete it on the same page and generate a new one; every connector that used the old key stops until you enter the new one.
 
 Microsoft's documentation: [Getting Access to the Bing Webmaster Tools API](https://learn.microsoft.com/en-us/bingwebmaster/getting-access).
@@ -58,6 +60,7 @@ Microsoft's documentation: [Getting Access to the Bing Webmaster Tools API](http
 - `avg_click_position` is `-1` when Bing does not report it, even on rows with clicks. Exclude `-1` before you average it.
 - AI Performance (citations in Copilot and other AI answers) is not in the API, so this connector cannot load it.
 - Microsoft has announced the retirement of the legacy SOAP and POX endpoints of the API. The JSON endpoint this connector uses answered on Dec 10, 2026.
+- `page_query_stats` sends one request per page. At 30 requests a minute, a site with 2,000 pages takes more than an hour per run.
 - Bing throttles the API. The connector sends at most 30 requests a minute and waits a minute when Bing answers with a throttle message.
 
 ## Changelog

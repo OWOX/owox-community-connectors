@@ -58,7 +58,8 @@ Google's documentation: [Google Analytics Data API](https://developers.google.co
 - `date` is a day in the property's reporting time zone, not in UTC.
 - `total_users` counts distinct users within one row. Do not sum it across rows or days.
 - `transactions_daily` holds only purchases that carry a transaction ID. Purchases with an empty or `(not set)` ID are left out.
-- The API returns at most 10,000 rows per page. The connector reads every page of a day.
+- The connector reads 10,000 rows per request and reads every page of a day.
+- On a large property, GA4 can group rare values into a `(other)` row and hide rows under its data thresholds. In `transactions_daily` this shows as `transaction_id = "(other)"` or missing orders, so totals may not match your shop or CRM order by order.
 - The connector sends at most 30 requests a minute and retries when Google answers 429, 500, 502 or 503.
 
 ## Changelog

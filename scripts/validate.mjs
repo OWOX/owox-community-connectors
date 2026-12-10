@@ -23,10 +23,18 @@ const looksLikeSecretName = name => {
   const n = name.toLowerCase().replace(/[-_]/g, '');
   return /(apikey|accesskey|secretkey|privatekey|secret|password|passwd)/.test(n)
     || (/token$/.test(n) && !/(page|next|continuation|cursor|sync)token$/.test(n))
-    || n === 'key';
+    || n === 'key' || n === 'sid' || /^(licen[cs]e|pass(phrase)?|sessionid|sessiontoken)/.test(n);
 };
 // Header or query names that carry a credential.
-const CRED_NAME = /(authorization|^x-auth|api[-_]?key|access[-_]?key|token|secret|password|signature|cookie)/i;
+const CRED_NAME = /(authorization|^x-auth|api[-_]?key|access[-_]?key|token|secret|password|passphrase|signature|cookie|^key$|^sid$|session|licen[cs]e|^auth([-_]?(key|token))?$)/i;
+// Headers that never carry a key. Any other header that takes its value from a parameter
+// treats that parameter as a key.
+const PLAIN_HEADER = /^(accept(-[a-z]+)?|content-type|user-agent|[a-z-]*version|x-request-id|prefer)$/i;
+// Text an agent reads but a reviewer may not see on the rendered page: HTML comments,
+// zero-width and direction characters, Unicode tag characters.
+const HIDDEN_TEXT = /<!--|[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]|[\u{E0000}-\u{E007F}]/u;
+// The only files a connector folder may hold.
+const CONNECTOR_FILES = ['manifest.json', 'README.md', 'CHANGELOG.md'];
 // Manifest keys the parser ignores, with the key that was meant.
 const WRONG_KEYS = { auth: 'authentication', queryParams: 'queryParameters', query: 'queryParameters', params: 'parameters', fieldPath: 'recordPath' };
 const SECRET_SHAPES = [
@@ -254,7 +262,8 @@ function checkManifest(slug, text) {
   for (const [name, node] of Object.entries(manifest.nodes ?? {})) {
     for (const part of ['headers', 'queryParameters']) {
       for (const [k, v] of Object.entries(node?.request?.[part] ?? {})) {
-        if (!CRED_NAME.test(k) || /(page|next|cursor|continuation|sync)[-_]?token/i.test(k)) continue;
+        const viaHeader = part === 'headers' && !PLAIN_HEADER.test(k) && paramRefs(v).length > 0;
+        if (!viaHeader && (!CRED_NAME.test(k) || /(page|next|cursor|continuation|sync)[-_]?token/i.test(k))) continue;
         if (isLiteral(v)) fail(where, `node "${name}" sends a literal value in ${part}.${k}; use a SECRET parameter`);
         paramRefs(v).forEach(n => keyParams.add(n));
       }
@@ -292,6 +301,8 @@ function checkManifest(slug, text) {
   return { manifest, hosts: [...hosts], secrets: Object.keys(params).filter(isSecret) };
 }
 
+const UNSAFE_SVG = /<script|\son[a-z]+\s*=|<foreignObject|@import|<iframe|<embed|<object|href\s*=\s*["']\s*(?!#)[a-z]+:/i;
+
 // Every local <img> must exist, and an SVG must not carry scripts or event handlers.
 function checkImages(where, markdown, dir) {
   for (const m of markdown.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)) {
@@ -301,8 +312,8 @@ function checkImages(where, markdown, dir) {
       fail(where, `image "${m[1]}" does not exist`);
       continue;
     }
-    if (file.endsWith('.svg') && /<script|\son[a-z]+\s*=|href\s*=\s*["']\s*(javascript|https?):/i.test(readFileSync(file, 'utf8'))) {
-      fail(where, `image "${m[1]}" contains a script, an event handler or an external link`);
+    if (file.endsWith('.svg') && UNSAFE_SVG.test(readFileSync(file, 'utf8'))) {
+      fail(where, `image "${m[1]}" contains a script, an event handler, embedded content or an external link`);
     }
   }
 }
@@ -408,10 +419,38 @@ function checkAgainstBase(slug, manifestText, meta) {
 }
 
 // --- run ---
-const slugs = readdirSync(CONNECTORS, { withFileTypes: true })
-  .filter(d => d.isDirectory() && !d.name.startsWith('_') && !d.name.startsWith('.'))
+const entries = readdirSync(CONNECTORS, { withFileTypes: true }).filter(d => d.name !== '_template');
+for (const d of entries) {
+  if (!d.isDirectory()) fail(`connectors/${d.name}`, 'only connector folders belong in connectors/');
+  else if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.name)) fail(`connectors/${d.name}`, 'the folder name must be lower case with hyphens (only _template is skipped)');
+}
+const slugs = entries
+  .filter(d => d.isDirectory() && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.name))
   .map(d => d.name)
   .sort();
+
+// Hidden text in any Markdown or JSON file of the repository.
+const scanHidden = dir => {
+  for (const d of readdirSync(dir, { withFileTypes: true })) {
+    if (['node_modules', '.git'].includes(d.name)) continue;
+    const path = join(dir, d.name);
+    if (d.isDirectory()) scanHidden(path);
+    else if (/\.(md|json)$/i.test(d.name) && d.name !== 'package-lock.json' && HIDDEN_TEXT.test(readFileSync(path, 'utf8'))) {
+      fail(path.slice(ROOT.length), 'contains an HTML comment or invisible characters; write everything as visible text');
+    }
+  }
+};
+scanHidden(ROOT);
+
+// Every icon, referenced or not.
+const ICONS = join(ROOT, 'assets', 'icons');
+if (existsSync(ICONS)) {
+  for (const f of readdirSync(ICONS)) {
+    if (f.endsWith('.svg') && UNSAFE_SVG.test(readFileSync(join(ICONS, f), 'utf8'))) {
+      fail(`assets/icons/${f}`, 'contains a script, an event handler, embedded content or an external link');
+    }
+  }
+}
 
 const rootReadme = readFileSync(join(ROOT, 'README.md'), 'utf8');
 checkImages('README.md', rootReadme, ROOT);
@@ -422,7 +461,9 @@ for (const listed of rootReadme.matchAll(/\]\(connectors\/([^/)]+)\/?\)/g)) {
 const seenNames = new Map();
 for (const slug of slugs) {
   const dir = join(CONNECTORS, slug);
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) fail(`connectors/${slug}`, 'the folder name must be lower case with hyphens');
+  for (const f of readdirSync(dir)) {
+    if (!CONNECTOR_FILES.includes(f)) fail(`connectors/${slug}/${f}`, `a connector folder holds only ${CONNECTOR_FILES.join(', ')}`);
+  }
   if (!new RegExp(`\\]\\(connectors/${slug}/?\\)`).test(rootReadme)) fail('README.md', `the Connectors table does not link connectors/${slug}/`);
   const manifestPath = join(dir, 'manifest.json');
   const readmePath = join(dir, 'README.md');
