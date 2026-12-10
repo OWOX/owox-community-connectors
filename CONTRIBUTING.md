@@ -8,7 +8,7 @@ A custom connector for OWOX Data Marts that:
 
 - loads data from an HTTP API that has no [built-in OWOX connector](https://github.com/OWOX/owox-data-marts/tree/main/packages/connectors), or covers what the built-in one does not;
 - is a declarative manifest that the [Connector Builder](https://docs.owox.com/docs/connectors/connector-builder/) accepts;
-- you have run on live data in OWOX Data Marts.
+- has run on live data in OWOX Data Marts. An AI agent that cannot run it asks its user to, and the pull request names the nodes tested.
 
 A connector that needs code, such as an XML API or one that signs each request, belongs in owox-data-marts instead: see [Creating a Connector](https://github.com/OWOX/owox-data-marts/blob/main/packages/connectors/CREATING_CONNECTOR.md).
 
@@ -21,8 +21,8 @@ connectors/<slug>/
 ```
 
 - `<slug>` is the source name in lower case with hyphens, such as `bing-webmaster-tools`.
-- The manifest `name` is the same name in PascalCase, such as `BingWebmasterTools`.
-- Add the connector to the **Connectors** table in the root [README.md](README.md).
+- The manifest `name` is the same words in PascalCase, such as `BingWebmasterTools`: lower-cased word by word, it gives the folder name back.
+- Add the connector to the **Connectors** table in the root [README.md](README.md). Put `—` in the **Data model** column when the source has no bundle in OWOX/models yet.
 
 ## The manifest
 
@@ -31,9 +31,11 @@ Write it with the [Connector Manifest Reference](https://docs.owox.com/docs/conn
 1. `version` is always `"1.0"`: it is the manifest format, not the connector's version.
 2. Set `title`, `description` and `docUrl`. `docUrl` links to the API's own documentation.
 3. `baseUrl` and every authentication URL use HTTPS and belong to the API's provider.
-4. Every key, token or password is a parameter with `"attributes": ["SECRET"]` and no `default`. The authentication block refers to it as `{{ parameters.<Name> }}`. The validator treats a parameter as a key when the authentication block uses it or its name contains `key`, `token`, `secret` or `password`.
+4. Every key, token or password is a parameter with `"attributes": ["SECRET"]` and no `default`. The authentication block refers to it as `{{ parameters.<Name> }}`. The validator treats a parameter as a key when the authentication block or a credential-like header (`Authorization`, `X-Api-Key`…) uses it, or its name looks like one: `ApiKey`, `AccessKey`, `Token`, `Secret`, `Password`. Name a parameter that is not a key so it does not look like one (`SortField`, not `SortKey`).
 5. Remove everything specific to you or your client: account IDs, zone IDs, site addresses, customer names. A parameter default may hold only a value that suits everyone; in examples use `example.com`.
 6. Give every node an `overview`, and every field whose meaning is not obvious from its name a `description`.
+7. Give every node `uniqueKeys` that are among its fields: OWOX does not publish a node without them. Two nodes never write to the same `destinationName`.
+8. A node `path` starts with one `/` and stays under `baseUrl`.
 
 **A client's connector needs the client's consent.** Parameters, filters and field choices can reveal how a business is set up. Publish a connector built for a client only after they agree, and only after you have removed their values.
 
@@ -58,6 +60,8 @@ Copy [`connectors/_template/README.md`](connectors/_template/README.md) and fill
    - which permissions or scopes it needs, and no more than that;
    - how long it lives, and how to renew it;
    - a link to the provider's documentation.
+
+   If the API needs no key, keep the heading and write one line: `The API is public and needs no key.`
 6. **`## Changelog`**: one line per version, newest first: `- 1.1.0 · Jan 5, 2027 · what changed`.
 7. Optional: `## Data model` (a link to the source's bundle in [OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources), when there is one) and `## Limits` (what the API does not give, quotas, things that can double-count).
 
@@ -80,7 +84,9 @@ npm ci
 npm run validate
 ```
 
-The validator parses each manifest with the OWOX connector engine and checks the rules above: secrets, defaults, hosts, the README sections, the version and the date. In a pull request it also checks that a changed connector has a higher version than on `main`. CI runs the same command.
+The validator parses each manifest with the OWOX connector engine and checks the rules above: secrets, defaults, hosts, keys, the README sections, the version and the date. In a pull request it also checks that a changed connector has a higher version than on `main`. CI runs the same command, with the validator from `main`, so a pull request cannot change the check it is judged by.
+
+The validator does not call the API: run every node on live data in OWOX before you open the pull request. The install is large, and the audit warnings come from the engine's dependencies; they do not affect the validator.
 
 ## Pull requests
 

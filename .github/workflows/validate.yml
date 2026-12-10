@@ -19,6 +19,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Use the validator from the base branch
+        if: github.event_name == 'pull_request'
+        run: |
+          if git cat-file -e "origin/$BASE_REF:scripts/validate.mjs" 2>/dev/null; then
+            git checkout "origin/$BASE_REF" -- scripts package.json package-lock.json
+          fi
+        env:
+          BASE_REF: ${{ github.base_ref }}
       - run: npm ci
       - name: Validate connectors
         run: |

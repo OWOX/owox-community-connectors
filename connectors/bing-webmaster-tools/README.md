@@ -4,7 +4,9 @@
 |---|---|---|
 | 1.0.0 | Dec 10, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
 
-Search performance of one site in Bing, from the [Bing Webmaster API](https://learn.microsoft.com/en-us/bingwebmaster/getting-access): clicks, impressions and average positions of the top queries and top pages by week, the queries of each top page by week, and the site's daily totals. One Data Mart loads one site. Bing returns a fixed window of about 16 months and takes no dates, so every run reads that window again and updates rows by key.
+Search performance of one site in Bing, from the [Bing Webmaster API](https://learn.microsoft.com/en-us/bingwebmaster/getting-access): clicks, impressions and average positions of the top queries and top pages by week, the queries of each top page by week, and the site's daily totals. One Data Mart loads one site. Bing returns a fixed window (about 16 months when this connector was written; Microsoft documents no period) and takes no dates, so every run reads that window again and updates rows by key.
+
+Requests go to `ssl.bing.com`, the host Microsoft documents in the [API method reference](https://learn.microsoft.com/en-us/dotnet/api/microsoft.bing.webmaster.api.interfaces.iwebmasterapi.getpagestats).
 
 ## Tables
 
@@ -34,7 +36,7 @@ The connector uses an API key. Bing ties the key to a user, not to a site, so on
 4. Click **Generate API Key** and copy the key. Each user can have only one.
 5. Enter it in the OWOX credential form, never in a chat or in the manifest.
 
-Microsoft's documentation sets no expiry for the key. If it leaks, delete it on the same page and generate a new one; every connector that used the old key stops until you enter the new one.
+Microsoft's documentation does not mention an expiry. If it leaks, delete it on the same page and generate a new one; every connector that used the old key stops until you enter the new one.
 
 Microsoft's documentation: [Getting Access to the Bing Webmaster Tools API](https://learn.microsoft.com/en-us/bingwebmaster/getting-access).
 
@@ -47,6 +49,7 @@ Microsoft's documentation: [Getting Access to the Bing Webmaster Tools API](http
 - Weekly tables hold only the pages and queries Bing counts as top ones, so their sums can be lower than `site_daily` for the same days.
 - `avg_click_position` is `-1` when Bing does not report it, even on rows with clicks. Exclude `-1` before you average it.
 - AI Performance (citations in Copilot and other AI answers) is not in the API, so this connector cannot load it.
+- Microsoft has announced the retirement of the legacy SOAP and POX endpoints of the API. The JSON endpoint this connector uses answered on Dec 10, 2026.
 - Bing throttles the API. The connector sends at most 30 requests a minute and waits a minute when Bing answers with a throttle message.
 
 ## Changelog

@@ -28,6 +28,8 @@ One paragraph: what the connector loads, from which API, for how many accounts o
 
 Provider's documentation: [link](https://example.com/docs).
 
+If the API needs no key, replace the steps above with one line: The API is public and needs no key.
+
 ## Data model
 
 [Source Name in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/source-name): what each table means and how the tables join. Delete this section if the source has no bundle yet.

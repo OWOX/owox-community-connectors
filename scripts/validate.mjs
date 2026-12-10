@@ -6,17 +6,29 @@
 
 import { existsSync, readdirSync, readFileSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
 const { Core } = require('@owox/connectors');
 
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CONNECTORS = join(ROOT, 'connectors');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const REQUIRED_SECTIONS = ['Tables', 'Parameters', 'Get the credentials', 'Changelog'];
-const SECRET_NAME = /(key|token|secret|password)/i;
+// A parameter name that looks like a key: ApiKey, AccessKey, ApiToken, ClientSecret, Password.
+// Not PageToken, SortKey, Keywords: those are not keys.
+const looksLikeSecretName = name => {
+  const n = name.toLowerCase().replace(/[-_]/g, '');
+  return /(apikey|accesskey|secretkey|privatekey|secret|password|passwd)/.test(n)
+    || (/token$/.test(n) && !/(page|next|continuation|cursor|sync)token$/.test(n))
+    || n === 'key';
+};
+// Header or query names that carry a credential.
+const CRED_NAME = /(authorization|^x-auth|api[-_]?key|access[-_]?key|token|secret|password|signature|cookie)/i;
+// Manifest keys the parser ignores, with the key that was meant.
+const WRONG_KEYS = { auth: 'authentication', queryParams: 'queryParameters', query: 'queryParameters', params: 'parameters', fieldPath: 'recordPath' };
 const SECRET_SHAPES = [
   [/\[REDACTED\]/, 'a [REDACTED] placeholder'],
   [/Bearer\s+(?!\{\{)[A-Za-z0-9._~+/-]{16,}/, 'a literal Bearer token'],
@@ -32,6 +44,18 @@ const EXAMPLE_HOST = /(^|\.)example\.(com|org|net)$/i;
 
 const args = process.argv.slice(2);
 const baseRef = args.includes('--base') ? args[args.indexOf('--base') + 1] : null;
+if (args.includes('--base')) {
+  if (!baseRef || baseRef.startsWith('--')) {
+    console.error('--base needs a git ref');
+    process.exit(2);
+  }
+  try {
+    execFileSync('git', ['rev-parse', '--verify', `${baseRef}^{commit}`], { cwd: ROOT, stdio: 'ignore' });
+  } catch {
+    console.error(`--base: git does not know the ref "${baseRef}"`);
+    process.exit(2);
+  }
+}
 
 const errors = [];
 const summary = [];
@@ -46,7 +70,27 @@ function hostOf(url) {
 }
 
 function registrable(host) {
-  return host.split('.').slice(-2).join('.');
+  const labels = host.split('.');
+  const keep = labels.length > 2 && /^(co|com|org|net|gov|ac|edu)$/.test(labels[labels.length - 2]) ? 3 : 2;
+  return labels.slice(-keep).join('.');
+}
+
+const isLiteral = v => typeof v === 'string' && v.trim() !== '' && !v.includes('{{');
+const paramRefs = v => [...String(v ?? '').matchAll(/parameters\.([A-Za-z0-9_]+)/g)].map(m => m[1]);
+
+// Positions in an authentication block that carry a key, as [label, value] pairs.
+// clientId, and username next to a password, are not keys.
+function credentialPositions(auth, at = 'authentication', found = []) {
+  if (!auth || typeof auth !== 'object') return found;
+  const fields = ['password', 'clientSecret', 'refreshToken'];
+  if (auth.type === 'basic' && auth.password === undefined) fields.push('username');
+  for (const f of fields) if (auth[f] !== undefined) found.push([`${at}.${f}`, auth[f]]);
+  if (auth.inject?.format !== undefined) found.push([`${at}.inject.format`, auth.inject.format]);
+  for (const part of ['body', 'headers', 'queryParameters']) {
+    for (const [k, v] of Object.entries(auth.exchange?.[part] ?? {})) found.push([`${at}.exchange.${part}.${k}`, v]);
+  }
+  for (const [branch, a] of Object.entries(auth.authenticators ?? {})) credentialPositions(a, `${at}.authenticators.${branch}`, found);
+  return found;
 }
 
 // Collects every string under keys that name a URL, so authentication token URLs are found too.
@@ -103,11 +147,12 @@ function metadata(readme, where) {
   if (!date) fail(where, `Updated "${updated}" is not a date written as "Mon D, YYYY"`);
   else if (date.getTime() > Date.now() + 36 * 3600 * 1000) fail(where, `Updated "${updated}" is in the future`);
   for (const person of (author ?? '').split(';')) {
+    if (!/^[^·[\]()]*[A-Za-z][^·[\]()]*·/.test(person.trim())) fail(where, `Author "${person.trim()}" must start with a name, then " · " and the links`);
     if (!/\]\(https:\/\/github\.com\/[A-Za-z0-9-]+\/?\)/.test(person)) {
       fail(where, `Author "${person.trim()}" has no GitHub profile link`);
     }
     for (const link of person.matchAll(/\]\((https?:\/\/[^)]*linkedin[^)]*)\)/g)) {
-      if (!/^https:\/\/www\.linkedin\.com\/in\/[^/]+\/?$/.test(link[1])) {
+      if (!/^https:\/\/([a-z]{2,3}|www)\.linkedin\.com\/in\/[^/]+\/?$/.test(link[1])) {
         fail(where, `LinkedIn link "${link[1]}" is not https://www.linkedin.com/in/<profile>/`);
       }
     }
@@ -147,8 +192,9 @@ function checkManifest(slug, text) {
     fail(where, `the OWOX connector engine rejects it: ${e.message}`);
   }
 
+  if (Buffer.byteLength(text) > 120 * 1024) fail(where, 'the manifest is larger than 120 KiB, the OWOX limit');
   if (manifest.version !== '1.0') fail(where, '"version" must be "1.0" (the manifest format, not the connector version)');
-  if (typeof manifest.name !== 'string' || manifest.name.replace(/_/g, '').toLowerCase() !== slug.replace(/-/g, '')) {
+  if (typeof manifest.name !== 'string' || !/^[A-Z][A-Za-z0-9]*$/.test(manifest.name) || manifest.name.toLowerCase() !== slug.replace(/-/g, '')) {
     fail(where, `"name" must be the folder name in PascalCase (got "${manifest.name}")`);
   }
   for (const key of ['title', 'description', 'docUrl']) {
@@ -165,30 +211,74 @@ function checkManifest(slug, text) {
     if (host) hosts.add(host);
   }
   if (!manifest.baseUrl) fail(where, '"baseUrl" is missing');
+  const baseHost = hostOf(manifest.baseUrl ?? '');
+  for (const h of hosts) {
+    if (baseHost && registrable(h) !== registrable(baseHost)) {
+      console.warn(`WARNING ${where}: sends requests to ${h}, a different domain from baseUrl ${baseHost}. The reviewer must confirm the provider documents it.`);
+    }
+  }
+
+  // Keys the parser ignores: a typo there fails only at the first test.
+  for (const [k] of Object.entries(manifest)) if (WRONG_KEYS[k]) fail(where, `the parser ignores "${k}"; the key is "${WRONG_KEYS[k]}"`);
+
+  const tables = new Map();
   for (const [name, node] of Object.entries(manifest.nodes ?? {})) {
-    const paths = [node?.request?.path, node?.partitionRouter?.parent?.request?.path];
+    for (const k of Object.keys(node ?? {})) if (WRONG_KEYS[k]) fail(where, `node "${name}": the parser ignores "${k}"; the key is "${WRONG_KEYS[k]}"`);
+    for (const k of Object.keys(node?.request ?? {})) if (WRONG_KEYS[k]) fail(where, `node "${name}": the parser ignores request.${k}; the key is "${WRONG_KEYS[k]}"`);
+    const paths = [node?.request?.path, node?.partitionRouter?.parent?.request?.path, node?.retriever?.submit?.path, node?.retriever?.poll?.path];
     for (const path of paths) {
-      if (typeof path === 'string' && /^[a-z]+:\/\//i.test(path)) fail(where, `node "${name}" requests an absolute URL; use a path under baseUrl`);
+      if (typeof path === 'string' && !/^\/(?!\/)/.test(path)) fail(where, `node "${name}": path "${path}" must start with one "/" and stay under baseUrl`);
     }
     if (!node?.overview) fail(where, `node "${name}" has no "overview"`);
+    const fields = Object.keys(node?.fields ?? {});
+    if (!Array.isArray(node?.uniqueKeys) || !node.uniqueKeys.length) fail(where, `node "${name}" has no "uniqueKeys"; OWOX does not publish it`);
+    else for (const k of node.uniqueKeys) if (!fields.includes(k)) fail(where, `node "${name}": uniqueKeys lists "${k}", which is not one of its fields`);
+    for (const [f, def] of Object.entries(node?.fields ?? {})) {
+      if (def?.dataPath !== undefined && typeof def.dataPath !== 'string') fail(where, `node "${name}", field "${f}": "dataPath" must be a dot-separated string`);
+    }
+    const table = node?.destinationName ?? name;
+    if (tables.has(table)) fail(where, `nodes "${tables.get(table)}" and "${name}" write the same table "${table}"`);
+    tables.set(table, name);
   }
 
   // Secrets.
   const params = manifest.parameters ?? {};
-  const authText = JSON.stringify(manifest.authentication ?? {});
+  const isSecret = name => Array.isArray(params[name]?.attributes) && params[name].attributes.includes('SECRET');
+  const keyParams = new Set();
+  for (const [label, value] of credentialPositions(manifest.authentication)) {
+    if (isLiteral(value) && !/\{\{\s*auth\./.test(value)) fail(where, `${label} holds a literal value; refer to a SECRET parameter`);
+    paramRefs(value).forEach(n => keyParams.add(n));
+  }
+  for (const [name, node] of Object.entries(manifest.nodes ?? {})) {
+    for (const part of ['headers', 'queryParameters']) {
+      for (const [k, v] of Object.entries(node?.request?.[part] ?? {})) {
+        if (!CRED_NAME.test(k) || /(page|next|cursor|continuation|sync)[-_]?token/i.test(k)) continue;
+        if (isLiteral(v)) fail(where, `node "${name}" sends a literal value in ${part}.${k}; use a SECRET parameter`);
+        paramRefs(v).forEach(n => keyParams.add(n));
+      }
+    }
+    for (const t of node?.transformations ?? []) {
+      for (const n of paramRefs(t?.value)) if (isSecret(n)) fail(where, `node "${name}" writes the key parameter "${n}" into a field`);
+    }
+  }
   for (const [name, param] of Object.entries(params)) {
-    const secret = Array.isArray(param.attributes) && param.attributes.includes('SECRET');
-    const usedInAuth = authText.includes(`parameters.${name}`);
-    if ((usedInAuth || SECRET_NAME.test(name)) && !secret) fail(where, `parameter "${name}" holds a key, so it needs "attributes": ["SECRET"]`);
+    if (!param || typeof param !== 'object') {
+      fail(where, `parameter "${name}" must be an object`);
+      continue;
+    }
+    const secret = isSecret(name);
+    if (!secret && keyParams.has(name)) fail(where, `parameter "${name}" is sent as a credential, so it needs "attributes": ["SECRET"]`);
+    else if (!secret && looksLikeSecretName(name)) fail(where, `parameter "${name}" looks like a key, so it needs "attributes": ["SECRET"]. If it is not a key, rename it so the name does not look like one.`);
     if (secret && param.default !== undefined) fail(where, `secret parameter "${name}" must have no default`);
-    if (typeof param.default === 'string') {
-      const value = param.default.trim();
-      if (/^[0-9a-f]{20,}$/i.test(value) || /^[A-Za-z0-9_-]{32,}$/.test(value)) {
+    if (typeof param.default === 'string' || typeof param.default === 'number') {
+      const value = String(param.default).trim();
+      if (/^\d{6,}$/.test(value) || /^[0-9a-f]{20,}$/i.test(value) || /^(?=.*\d)(?=.*[A-Za-z])[A-Za-z0-9_-]{20,}$/.test(value)) {
         fail(where, `parameter "${name}" defaults to an ID-like value "${value}"; remove account-specific defaults`);
       }
-      const host = hostOf(value.includes('://') ? value : `https://${value}`);
-      const looksLikeHost = /^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/|$)/i.test(value);
-      if (looksLikeHost && host && !EXAMPLE_HOST.test(host) && ![...hosts].some(h => registrable(h) === registrable(host))) {
+      const looksLikeHost = /^(https?:\/\/|www\.)/i.test(value)
+        || /^[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|net|org|io|co|dev|app|ai|uk|de|fr|ua|eu|us|ca|au|nl|es|it|pl|br|in|jp)(:\d+)?(\/|$)/i.test(value);
+      const host = looksLikeHost ? hostOf(value.includes('://') ? value : `https://${value}`) : null;
+      if (host && !EXAMPLE_HOST.test(host) && ![...hosts].some(h => registrable(h) === registrable(host))) {
         fail(where, `parameter "${name}" defaults to the site "${value}"; use example.com or no default`);
       }
     }
@@ -197,7 +287,7 @@ function checkManifest(slug, text) {
     if (pattern.test(text)) fail(where, `contains ${label}`);
   }
 
-  return { manifest, hosts: [...hosts], secrets: Object.keys(params).filter(n => params[n].attributes?.includes('SECRET')) };
+  return { manifest, hosts: [...hosts], secrets: Object.keys(params).filter(isSecret) };
 }
 
 function checkReadme(slug, readme, manifest) {
@@ -206,7 +296,7 @@ function checkReadme(slug, readme, manifest) {
   if (manifest?.title && firstLine.trim() !== `# ${manifest.title}`) fail(where, `the first line must be "# ${manifest.title}"`);
 
   const meta = metadata(readme, where);
-  const parts = sections(readme);
+  const parts = sections(readme.replace(/^```[\s\S]*?^```/gm, ''));
   for (const name of REQUIRED_SECTIONS) {
     if (!(name in parts)) fail(where, `section "## ${name}" is missing`);
   }
@@ -218,11 +308,15 @@ function checkReadme(slug, readme, manifest) {
     for (const param of Object.keys(manifest.parameters ?? {})) {
       if (!(parts.Parameters ?? '').includes(`\`${param}\``)) fail(where, `"## Parameters" does not list parameter \`${param}\``);
     }
+    for (const row of (parts.Tables ?? '').matchAll(/^\|\s*`([^`]+)`\s*\|/gm)) {
+      if (!(row[1] in (manifest.nodes ?? {}))) fail(where, `"## Tables" lists \`${row[1]}\`, which is not a node of the manifest`);
+    }
   }
 
   const credentials = parts['Get the credentials'] ?? '';
-  if ('Get the credentials' in parts && (credentials.trim().length < 200 || !/\]\(https:\/\//.test(credentials))) {
-    fail(where, '"## Get the credentials" must give the steps and link to the provider\'s documentation');
+  const needsKey = Boolean(manifest?.authentication) || Object.values(manifest?.parameters ?? {}).some(p => p?.attributes?.includes('SECRET'));
+  if ('Get the credentials' in parts && needsKey && (credentials.trim().length < 200 || !/\]\(https:\/\//.test(credentials))) {
+    fail(where, '"## Get the credentials" must give the steps (at least 200 characters) and link to the provider\'s documentation');
   }
 
   if (meta && 'Changelog' in parts) {
@@ -238,18 +332,25 @@ function checkAgainstBase(slug, manifestText, meta) {
   const where = `connectors/${slug}`;
   const oldManifest = gitShow(baseRef, `connectors/${slug}/manifest.json`);
   if (oldManifest === null || !meta) return;
+  const canonical = v => Array.isArray(v) ? v.map(canonical)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canonical(v[k])])) : v;
   let same = false;
   try {
-    same = JSON.stringify(JSON.parse(oldManifest)) === JSON.stringify(JSON.parse(manifestText));
+    same = JSON.stringify(canonical(JSON.parse(oldManifest))) === JSON.stringify(canonical(JSON.parse(manifestText)));
   } catch {
     same = false;
   }
   const oldReadme = gitShow(baseRef, `connectors/${slug}/README.md`) ?? '';
-  const oldVersion = /^\|\s*Version[\s\S]*?\n\|[-| ]+\|\n\|\s*([0-9.]+)\s*\|/m.exec(oldReadme)?.[1];
-  if (!oldVersion) return;
+  const oldRow = /^\|\s*Version[\s\S]*?\n\|[-| :]+\|\n\|\s*([0-9.]+)\s*\|\s*([^|]+?)\s*\|/m.exec(oldReadme);
+  if (!oldRow || !/^\d+\.\d+\.\d+$/.test(meta.version ?? '')) return;
+  const [, oldVersion, oldUpdated] = oldRow;
+  if (compareVersions(meta.version, oldVersion) < 0) fail(where, `the version went down from ${oldVersion} on ${baseRef} to ${meta.version}`);
   if (!same && compareVersions(meta.version, oldVersion) <= 0) {
     fail(where, `the manifest changed, so the version must be higher than ${oldVersion} on ${baseRef} (see "Versions" in CONTRIBUTING.md)`);
   }
+  const oldDate = parseDate(oldUpdated);
+  const newDate = parseDate(meta.updated ?? '');
+  if (oldDate && newDate && newDate < oldDate) fail(where, `Updated "${meta.updated}" is earlier than "${oldUpdated}" on ${baseRef}`);
 }
 
 // --- run ---
@@ -263,10 +364,11 @@ for (const listed of rootReadme.matchAll(/\]\(connectors\/([^/)]+)\/?\)/g)) {
   if (!slugs.includes(listed[1])) fail('README.md', `lists connectors/${listed[1]}/, which does not exist`);
 }
 
+const seenNames = new Map();
 for (const slug of slugs) {
   const dir = join(CONNECTORS, slug);
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) fail(`connectors/${slug}`, 'the folder name must be lower case with hyphens');
-  if (!rootReadme.includes(`](connectors/${slug}/)`)) fail('README.md', `the Connectors table does not link connectors/${slug}/`);
+  if (!new RegExp(`\\]\\(connectors/${slug}/?\\)`).test(rootReadme)) fail('README.md', `the Connectors table does not link connectors/${slug}/`);
   const manifestPath = join(dir, 'manifest.json');
   const readmePath = join(dir, 'README.md');
   if (!existsSync(manifestPath)) fail(`connectors/${slug}`, 'manifest.json is missing');
@@ -275,6 +377,9 @@ for (const slug of slugs) {
 
   const manifestText = readFileSync(manifestPath, 'utf8');
   const checked = checkManifest(slug, manifestText);
+  const mname = checked?.manifest?.name;
+  if (mname && seenNames.has(mname)) fail(`connectors/${slug}`, `manifest name "${mname}" is already used by connectors/${seenNames.get(mname)}`);
+  if (mname) seenNames.set(mname, slug);
   const meta = checkReadme(slug, readFileSync(readmePath, 'utf8'), checked?.manifest);
   if (baseRef) checkAgainstBase(slug, manifestText, meta);
   summary.push({
