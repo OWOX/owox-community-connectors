@@ -21,6 +21,7 @@ The logos in this folder are trademarks of their owners. They are **not** covere
 | `slack.svg` | Salesforce (Slack) | owox.com product icons |
 | `snowflake.svg` | Snowflake | owox.com product icons |
 | `stripe.svg` | Stripe | owox.com product icons |
+| `peec-ai.svg` | Peec AI | redrawn from the icon on peec.ai |
 | `owox.svg` | OWOX | OWOX Data Marts |
 | `email.svg` | — | generic icon, owox.com product icons |
 
