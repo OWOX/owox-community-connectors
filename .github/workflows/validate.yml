@@ -12,13 +12,26 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
+      - name: Flag changes to the checks themselves
+        if: github.event_name == 'pull_request'
+        run: |
+          changed=$(git diff --name-only "origin/$BASE_REF...HEAD" -- .github scripts package.json package-lock.json AGENTS.md CONTRIBUTING.md LICENSE SECURITY.md)
+          if [ -n "$changed" ] && [ "$AUTHOR_ASSOCIATION" != "OWNER" ] && [ "$AUTHOR_ASSOCIATION" != "MEMBER" ] && [ "$AUTHOR_ASSOCIATION" != "COLLABORATOR" ]; then
+            echo "This pull request changes files that define the checks or the rules:"
+            echo "$changed"
+            echo "Only OWOX members change these. Open an issue to propose the change."
+            exit 1
+          fi
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
       - name: Use the validator from the base branch
         if: github.event_name == 'pull_request'
         run: |

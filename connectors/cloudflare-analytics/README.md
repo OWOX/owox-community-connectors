@@ -6,7 +6,7 @@
 
 Traffic of one Cloudflare zone from the [GraphQL Analytics API](https://developers.cloudflare.com/analytics/graphql-api/), limited to what the Free plan exposes: requests from bots and AI crawlers by page with Cloudflare's verified-bot category, exact daily and hourly totals, daily splits by status, browser, country, IP class and content type, and security events. Three more nodes read the Workers of one Cloudflare account: their routes, custom domains and `_redirects` files.
 
-Cloudflare keeps request-level data for a limited time, which depends on the dataset and the plan (see [GraphQL limits](https://developers.cloudflare.com/analytics/graphql-api/limits/)), and daily rollups longer. The dated nodes therefore load every completed UTC day once, one day per request, and keep it: your tables become the only copy of older history. The Workers nodes are refreshed in full on every run.
+Cloudflare keeps request-level data for a limited time, which depends on the dataset and the plan (see [GraphQL limits](https://developers.cloudflare.com/analytics/graphql-api/limits/)), and daily rollups longer. The dated nodes therefore load every completed UTC day, one day per request, and keep it: your tables become the only copy of older history. Each run also reloads the last 3 completed days, which picks up late data and days that came back empty. The Workers nodes are refreshed in full on every run.
 
 ## Tables
 
@@ -67,11 +67,17 @@ Cloudflare's documentation: [Create API token](https://developers.cloudflare.com
 ## Limits
 
 - `bot_requests` and `security_events` come from Cloudflare's sampled datasets. Where `sample_interval` is above 1, a count is Cloudflare's scaled-up estimate. The other analytics nodes are exact.
-- **Do not reload a day of `bot_requests` that is already loaded.** Cloudflare may sample it differently, rows of the first load whose keys do not come back stay in place, and the day is counted twice. Delete the day's rows first.
+- Each scheduled run reloads the last 3 completed days. That is safe: Cloudflare returns the same sample for recent days, so a reload writes the same rows again.
+- **Do not backfill a day of `bot_requests` or `security_events` older than about two weeks that is already loaded.** By then Cloudflare samples the day differently, rows of the first load whose keys do not come back stay in place, and the day is counted twice. Delete the day's rows first.
+- Sampling is fixed when Cloudflare stores an hour. Narrower windows or repeated requests do not reduce it.
 - `bot_requests` keeps a request when its user agent contains one of a list of bot words (bot, crawl, spider, Google, Gemini, Applebot and others) or Cloudflare verified the bot. A bot with a user agent outside that list is not loaded.
 - `verified_bot_category` is empty when Cloudflare did not verify the bot: it is spoofed, unknown, or not on Cloudflare's list.
 - The daily and hourly totals count people and bots together, across every host of the zone.
 - `bot_requests` reads at most 10,000 groups per hour and does not page. An hour with more groups is cut without an error.
+- `security_events` reads at most 10,000 events per day and does not page. A busier day is cut without an error.
+- At Cloudflare, the requests behind `bot_requests` stay for about 17 days and security events for about 30; the daily rollups go back to the start of the zone. For the first load, backfill `bot_requests` over the last 2 weeks and `security_events` over the last 30 days; older days come back empty or fail.
+- Cloudflare can answer a GraphQL query with HTTP 200 and an error inside, for example when the token lacks a permission or the query exceeds the plan's limits. The run then succeeds with no rows for that day. If a day is empty, check the token permissions and run the day again.
+- `worker_redirects` downloads the source code of every Worker on each run to read its redirect rules. It needs the Workers Scripts read permission, which also reads the code.
 - The Workers nodes use the Workers API. Cloudflare marks the list-scripts endpoint as deprecated, and `worker_redirects` reads the latest version of each Worker through an endpoint in beta. Either can change before the analytics nodes do.
 
 ## Changelog

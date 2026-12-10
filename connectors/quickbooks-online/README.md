@@ -6,9 +6,9 @@
 
 Accounting data of one QuickBooks Online company from the [Intuit Accounting API](https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/account) (v3, minor version 75): the chart of accounts, customers, vendors, items, sales and purchase transactions, journal entries and company settings, dated snapshots of eight financial reports, and a change feed of invoices that includes deleted ones. One Data Mart loads one company.
 
-Transactions and lists are read through Intuit's query endpoint. The query cannot take the run's dates, so it filters on the `UpdatedSince` parameter instead: each run reads every record changed after that moment and updates rows by key. The report nodes and `cdc_invoice` use the run's date window.
+Transactions and lists are read through Intuit's query endpoint. These nodes filter on the `UpdatedSince` parameter, not on the run's dates: each run reads every record changed after that moment and updates rows by key. The report nodes and `cdc_invoice` use the run's date window.
 
-The manifest sends requests to `sandbox-quickbooks.api.intuit.com`, Intuit's sandbox host, which serves only sandbox companies. To load a real company, set `baseUrl` to `https://quickbooks.api.intuit.com` in the Connector Builder and use Production keys.
+**Set the host before you load a real company.** The manifest sends requests to `sandbox-quickbooks.api.intuit.com`, Intuit's sandbox host, which serves only sandbox companies. For a real company, change `baseUrl` to `https://quickbooks.api.intuit.com` and use Production keys. Keep the sandbox host only to try the connector on a sandbox company with Development keys. When you update the connector from this repository later, set the host again.
 
 ## Tables
 
@@ -60,7 +60,7 @@ Ask an AI assistant connected to the [OWOX MCP server](https://docs.owox.com/doc
 
 > Set up the custom connector from https://github.com/OWOX/owox-community-connectors/tree/main/connectors/quickbooks-online in my OWOX Data Marts project. Read its README and AGENTS.md in the repository root first. Ask me which tables I need, have me enter the keys in the OWOX credential form, test it, and publish it only after I confirm.
 
-The assistant creates the connector, tests it and creates the Data Marts. You only enter the key in the form it links to. Later, ask it to add a field or a table, or to load less: it changes, tests and republishes the connector. For the steps without an assistant, see [Use a connector](../../README.md#use-a-connector); for what a change involves, see [Change a connector](../../README.md#change-a-connector-to-fit-your-needs).
+Tell the assistant whether you load a real company or a sandbox one: for a real company it changes the host first, see above. The assistant creates the connector, tests it and creates the Data Marts. You only enter the key in the form it links to. Later, ask it to add a field or a table, or to load less: it changes, tests and republishes the connector. For the steps without an assistant, see [Use a connector](../../README.md#use-a-connector); for what a change involves, see [Change a connector](../../README.md#change-a-connector-to-fit-your-needs).
 
 ## Get the credentials
 
@@ -90,6 +90,7 @@ Intuit's documentation: [OAuth 2.0](https://developer.intuit.com/app/developer/q
 - The query endpoint never returns records deleted in QuickBooks, so a deleted invoice or bill stays in its table. `cdc_invoice` marks deleted invoices with `status` = `Deleted`. To track deletes of another entity, copy the node and change `entities` and the last element of the record path to that entity's name.
 - `cdc_invoice` looks back at most 30 days and returns at most 1,000 objects per request. Run it daily.
 - Each report row is what QuickBooks computed at `report_time` for the run's window. An edit to an earlier period shows in the report only after you load that period again; a reload replaces the row by key.
+- Each scheduled run covers a new window (from 2 days before the last run to today), and the window is part of the key. So report rows of consecutive runs overlap: never sum a report across runs, take the rows of one window.
 - The aging reports use only the end of the run's window, as the report date.
 - `general_ledger_detail` is large. Keep its window to one month.
 - The connector sends at most 8 requests a second. When Intuit answers with HTTP 429, it waits as long as the `Retry-After` header says and tries again.

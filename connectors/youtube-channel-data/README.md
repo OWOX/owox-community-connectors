@@ -49,7 +49,7 @@ The connector uses Google OAuth 2.0 with a refresh token: a client ID, a client 
 8. Copy the client ID and the client secret. Google shows the full secret only once, when it creates the client.
 9. Open the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground). Click the gear icon, tick **Use your own OAuth credentials**, and enter the client ID and the client secret. Without them, the Playground revokes the token after 24 hours.
 10. In Step 1, type both scopes into the scope field, separated by a space: `https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly`. Click **Authorize APIs**.
-11. Sign in with the Google account that owns or manages the channel. If the channel is on a Brand Account, choose that channel when Google asks. Allow access. If Google warns that it has not verified the app, click **Advanced** and continue: the app is your own client.
+11. Sign in with the Google account that owns the channel. A Manager added in YouTube Studio → Permissions gets an access error. If the channel is on a Brand Account, choose that channel when Google asks. Allow access. If Google warns that it has not verified the app, click **Advanced** and continue: the app is your own client.
 12. In Step 2, click **Exchange authorization code for tokens** and copy the **Refresh token**.
 13. Enter the client ID, the client secret and the refresh token in the OWOX credential form, never in a chat or in the manifest.
 
@@ -64,7 +64,7 @@ Google's documentation: [Using OAuth 2.0 to access Google APIs](https://develope
 - `like_count` is empty when the likes are hidden. `comment_count` is empty when comments are off.
 - No field says whether a video is a Short. A `duration` under `PT1M` usually is one.
 - `tags` and `topic_categories` are JSON array strings.
-- Every request counts against the daily API quota of your Google Cloud project. `videos` sends one request per 50 uploads to read the playlist, then one per upload. The connector sends at most 60 requests a minute and retries a request that fails with 429 or a 5xx code up to 5 times.
+- Every request counts against the daily API quota of your Google Cloud project. `videos` sends one request per 50 uploads to read the playlist, then one per upload: 3,000 uploads take about 50 minutes, and about 9,800 use up the default quota of 10,000 units a day. The connector sends at most 60 requests a minute and retries a request that fails with 429 or a 5xx code up to 5 times.
 
 ## Changelog
 

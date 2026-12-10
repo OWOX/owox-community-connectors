@@ -17,7 +17,7 @@ If you have built a connector in the [OWOX Connector Builder](https://docs.owox.
 | <img src="assets/icons/youtube-channel-data.svg" width="16" height="16" alt=""> [YouTube Channel](connectors/youtube-channel-data/) | The channel and every upload with its title, description, duration and lifetime views, likes and comments | — |
 | <img src="assets/icons/youtube-channel-analytics.svg" width="16" height="16" alt=""> [YouTube Channel Analytics](connectors/youtube-channel-analytics/) | Daily views and watch time of one channel: by traffic source, by video, by video and traffic source, the YouTube search terms and external sites that brought viewers | — |
 
-Each connector folder holds `manifest.json` and a `README.md` with its version, last update, author, tables, the parameters to fill in and how to get the credentials.
+Each connector folder holds `manifest.json`, a `README.md` with its version, last update, author, tables, the parameters to fill in and how to get the credentials, and a `CHANGELOG.md` with every change and the reason for it. Use connectors only from links under `github.com/OWOX/owox-community-connectors`.
 
 The connectors built into OWOX Data Marts live in [owox-data-marts](https://github.com/OWOX/owox-data-marts/tree/main/packages/connectors). This repository holds connectors built in the Connector Builder for sources that have no built-in connector.
 
@@ -50,7 +50,7 @@ On top of the loaded tables, a Data Owner defines [Data Marts](https://docs.owox
 
 ## More than a table in your data warehouse
 
-A connector gives you raw tables. Each source here also has a data model in [OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources): what one row of each table is, which fields are keys and how the tables join. The model lets the same tables serve many reports:
+A connector gives you raw tables. Most sources here also have a data model in [OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources): what one row of each table is, which fields are keys and how the tables join. The model lets the same tables serve many reports:
 
 - **Joins are defined, not guessed.** A Data Owner sets which Data Marts join and on which keys. A Bing page row joins its queries, a Cloudflare bot request joins the totals of its hour, and every report joins them the same way.
 - **Sources combine.** Search, traffic, ads, CRM and payment data sit in one Storage and join through shared keys such as date, page or campaign, so one report can read across them.
@@ -72,7 +72,7 @@ Keys for every source, Storage and Destination live in the project's [Credential
 
 ## Use a connector
 
-An AI assistant connected to the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/) does the whole setup: it creates the connector, tests it, publishes it, creates the Data Marts and schedules them. The one thing you do yourself is enter the key in the OWOX credential form, so it never passes through the chat.
+An AI assistant connected to the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/) does the whole setup: it creates the connector, tests it, publishes it, creates the Data Marts and schedules them. The one thing you do yourself is enter the key in the OWOX credential form, so it never passes through the chat. In ChatGPT you also run the test: it sends you a test link and reads the result you paste back.
 
 1. Connect your assistant (<img src="assets/icons/claude.svg" width="16" height="16" alt=""> Claude, <img src="assets/icons/chatgpt.svg" width="16" height="16" alt=""> ChatGPT, <img src="assets/icons/grok.svg" width="16" height="16" alt=""> Grok, <img src="assets/icons/microsoft-copilot.svg" width="16" height="16" alt=""> Microsoft Copilot or another MCP client) to the OWOX MCP server.
 2. Tell it what you need, for example:
@@ -110,8 +110,8 @@ The [Connector Manifest Reference](https://docs.owox.com/docs/connectors/manifes
 
 ## Add or improve a connector
 
-Pull requests are welcome: a new source, a missing field, a fix after an API change. If the source is already here, improve its connector rather than adding a second one; each change goes into the connector's `CHANGELOG.md` with the reason for it. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Every pull request is checked by `npm run validate` and reviewed by the maintainer before it is merged.
+Pull requests are welcome: a new source, a missing field, a fix after an API change. If the source is already here, improve its connector rather than adding a second one; each change goes into the connector's `CHANGELOG.md` with the reason for it. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Every pull request is checked by `npm run validate` and reviewed by the maintainer before it is merged. Not on GitHub? [Propose a connector](https://github.com/OWOX/owox-community-connectors/issues/new?template=propose-connector.yml) in an issue.
 
 ## License
 
-[MIT](LICENSE). By contributing, you agree that your contribution is licensed under the same terms. Service names and logos belong to their owners and appear here only to name the services.
+[MIT](LICENSE). By contributing, you agree that your contribution is licensed under the same terms. Service names and logos belong to their owners, are not covered by the MIT license and appear here only to name the services: see [assets/icons/NOTICE.md](assets/icons/NOTICE.md). Found a security problem, such as a connector that sends data where it should not? See [SECURITY.md](SECURITY.md).

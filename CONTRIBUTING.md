@@ -100,7 +100,7 @@ npm ci
 npm run validate
 ```
 
-The validator parses each manifest with the OWOX connector engine and checks the rules above: secrets, defaults, hosts, keys, the README sections, the version and the date. In a pull request it also checks that a changed connector has a higher version than on `main`. CI runs the same command, with the validator from `main`, so a pull request cannot change the check it is judged by.
+The validator parses each manifest with the OWOX connector engine and checks the rules above: secrets, defaults, hosts, keys, the README sections, the version and the date. In a pull request it also checks that a changed connector has a higher version than on `main`. CI runs the same command with the validator from `main`, not the one in the pull request. A pull request from outside OWOX that changes `.github/`, `scripts/`, the package files, `AGENTS.md`, `CONTRIBUTING.md`, `LICENSE` or `SECURITY.md` fails CI: propose such a change in an issue. The maintainer reads every changed line before merging, including the workflow.
 
 The validator does not call the API: run every node on live data in OWOX before you open the pull request. The install is large, and the audit warnings come from the engine's dependencies; they do not affect the validator.
 

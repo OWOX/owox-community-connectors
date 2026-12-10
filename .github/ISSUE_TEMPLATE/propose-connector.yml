@@ -1,0 +1,66 @@
+name: Propose a connector
+description: Hand over a connector or a change if you don't use GitHub pull requests. The maintainer turns it into a pull request.
+title: "Connector: <source name>"
+labels: ["connector proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste an API key, a token or a password here: this page is public. Remove IDs, domains and names of your account, site or client from the manifest first.
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: The service and the API, with a link to its documentation.
+      placeholder: Example Ads, https://developers.example.com/api
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: New connector or a change?
+      options:
+        - A new connector
+        - A change to a connector in this repository
+    validations:
+      required: true
+  - type: textarea
+    id: manifest
+    attributes:
+      label: manifest.json
+      description: From the Connector Builder (Code tab) or from your AI assistant.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: readme
+    attributes:
+      label: README
+      description: What the tables are, the parameters, and step by step how to get the key and which permissions it needs. Your AI assistant can write it from connectors/_template/README.md.
+    validations:
+      required: true
+  - type: textarea
+    id: tested
+    attributes:
+      label: Tested on live data
+      description: Which nodes ran in OWOX Data Marts, and with which plan or account type of the provider.
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Author
+      description: Your name and a link to your GitHub or LinkedIn profile, as it should appear in the README.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirm
+      options:
+        - label: The manifest and the README hold no keys, tokens, IDs, domains or names of a specific account, site or client.
+          required: true
+        - label: If the connector was built for a client, the client agreed to publish it.
+          required: true
+        - label: I agree that my contribution is licensed under the MIT License.
+          required: true

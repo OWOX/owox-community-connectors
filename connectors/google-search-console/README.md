@@ -6,7 +6,7 @@
 
 Search performance of one Search Console property, from the [Search Console API](https://developers.google.com/webmaster-tools): daily clicks, impressions, CTR and position by date, query, page, query and page, and country and device, each breakdown in its own table. Two more tables hold performance in Google's generative AI features (AI Overviews and AI Mode) by date and by page. Three tables show the current state of the property: the properties the account can read, the submitted sitemaps, and the index status of URLs you choose. One Data Mart loads one property.
 
-The performance tables load by date window with a 3-day lag, so only finalized days land. The API keeps 16 months, so the first run can load history from before you enabled the Search Console bulk export. `sites`, `sitemaps` and `url_inspection` are refreshed in full on every run.
+The performance tables load by date window with a 3-day lag, so only finalized days land. The API keeps 16 months, so you can load history from before you enabled the Search Console bulk export: the first run starts on the 1st of last month, and each backfill run covers up to 31 days, so 16 months take about 16 backfill runs. `sites`, `sitemaps` and `url_inspection` are refreshed in full on every run.
 
 ## Tables
 
@@ -78,6 +78,8 @@ Google's documentation: [Search Console API](https://developers.google.com/webma
 - The AI tables accept only the search types `web`, `webMultimodal` and `discover`. Google has their data from May 18, 2026, with no average position and no query breakdown.
 - AI clicks and impressions are already inside `performance_by_date` and `performance_by_page`. Never add the AI tables to them.
 - `ai_performance_by_page` counts impressions per URL and `ai_performance_by_date` per site, so the sum over pages is a little higher than the day total.
+- **For a URL-prefix property, `url_inspection` and joins on `site_url` do not work as is.** `SiteUrl` must be URL-encoded for the API paths, so the encoded value also lands in `site_url`, while `sites.site_url` holds it unencoded, and the URL Inspection API expects the unencoded form. Domain properties (`sc-domain:example.com`) are not affected.
+- Google returns at most 50,000 rows per day and search type for the query and page tables, and recommends asking for one day per request. A large site can hit that cap on a multi-day window and lose rare rows; load such a site one day per run.
 - Google allows 2,000 URL inspections per property per day. `url_inspection` keeps no history: each run overwrites its rows.
 - The connector sends at most 600 requests a minute and retries when Google answers 429, 500 or 503.
 
