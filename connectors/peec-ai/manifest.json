@@ -1,0 +1,364 @@
+{
+  "version": "1.0",
+  "name": "PeecAI",
+  "title": "Peec AI",
+  "description": "Peec AI (AI search visibility) from the Peec AI Customer API: brand visibility, share of voice, sentiment, position and win rate by day and AI model channel, the source domains and pages that AI answers cite, and the projects and brands tracked.",
+  "docUrl": "https://docs.peec.ai/api/introduction",
+  "baseUrl": "https://api.peec.ai/customer/v1",
+  "rateLimit": {
+    "requests": 60,
+    "perSeconds": 60
+  },
+  "parameters": {
+    "ApiKey": {
+      "label": "API key",
+      "attributes": ["SECRET"],
+      "isRequired": true,
+      "description": "Create it at app.peec.ai/api-keys, scoped to a company or to one project.",
+      "requiredType": "string"
+    },
+    "ProjectId": {
+      "label": "Project ID",
+      "isRequired": false,
+      "description": "The ID of the project to load. Peec AI requires it for a company-scoped key; the connector was tested with one. Find the ID in the projects node.",
+      "requiredType": "string"
+    },
+    "OwnBrandId": {
+      "label": "Own brand ID",
+      "isRequired": false,
+      "description": "The ID of your own brand, from the brands node (the row where is_own is true). Only urls_mentioning_brand_daily uses it.",
+      "requiredType": "string"
+    }
+  },
+  "authentication": {
+    "type": "apiKey",
+    "inject": {
+      "into": "header",
+      "name": "x-api-key",
+      "format": "{{ parameters.ApiKey }}"
+    }
+  },
+  "nodes": {
+    "projects": {
+      "overview": "Projects of the company. Use the id as Project ID. Tested with a company-scoped key.",
+      "destinationName": "peec_projects",
+      "request": {
+        "path": "/projects",
+        "method": "GET"
+      },
+      "recordSelector": {
+        "recordPath": ["data"]
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "waitTimeFromHeader", "header": "X-RateLimit-Reset" },
+            "httpCodes": [429]
+          }
+        ]
+      },
+      "uniqueKeys": ["id"],
+      "fields": {
+        "id": { "type": "string" },
+        "name": { "type": "string" }
+      }
+    },
+    "brands": {
+      "overview": "Brands tracked in the project: your own brand and its competitors.",
+      "destinationName": "peec_brands",
+      "request": {
+        "path": "/brands",
+        "method": "GET",
+        "queryParameters": {
+          "project_id": "{{ parameters.ProjectId }}"
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["data"]
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "waitTimeFromHeader", "header": "X-RateLimit-Reset" },
+            "httpCodes": [429]
+          }
+        ]
+      },
+      "uniqueKeys": ["id"],
+      "fields": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "is_own": { "type": "boolean", "description": "True for your own brand." },
+        "aliases": { "type": "array", "description": "Brand aliases (JSON)." },
+        "domains": { "type": "array", "description": "Domains of the brand (JSON)." }
+      }
+    },
+    "brands_report_daily": {
+      "overview": "Brand metrics by day and AI model channel: visibility, share of voice, sentiment, position and win rate, with the raw counts to re-aggregate.",
+      "destinationName": "peec_brands_report_daily",
+      "request": {
+        "path": "/reports/brands",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "queryParameters": {
+          "project_id": "{{ parameters.ProjectId }}"
+        },
+        "body": {
+          "limit": 1000,
+          "offset": 0,
+          "end_date": "",
+          "dimensions": ["date", "model_channel_id"],
+          "start_date": ""
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["data"]
+      },
+      "pagination": {
+        "type": "offset",
+        "inject": {
+          "into": "body",
+          "path": ["offset"]
+        },
+        "pageSize": 1000
+      },
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DD",
+          "endPath": ["end_date"],
+          "startPath": ["start_date"]
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "waitTimeFromHeader", "header": "X-RateLimit-Reset" },
+            "httpCodes": [429]
+          }
+        ]
+      },
+      "uniqueKeys": ["date", "brand_id", "model_channel_id"],
+      "fields": {
+        "date": { "type": "date" },
+        "brand_id": { "type": "string", "dataPath": "brand.id" },
+        "brand_name": { "type": "string", "dataPath": "brand.name" },
+        "model_channel_id": { "type": "string", "dataPath": "model_channel.id" },
+        "visibility": { "type": "number", "description": "Ratio from 0 to 1." },
+        "visibility_count": { "type": "integer" },
+        "visibility_total": { "type": "integer" },
+        "share_of_voice": { "type": "number", "description": "Ratio from 0 to 1." },
+        "sentiment": { "type": "number", "description": "Score from 0 to 100." },
+        "sentiment_sum": { "type": "number" },
+        "sentiment_count": { "type": "integer" },
+        "position": { "type": "number", "description": "Average rank; 1 is the best." },
+        "position_sum": { "type": "number" },
+        "position_count": { "type": "integer" },
+        "win_rate": { "type": "number" },
+        "win_count": { "type": "integer" },
+        "mention_count": { "type": "integer" }
+      }
+    },
+    "domains_report_daily": {
+      "overview": "Source domains cited in AI answers, by day and AI model channel.",
+      "destinationName": "peec_domains_report_daily",
+      "request": {
+        "path": "/reports/domains",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "queryParameters": {
+          "project_id": "{{ parameters.ProjectId }}"
+        },
+        "body": {
+          "limit": 1000,
+          "offset": 0,
+          "end_date": "",
+          "dimensions": ["date", "model_channel_id"],
+          "start_date": ""
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["data"]
+      },
+      "pagination": {
+        "type": "offset",
+        "inject": {
+          "into": "body",
+          "path": ["offset"]
+        },
+        "pageSize": 1000
+      },
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DD",
+          "endPath": ["end_date"],
+          "startPath": ["start_date"]
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "waitTimeFromHeader", "header": "X-RateLimit-Reset" },
+            "httpCodes": [429]
+          }
+        ]
+      },
+      "uniqueKeys": ["date", "domain", "model_channel_id"],
+      "fields": {
+        "date": { "type": "date" },
+        "domain": { "type": "string" },
+        "model_channel_id": { "type": "string", "dataPath": "model_channel.id" },
+        "classification": { "type": "string", "description": "CORPORATE, EDITORIAL, INSTITUTIONAL, OTHER, REFERENCE, UGC, COMPETITOR, OWN, RELATED, or the name of a custom domain classification." },
+        "citation_count": { "type": "integer", "description": "Citations of the domain: the numerator of its citation share." },
+        "citation_rate": { "type": "number" },
+        "retrieval_count": { "type": "integer" },
+        "retrieval_rate": { "type": "number" },
+        "retrieved_percentage": { "type": "number" },
+        "mentioned_brands": { "type": "array", "description": "Brands mentioned alongside this source (JSON). Use it for gap analysis in SQL." }
+      }
+    },
+    "urls_report_daily": {
+      "overview": "Source pages by day: which URLs AI answers retrieved and cited, with their type and the brands mentioned alongside.",
+      "destinationName": "peec_urls_report_daily",
+      "request": {
+        "path": "/reports/urls",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "queryParameters": {
+          "project_id": "{{ parameters.ProjectId }}"
+        },
+        "body": {
+          "limit": 10000,
+          "offset": 0,
+          "end_date": "",
+          "dimensions": ["date"],
+          "start_date": ""
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["data"]
+      },
+      "pagination": {
+        "type": "offset",
+        "inject": {
+          "into": "body",
+          "path": ["offset"]
+        },
+        "pageSize": 10000
+      },
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DD",
+          "endPath": ["end_date"],
+          "startPath": ["start_date"]
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "waitTimeFromHeader", "header": "X-RateLimit-Reset" },
+            "httpCodes": [429]
+          }
+        ]
+      },
+      "uniqueKeys": ["date", "url"],
+      "fields": {
+        "date": { "type": "date" },
+        "url": { "type": "string" },
+        "title": { "type": "string" },
+        "classification": { "type": "string", "description": "HOMEPAGE, CATEGORY_PAGE, PRODUCT_PAGE, LISTICLE, COMPARISON, PROFILE, ALTERNATIVE, DISCUSSION, HOW_TO_GUIDE, ARTICLE, REVIEW, OTHER, or the name of a custom URL classification." },
+        "citation_count": { "type": "integer" },
+        "citation_rate": { "type": "number" },
+        "citation_position_sum": { "type": "number" },
+        "citation_position_count": { "type": "integer" },
+        "retrieval_count": { "type": "integer" },
+        "mentioned_brands": { "type": "array", "description": "Brands mentioned alongside this source (JSON). Use it for gap analysis in SQL." }
+      }
+    },
+    "urls_mentioning_brand_daily": {
+      "overview": "Source pages by day that mention your own brand: the third-party pages about you that AI answers use. Needs OwnBrandId.",
+      "destinationName": "peec_urls_mentioning_brand_daily",
+      "request": {
+        "path": "/reports/urls",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "queryParameters": {
+          "project_id": "{{ parameters.ProjectId }}"
+        },
+        "body": {
+          "limit": 10000,
+          "offset": 0,
+          "filters": [
+            {
+              "field": "mentioned_brand_id",
+              "values": ["{{ parameters.OwnBrandId }}"],
+              "operator": "in"
+            }
+          ],
+          "end_date": "",
+          "dimensions": ["date"],
+          "start_date": ""
+        }
+      },
+      "recordSelector": {
+        "recordPath": ["data"]
+      },
+      "pagination": {
+        "type": "offset",
+        "inject": {
+          "into": "body",
+          "path": ["offset"]
+        },
+        "pageSize": 10000
+      },
+      "incremental": {
+        "request": {
+          "into": "body",
+          "format": "YYYY-MM-DD",
+          "endPath": ["end_date"],
+          "startPath": ["start_date"]
+        },
+        "strategy": "range"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": { "type": "waitTimeFromHeader", "header": "X-RateLimit-Reset" },
+            "httpCodes": [429]
+          }
+        ]
+      },
+      "uniqueKeys": ["date", "url"],
+      "fields": {
+        "date": { "type": "date" },
+        "url": { "type": "string" },
+        "title": { "type": "string" },
+        "classification": { "type": "string", "description": "HOMEPAGE, CATEGORY_PAGE, PRODUCT_PAGE, LISTICLE, COMPARISON, PROFILE, ALTERNATIVE, DISCUSSION, HOW_TO_GUIDE, ARTICLE, REVIEW, OTHER, or the name of a custom URL classification." },
+        "citation_count": { "type": "integer" },
+        "citation_rate": { "type": "number" },
+        "citation_position_sum": { "type": "number" },
+        "citation_position_count": { "type": "integer" },
+        "retrieval_count": { "type": "integer" }
+      }
+    }
+  }
+}
