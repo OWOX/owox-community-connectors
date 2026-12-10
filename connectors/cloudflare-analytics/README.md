@@ -1,0 +1,69 @@
+# Cloudflare Analytics
+
+| Version | Updated | Author |
+|---|---|---|
+| 1.0.0 | Dec 10, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+
+Traffic of one Cloudflare zone from the [GraphQL Analytics API](https://developers.cloudflare.com/analytics/graphql-api/), limited to what the Free plan exposes: requests from bots and AI crawlers by page with Cloudflare's verified-bot category, exact daily and hourly totals, daily splits by status, browser, country, IP class and content type, and security events. Three more nodes read the Workers of one Cloudflare account: their routes, custom domains and `_redirects` files.
+
+Cloudflare keeps request-level data for a short time (about 17 days) and daily rollups longer. The dated nodes therefore load every completed UTC day once, one day per request, and keep it: your tables become the only copy of older history. The Workers nodes are refreshed in full on every run.
+
+## Tables
+
+| Node | Table | Primary key | One row is |
+|---|---|---|---|
+| `bot_requests` | `cloudflare_bot_requests` | `row_key` | requests of one bot to one page in one hour, by method, status, content type, verified-bot category and user agent |
+| `daily_traffic` | `cloudflare_daily_traffic` | `date` | the whole zone on one day |
+| `hourly_traffic` | `cloudflare_hourly_traffic` | `hour` | the whole zone in one hour |
+| `daily_by_status` | `cloudflare_daily_by_status` | `date`, `status` | one HTTP status on one day |
+| `daily_by_browser` | `cloudflare_daily_by_browser` | `date`, `browser_family` | one browser family on one day |
+| `daily_by_country` | `cloudflare_daily_by_country` | `date`, `country` | one client country on one day |
+| `daily_by_ip_class` | `cloudflare_daily_by_ip_class` | `date`, `ip_class` | one Cloudflare IP class on one day |
+| `daily_by_content_type` | `cloudflare_daily_by_content_type` | `date`, `content_type` | one response content type on one day |
+| `security_events` | `cloudflare_security_events` | `ray_name` | one request a security rule blocked, challenged or logged |
+| `workers` | `cloudflare_workers` | `worker` | one Worker with its zone routes |
+| `worker_domains` | `cloudflare_worker_domains` | `hostname`, `environment` | one custom domain of a Worker |
+| `worker_redirects` | `cloudflare_worker_redirects` | `worker`, `file_name` | the `_redirects` file of one Worker, as base64 |
+
+No table holds client IP addresses.
+
+## Parameters
+
+| Parameter | What to enter |
+|---|---|
+| `ApiToken` | Secret. The API token from [Get the credentials](#get-the-credentials). |
+| `ZoneTag` | The Zone ID: open the domain in the Cloudflare dashboard and copy **Zone ID** from the **API** section of its Overview page. |
+| `Host` | The host whose bot traffic `bot_requests` loads, such as `www.example.com`. Required for `bot_requests`; the other nodes ignore it. |
+| `AccountId` | The Account ID, from **Workers & Pages** → **Account details**. Required for `workers`, `worker_domains` and `worker_redirects`; the other nodes ignore it. |
+
+## Get the credentials
+
+The connector uses a Cloudflare API token with read-only permissions.
+
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **My Profile** → **API Tokens** and select **Create Token**.
+2. Under **Custom token**, select **Get started** and give the token a name, such as `OWOX Data Marts`.
+3. Add the permissions for the nodes you load, and nothing else:
+   - analytics nodes (all but the three Workers nodes): **Zone** → **Analytics** → **Read**;
+   - Workers nodes: **Account** → **Workers Scripts** → **Read**.
+4. Under **Zone Resources**, include only the zone you load. Under **Account Resources**, include only the account that holds the Workers.
+5. Optionally set an expiry under **TTL**. When the token expires, the Data Marts stop until you create a new one and update the Credential.
+6. Select **Continue to summary**, then **Create Token**, and copy the token. Cloudflare shows it only once.
+7. Enter it in the OWOX credential form, never in a chat or in the manifest.
+
+Cloudflare's documentation: [Create API token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/) and [Configure an Analytics API token](https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/api-token-auth/).
+
+## Data model
+
+[Cloudflare Analytics in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/cloudflare-analytics): what each table means and how they join. The five daily splits and `hourly_traffic` join `daily_traffic` on `date`; `bot_requests` joins `hourly_traffic` on `hour` and `daily_by_status` on `date` and `status`; `security_events` joins `daily_by_country` on `date` and `country`. The model covers the nine analytics nodes; the three Workers nodes are not in it yet.
+
+## Limits
+
+- `bot_requests` and `security_events` come from Cloudflare's sampled datasets. Where `sample_interval` is above 1, a count is Cloudflare's scaled-up estimate. The other analytics nodes are exact.
+- **Do not reload a day of `bot_requests` that is already loaded.** Cloudflare may sample it differently, rows of the first load whose keys do not come back stay in place, and the day is counted twice. Delete the day's rows first.
+- `bot_requests` keeps a request when its user agent contains one of a list of bot words (bot, crawl, spider, Google, Gemini, Applebot and others) or Cloudflare verified the bot. A bot with a user agent outside that list is not loaded.
+- `verified_bot_category` is empty when Cloudflare did not verify the bot: it is spoofed, unknown, or not on Cloudflare's list.
+- The daily and hourly totals count people and bots together, across every host of the zone.
+
+## Changelog
+
+- 1.0.0 · Dec 10, 2026 · First public version.
