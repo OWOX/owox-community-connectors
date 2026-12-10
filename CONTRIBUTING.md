@@ -10,6 +10,8 @@ A custom connector for OWOX Data Marts that:
 - is a declarative manifest that the [Connector Builder](https://docs.owox.com/docs/connectors/connector-builder/) accepts;
 - has run on live data in OWOX Data Marts. An AI agent that cannot run it asks its user to, and the pull request names the nodes tested.
 
+Search before you start: the folders in `connectors/`, the open pull requests and the built-in connectors. If this repository already has a connector to the same API, improve that one instead of adding a second: a new node, field or parameter is a new version of the existing connector.
+
 A connector that needs code, such as an XML API or one that signs each request, belongs in owox-data-marts instead: see [Creating a Connector](https://github.com/OWOX/owox-data-marts/blob/main/packages/connectors/CREATING_CONNECTOR.md).
 
 ## Folder layout
@@ -18,6 +20,7 @@ A connector that needs code, such as an XML API or one that signs each request, 
 connectors/<slug>/
   manifest.json   the connector, exported from the Connector Builder or written by hand
   README.md       made from connectors/_template/README.md
+  CHANGELOG.md    made from connectors/_template/CHANGELOG.md
 assets/icons/<slug>.svg   the source's logo, square, SVG without scripts
 ```
 
@@ -57,20 +60,30 @@ Copy [`connectors/_template/README.md`](connectors/_template/README.md) and fill
    - **Author** has a name and at least one profile link: GitHub, LinkedIn or both. When several people have worked on the connector, separate them with `;`.
 3. **`## Tables`**: one row per node, with the node name in backticks, the table name, the primary key and what one row is.
 4. **`## Parameters`**: every parameter of the manifest, what to enter and where to find it.
-5. **`## Get the credentials`**: step by step, for a person who has never opened the provider's settings:
+5. **`## Use this connector`**: the prompt from the template with the link to this connector's folder, and how to ask an assistant for a change later. Keep the template's wording; only the link changes.
+6. **`## Get the credentials`**: step by step, for a person who has never opened the provider's settings:
    - where in the provider's interface the key or token is created;
    - which permissions or scopes it needs, and no more than that;
    - how long it lives, and how to renew it;
    - a link to the provider's documentation.
 
    If the API needs no key, keep the heading and write one line: `The API is public and needs no key.`
-6. **`## Changelog`**: one line per version, newest first: `- 1.1.0 · Jan 5, 2027 · what changed`.
-7. Links to `www.owox.com` carry `?utm_source=github&utm_medium=referral&utm_campaign=community-connectors`, so visits from this repository can be counted. Links to `docs.owox.com` need none.
-8. Optional: `## Data model` (a link to the source's bundle in [OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources), when there is one) and `## Limits` (what the API does not give, quotas, things that can double-count).
+7. **`## Changelog`**: one line that links to [`CHANGELOG.md`](connectors/_template/CHANGELOG.md).
+8. Links to `www.owox.com` carry `?utm_source=github&utm_medium=referral&utm_campaign=community-connectors`, so visits from this repository can be counted. Links to `docs.owox.com` need none.
+9. Optional: `## Data model` (a link to the source's bundle in [OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources), when there is one) and `## Limits` (what the API does not give, quotas, things that can double-count).
 
 ## Versions
 
-A connector's version has three parts, `MAJOR.MINOR.PATCH`. Change it in the README metadata table and add a Changelog line in the same pull request.
+A connector's version has three parts, `MAJOR.MINOR.PATCH`. Change it in the README metadata table and, in the same pull request, add an entry on top of the connector's `CHANGELOG.md`:
+
+```
+## 1.1.0 · Jan 5, 2027 · Your Name
+
+- **Changed:** added the `campaign_id` field to `node_name`.
+- **Why:** reports need to join this table to campaign costs.
+```
+
+**Changed** says what a Data Mart will see differently. **Why** says the reason: an API change, a field a report needs, a bug. Every entry but the first needs both. The validator checks the format and that the newest entry matches the README.
 
 | Change | Raise | Why |
 |---|---|---|

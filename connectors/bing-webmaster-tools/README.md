@@ -26,6 +26,14 @@ Requests go to `ssl.bing.com`, the host Microsoft documents in the [API method r
 | `ApiKey` | Secret. The API key from [Get the credentials](#get-the-credentials). |
 | `SiteUrl` | The site exactly as it is registered in Bing Webmaster Tools, such as `https://www.example.com/`. Copy it from the `siteUrl` part of the address of any report, decoded. |
 
+## Use this connector
+
+Ask an AI assistant connected to the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/) to set it up. For example:
+
+> Set up the custom connector from https://github.com/OWOX/owox-community-connectors/tree/main/connectors/bing-webmaster-tools in my OWOX Data Marts project. Read its README and AGENTS.md in the repository root first. Ask me which tables I need, have me enter the keys in the OWOX credential form, test it, and publish it only after I confirm.
+
+The assistant creates the connector, tests it and creates the Data Marts. You only enter the key in the form it links to. Later, ask it to add a field or a table, or to load less: it changes, tests and republishes the connector. For the steps without an assistant, see [Use a connector](../../README.md#use-a-connector); for what a change involves, see [Change a connector](../../README.md#change-a-connector-to-fit-your-needs).
+
 ## Get the credentials
 
 The connector uses an API key. Bing ties the key to a user, not to a site, so one key works for every site that user has verified.
@@ -54,4 +62,4 @@ Microsoft's documentation: [Getting Access to the Bing Webmaster Tools API](http
 
 ## Changelog
 
-- 1.0.0 · Dec 10, 2026 · First public version.
+What changed in each version and why: [CHANGELOG.md](CHANGELOG.md).

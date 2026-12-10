@@ -1,9 +1,10 @@
 # Instructions for AI agents
 
-This repository holds custom connectors for OWOX Data Marts. Each connector is a folder in `connectors/` with two files:
+This repository holds custom connectors for OWOX Data Marts. Each connector is a folder in `connectors/` with three files:
 
 - `manifest.json`: the connector itself, a declarative description of an HTTP API that the OWOX connector engine runs;
-- `README.md`: its version, last update, author, tables, parameters, how to get the credentials, its limits and a link to its data model.
+- `README.md`: its version, last update, author, tables, parameters, how to set it up, how to get the credentials, its limits and a link to its data model;
+- `CHANGELOG.md`: every version, newest first: who changed what, and why.
 
 You will usually do one of three tasks. Find yours below.
 
@@ -50,14 +51,25 @@ If the change would help other users, such as a field everyone needs or a fix af
 
 Follow [CONTRIBUTING.md](CONTRIBUTING.md). In short:
 
-1. Create `connectors/<slug>/` from `connectors/_template/`.
-2. Write `manifest.json` with the authoring reference above. Remove every value specific to one user, site or company: IDs, domains, account names. Use `example.com` in examples.
-3. Write `README.md` from the template. **Get the credentials** must tell a person exactly where to create the key and which permissions it needs.
-4. Run `npm ci` once, then `npm run validate`. Fix everything it reports. The validator does not call the API.
-5. The connector must run on live data in OWOX before the pull request. If you cannot run it yourself, ask the user to, and say in the pull request which nodes were tested.
-6. Open a pull request. The maintainer reviews every one.
+1. **Search first.** Before you create a folder, look for a connector to the same API:
+   - the folders in `connectors/` and the **Connectors** table in the root README, by source name and by the host in `baseUrl`;
+   - open pull requests in this repository, so you don't duplicate work in progress;
+   - the [built-in OWOX connectors](https://github.com/OWOX/owox-data-marts/tree/main/packages/connectors/src/Sources).
 
-When you change an existing manifest, raise the version and set **Updated** in the README, and add a **Changelog** line on top. The validator checks that the version went up and that the first Changelog line matches the metadata table. Whether the change is MAJOR, MINOR or PATCH is yours to get right: see **Versions** in CONTRIBUTING.md.
+   If a connector to that API exists here, do not add a second one. Tell the user and propose the change to the existing connector instead: a new node, field or parameter. If a built-in connector already covers what the user needs, tell them to use it.
+2. Create `connectors/<slug>/` from `connectors/_template/`: `README.md` and `CHANGELOG.md`.
+3. Write `manifest.json` with the authoring reference above. Remove every value specific to one user, site or company: IDs, domains, account names. Use `example.com` in examples.
+4. Write `README.md` from the template. **Get the credentials** must tell a person exactly where to create the key and which permissions it needs.
+5. Run `npm ci` once, then `npm run validate`. Fix everything it reports. The validator does not call the API.
+6. The connector must run on live data in OWOX before the pull request. If you cannot run it yourself, ask the user to, and say in the pull request which nodes were tested.
+7. Open a pull request. The maintainer reviews every one.
+
+When you change an existing manifest:
+
+1. Raise the version and set **Updated** in the README metadata table. Whether the change is MAJOR, MINOR or PATCH is yours to get right: see **Versions** in CONTRIBUTING.md.
+2. Add an entry on top of the connector's `CHANGELOG.md`: `## <version> · <Mon D, YYYY> · <who made the change>`, then a **Changed:** line (what a Data Mart will see differently) and a **Why:** line (the reason: an API change, a field a report needs, a bug). Ask the user for the reason if you don't know it; don't invent one.
+
+The validator checks that the version went up, that the newest CHANGELOG entry matches the README, and that every entry after the first has a **Why:**.
 
 ## Where the data model fits
 
