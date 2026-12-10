@@ -37,6 +37,14 @@ Every performance row carries `search_type` from the `SearchType` parameter, and
 | `DataState` | Default `final`: only finalized days. `all` also returns the most recent days, which still change. Keep `final` for tables you compare with the Search Console interface. |
 | `InspectUrls` | Only for `url_inspection`: full URLs of the property, separated by commas, such as `https://www.example.com/,https://www.example.com/pricing/`. The other tables ignore it. |
 
+## Use this connector
+
+Ask an AI assistant connected to the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/) to set it up. For example:
+
+> Set up the custom connector from https://github.com/OWOX/owox-community-connectors/tree/main/connectors/google-search-console in my OWOX Data Marts project. Read its README and AGENTS.md in the repository root first. Ask me which tables I need, have me enter the keys in the OWOX credential form, test it, and publish it only after I confirm.
+
+The assistant creates the connector, tests it and creates the Data Marts. You only enter the key in the form it links to. Later, ask it to add a field or a table, or to load less: it changes, tests and republishes the connector. For the steps without an assistant, see [Use a connector](../../README.md#use-a-connector); for what a change involves, see [Change a connector](../../README.md#change-a-connector-to-fit-your-needs).
+
 ## Get the credentials
 
 The connector signs in to Google with OAuth 2.0. It needs three values: the client ID and client secret of an OAuth client in your own Google Cloud project, and a refresh token that this client got for your Google account. The only scope is `https://www.googleapis.com/auth/webmasters.readonly`, read-only access to Search Console.
@@ -75,4 +83,4 @@ Google's documentation: [Search Console API](https://developers.google.com/webma
 
 ## Changelog
 
-- 1.0.0 · Dec 10, 2026 · First public version.
+What changed in each version and why: [CHANGELOG.md](CHANGELOG.md).

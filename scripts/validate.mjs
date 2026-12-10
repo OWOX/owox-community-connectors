@@ -16,7 +16,7 @@ const { Core } = require('@owox/connectors');
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CONNECTORS = join(ROOT, 'connectors');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const REQUIRED_SECTIONS = ['Tables', 'Parameters', 'Get the credentials', 'Changelog'];
+const REQUIRED_SECTIONS = ['Tables', 'Parameters', 'Use this connector', 'Get the credentials', 'Changelog'];
 // A parameter name that looks like a key: ApiKey, AccessKey, ApiToken, ClientSecret, Password.
 // Not PageToken, SortKey, Keywords: those are not keys.
 const looksLikeSecretName = name => {
@@ -338,13 +338,48 @@ function checkReadme(slug, readme, manifest) {
     fail(where, '"## Get the credentials" must give the steps (at least 200 characters) and link to the provider\'s documentation');
   }
 
-  if (meta && 'Changelog' in parts) {
-    const first = (parts.Changelog.split('\n').find(l => l.startsWith('- ')) ?? '').trim();
-    if (!first.startsWith(`- ${meta.version} · ${meta.updated} · `)) {
-      fail(where, `the first Changelog line must start with "- ${meta.version} · ${meta.updated} · "`);
-    }
+  if ('Use this connector' in parts && !parts['Use this connector'].includes(`/tree/main/connectors/${slug}`)) {
+    fail(where, `"## Use this connector" must give a prompt with the link https://github.com/OWOX/owox-community-connectors/tree/main/connectors/${slug}`);
   }
+  if ('Changelog' in parts && !/\]\(CHANGELOG\.md\)/.test(parts.Changelog)) {
+    fail(where, '"## Changelog" must link to [CHANGELOG.md](CHANGELOG.md)');
+  }
+  if (meta) checkChangelog(slug, meta);
   return meta;
+}
+
+// CHANGELOG.md: newest entry first, each "## <version> · <Mon D, YYYY> · <who>",
+// with a "**Changed:**" line, and a "**Why:**" line in every entry but the oldest.
+function checkChangelog(slug, meta) {
+  const where = `connectors/${slug}/CHANGELOG.md`;
+  const file = join(CONNECTORS, slug, 'CHANGELOG.md');
+  if (!existsSync(file)) {
+    fail(where, 'is missing: copy connectors/_template/CHANGELOG.md');
+    return;
+  }
+  const entries = readFileSync(file, 'utf8').split(/^## /m).slice(1);
+  if (!entries.length) {
+    fail(where, 'has no entry: each starts with "## <version> · <date> · <who>"');
+    return;
+  }
+  let previous = null;
+  entries.forEach((entry, i) => {
+    const heading = entry.split('\n')[0].trim();
+    const m = /^(\d+\.\d+\.\d+) · (\S+ \d{1,2}, \d{4}) · (.*[A-Za-z].*)$/.exec(heading);
+    if (!m) {
+      fail(where, `heading "## ${heading}" must be "## <version> · <Mon D, YYYY> · <who>"`);
+      return;
+    }
+    if (i === 0 && (m[1] !== meta.version || m[2] !== meta.updated)) {
+      fail(where, `the newest entry is "${m[1]} · ${m[2]}", but the README says ${meta.version} · ${meta.updated}`);
+    }
+    if (previous && compareVersions(m[1], previous) >= 0) {
+      fail(where, `${m[1]} comes after ${previous}: list versions newest first, each once`);
+    }
+    previous = m[1];
+    if (!/\*\*Changed:\*\*\s*\S/.test(entry)) fail(where, `entry ${m[1]} has no "**Changed:**" line`);
+    if (i < entries.length - 1 && !/\*\*Why:\*\*\s*\S/.test(entry)) fail(where, `entry ${m[1]} has no "**Why:**" line: say why the change was made`);
+  });
 }
 
 function checkAgainstBase(slug, manifestText, meta) {

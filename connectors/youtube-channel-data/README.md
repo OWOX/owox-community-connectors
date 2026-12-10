@@ -27,6 +27,14 @@ Per-day numbers come from the companion [YouTube Channel Analytics](../youtube-c
 | `ChannelId` | The channel ID from YouTube Studio → **Settings** → **Channel** → **Advanced settings**. It starts with `UC` and has 24 characters. |
 | `UploadsPlaylistId` | The channel ID with the leading `UC` replaced by `UU`: `UCabc…` becomes `UUabc…`. After the first run, `uploads_playlist_id` in `youtube_channel` shows it too. |
 
+## Use this connector
+
+Ask an AI assistant connected to the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/) to set it up. For example:
+
+> Set up the custom connector from https://github.com/OWOX/owox-community-connectors/tree/main/connectors/youtube-channel-data in my OWOX Data Marts project. Read its README and AGENTS.md in the repository root first. Ask me which tables I need, have me enter the keys in the OWOX credential form, test it, and publish it only after I confirm.
+
+The assistant creates the connector, tests it and creates the Data Marts. You only enter the key in the form it links to. Later, ask it to add a field or a table, or to load less: it changes, tests and republishes the connector. For the steps without an assistant, see [Use a connector](../../README.md#use-a-connector); for what a change involves, see [Change a connector](../../README.md#change-a-connector-to-fit-your-needs).
+
 ## Get the credentials
 
 The connector uses Google OAuth 2.0 with a refresh token: a client ID, a client secret and a refresh token with the scopes `youtube.readonly` and `yt-analytics.readonly`. This connector needs only the first scope. The second one lets the same three values serve the YouTube Channel Analytics connector too, so you do this once.
@@ -60,4 +68,4 @@ Google's documentation: [Using OAuth 2.0 to access Google APIs](https://develope
 
 ## Changelog
 
-- 1.0.0 · Dec 10, 2026 · First public version.
+What changed in each version and why: [CHANGELOG.md](CHANGELOG.md).

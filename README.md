@@ -110,7 +110,7 @@ The [Connector Manifest Reference](https://docs.owox.com/docs/connectors/manifes
 
 ## Add or improve a connector
 
-Pull requests are welcome: a new source, a missing field, a fix after an API change. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Every pull request is checked by `npm run validate` and reviewed by the maintainer before it is merged.
+Pull requests are welcome: a new source, a missing field, a fix after an API change. If the source is already here, improve its connector rather than adding a second one; each change goes into the connector's `CHANGELOG.md` with the reason for it. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Every pull request is checked by `npm run validate` and reviewed by the maintainer before it is merged.
 
 ## License
 
