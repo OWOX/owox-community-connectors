@@ -1,0 +1,68 @@
+# <img src="../../assets/icons/youtube-channel-analytics.svg" width="28" height="28" alt=""> YouTube Channel Analytics
+
+| Version | Updated | Author |
+|---|---|---|
+| 1.0.0 | Dec 10, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+
+Daily reach of one YouTube channel from the [YouTube Analytics API v2](https://developers.google.com/youtube/analytics): views, watch time and engagement for the whole channel and per video, views by traffic source for the channel and per video, the YouTube search terms that led viewers to the channel, and the external sites and apps its views came from, Google Search included. One Data Mart loads one channel. Runs load by date window and stop 3 days before today, so only settled days land. Rows are updated by key.
+
+`video_id` joins the `youtube_videos` table of the companion [YouTube Channel](../youtube-channel-data/) connector, which loads titles, durations and lifetime counters. Both connectors use the same credential.
+
+## Tables
+
+| Node | Table | Primary key | One row is |
+|---|---|---|---|
+| `channel_daily` | `youtube_channel_daily` | `channel_id`, `day` | the whole channel on one day |
+| `video_daily` | `youtube_video_daily` | `channel_id`, `day`, `video_id` | one video on one day |
+| `traffic_sources_daily` | `youtube_traffic_sources_daily` | `channel_id`, `day`, `traffic_source_type` | one traffic source type of the channel on one day |
+| `video_traffic_sources_daily` | `youtube_video_traffic_sources_daily` | `channel_id`, `day`, `video_id`, `traffic_source_type` | one traffic source type of one video on one day |
+| `search_terms_daily` | `youtube_search_terms_daily` | `channel_id`, `day`, `search_term` | one YouTube search term on one day |
+| `embed_sites_daily` | `youtube_embed_sites_daily` | `channel_id`, `day`, `embed_site` | one external site or app on one day: `Google Search`, a domain such as `example.com`, or an app id |
+
+`day` is a day in Pacific Time, as YouTube Analytics reports it. `channel_daily` is the reference series: the other tables can be checked against it.
+
+## Parameters
+
+| Parameter | What to enter |
+|---|---|
+| `ClientId` | Secret. The client ID of the OAuth client from [Get the credentials](#get-the-credentials). |
+| `ClientSecret` | Secret. The client secret of the same OAuth client. |
+| `RefreshToken` | Secret. The refresh token from [Get the credentials](#get-the-credentials). |
+| `ChannelId` | The channel ID from YouTube Studio → **Settings** → **Channel** → **Advanced settings**. It starts with `UC` and has 24 characters. Every row carries it as `channel_id`. |
+
+## Get the credentials
+
+The connector uses Google OAuth 2.0 with a refresh token: a client ID, a client secret and a refresh token with the scopes `youtube.readonly` and `yt-analytics.readonly`. The same three values serve both YouTube connectors, so you do this once.
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/). Choose a project in the project picker at the top, or create one: **New project**, a name such as `OWOX Data Marts`, **Create**.
+2. Go to **APIs & Services** → **Library**. Find **YouTube Data API v3** and click **Enable**. Do the same for **YouTube Analytics API**.
+3. Open **Google Auth Platform** (in older consoles, **APIs & Services** → **OAuth consent screen**). If it asks, click **Get started** and enter an app name and a support email.
+4. Choose the audience. **Internal** works when your Google account and the channel belong to one Google Workspace organization. Choose **External** in every other case, and always for a channel on a Brand Account.
+5. A client in **Testing** gets refresh tokens that expire after 7 days. For External, open **Audience** and click **Publish app**, so the status reads **In production**.
+6. Open **Clients** (in older consoles, **APIs & Services** → **Credentials**) and click **Create client**. Choose the application type **Web application**.
+7. Under **Authorized redirect URIs**, add `https://developers.google.com/oauthplayground`. Click **Create**.
+8. Copy the client ID and the client secret. Google shows the full secret only once, when it creates the client.
+9. Open the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground). Click the gear icon, tick **Use your own OAuth credentials**, and enter the client ID and the client secret. Without them, the Playground revokes the token after 24 hours.
+10. In Step 1, type both scopes into the scope field, separated by a space: `https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly`. Click **Authorize APIs**.
+11. Sign in with the Google account that owns or manages the channel. If the channel is on a Brand Account, choose that channel when Google asks. Allow access. If Google warns that it has not verified the app, click **Advanced** and continue: the app is your own client.
+12. In Step 2, click **Exchange authorization code for tokens** and copy the **Refresh token**.
+13. Enter the client ID, the client secret and the refresh token in the OWOX credential form, never in a chat or in the manifest.
+
+The connector exchanges the refresh token for a new access token on every run. The refresh token stays valid while the client is not in Testing, the account keeps access to the channel, and the token is used at least once in six months. Google also stops it when someone removes the app's access in the Google account. To renew it, repeat steps 9–12 and update the Credential. Both YouTube connectors stop until you do.
+
+Google's documentation: [Using OAuth 2.0 to access Google APIs](https://developers.google.com/identity/protocols/oauth2), [Manage OAuth clients](https://support.google.com/cloud/answer/15549257) and the [YouTube Analytics API](https://developers.google.com/youtube/analytics).
+
+## Limits
+
+- Runs stop 3 days before today, so only settled days land and the last 3 days appear later.
+- Days are in Pacific Time. They do not line up with sources that report in UTC or in your own time zone.
+- `video_daily` holds the day's 200 most-viewed videos, YouTube's cap. A channel with more than 200 viewed videos on a day is incomplete there, and its sums are lower than `channel_daily`.
+- `video_traffic_sources_daily` covers only the channel's 200 most-viewed videos of all time. YouTube has no report by video and traffic source, so the connector asks once per video. A video outside that list is counted in `traffic_sources_daily` and `video_daily`, not here.
+- `search_terms_daily` and `embed_sites_daily` hold the day's top 25 terms and sites, YouTube's limit. Their sums can be lower than the `YT_SEARCH` and `EXT_URL` rows of `traffic_sources_daily`.
+- `likes` is net: likes added minus likes removed. A day can be negative. `dislikes` counts only dislikes added.
+- In `embed_sites_daily`, `Google Search` is reach from Google. Embeds on your own site are views on your site, not new reach.
+- Every request counts against the daily API quota of your Google Cloud project. `video_daily`, `search_terms_daily` and `embed_sites_daily` send one request per day of the window. `video_traffic_sources_daily` sends one per video, up to 200. The connector sends at most 60 requests a minute and retries a request that fails with 429 or a 5xx code up to 5 times.
+
+## Changelog
+
+- 1.0.0 · Dec 10, 2026 · First public version.

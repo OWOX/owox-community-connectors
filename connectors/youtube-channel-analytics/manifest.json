@@ -1,0 +1,705 @@
+{
+  "name": "YouTubeChannelAnalytics",
+  "nodes": {
+    "video_daily": {
+      "title": "Video daily",
+      "fields": {
+        "day": {
+          "type": "date",
+          "description": "The day, stamped from the request window (Pacific Time). Part of the key."
+        },
+        "likes": {
+          "type": "integer",
+          "dataPath": "5",
+          "description": "Net likes that day: likes added minus likes removed, so a day can be negative."
+        },
+        "views": {
+          "type": "integer",
+          "dataPath": "1",
+          "description": "Views of that video on that day (YouTube's counted views, not impressions)."
+        },
+        "shares": {
+          "type": "integer",
+          "dataPath": "8",
+          "description": "Shares through the Share button that day."
+        },
+        "comments": {
+          "type": "integer",
+          "dataPath": "7",
+          "description": "Comments posted that day."
+        },
+        "dislikes": {
+          "type": "integer",
+          "dataPath": "6",
+          "description": "Dislikes added that day (visible to the owner only)."
+        },
+        "video_id": {
+          "type": "string",
+          "dataPath": "0",
+          "description": "The video. Part of the key; joins the YouTube Channel videos table."
+        },
+        "channel_id": {
+          "type": "string",
+          "description": "The channel, stamped from the Channel ID parameter. Part of the key."
+        },
+        "subscribers_lost": {
+          "type": "integer",
+          "dataPath": "10",
+          "description": "Subscribers lost from this video that day."
+        },
+        "subscribers_gained": {
+          "type": "integer",
+          "dataPath": "9",
+          "description": "Subscribers gained from this video that day."
+        },
+        "average_view_duration": {
+          "type": "integer",
+          "dataPath": "3",
+          "description": "Average seconds a view lasted."
+        },
+        "average_view_percentage": {
+          "type": "number",
+          "dataPath": "4",
+          "description": "Average share of the video watched, in percent."
+        },
+        "estimated_minutes_watched": {
+          "type": "integer",
+          "dataPath": "2",
+          "description": "Watch time of that video that day, minutes."
+        }
+      },
+      "request": {
+        "path": "/v2/reports",
+        "method": "GET",
+        "queryParameters": {
+          "ids": "channel=={{ parameters.ChannelId }}",
+          "sort": "-views",
+          "metrics": "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,likes,dislikes,comments,shares,subscribersGained,subscribersLost",
+          "dimensions": "video",
+          "maxResults": "200"
+        }
+      },
+      "overview": "Views, watch time and engagement per video and day, every video with views that day. One request per day returns the day's 200 most-viewed videos (YouTube's cap), so a channel with fewer than 200 viewed videos a day is complete. No traffic source here: the split by source is in Video traffic sources daily, which covers the lifetime top 200 only.",
+      "uniqueKeys": [
+        "channel_id",
+        "day",
+        "video_id"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "endDate",
+          "startName": "startDate"
+        },
+        "strategy": "day-by-day",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "youtube_video_daily",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "channel_id",
+          "value": "{{ parameters.ChannelId }}"
+        },
+        {
+          "type": "add",
+          "field": "day",
+          "value": "{{ dateWindow.start }}"
+        }
+      ]
+    },
+    "channel_daily": {
+      "title": "Channel daily",
+      "fields": {
+        "day": {
+          "type": "date",
+          "dataPath": "0",
+          "description": "Day in Pacific Time, as YouTube Analytics reports it. Part of the key."
+        },
+        "likes": {
+          "type": "integer",
+          "dataPath": "5",
+          "description": "Net likes that day: likes added minus likes removed, so a day can be negative."
+        },
+        "views": {
+          "type": "integer",
+          "dataPath": "1",
+          "description": "Views on that day (YouTube's counted views, not impressions)."
+        },
+        "shares": {
+          "type": "integer",
+          "dataPath": "8",
+          "description": "Shares through the Share button that day."
+        },
+        "comments": {
+          "type": "integer",
+          "dataPath": "7",
+          "description": "Comments posted that day."
+        },
+        "dislikes": {
+          "type": "integer",
+          "dataPath": "6",
+          "description": "Dislikes added that day (visible to the owner only)."
+        },
+        "channel_id": {
+          "type": "string",
+          "description": "The channel, stamped from the Channel ID parameter. Part of the key."
+        },
+        "subscribers_lost": {
+          "type": "integer",
+          "dataPath": "10",
+          "description": "Subscribers lost that day."
+        },
+        "subscribers_gained": {
+          "type": "integer",
+          "dataPath": "9",
+          "description": "Subscribers gained that day."
+        },
+        "average_view_duration": {
+          "type": "integer",
+          "dataPath": "3",
+          "description": "Average seconds a view lasted."
+        },
+        "average_view_percentage": {
+          "type": "number",
+          "dataPath": "4",
+          "description": "Average share of the video watched, in percent."
+        },
+        "estimated_minutes_watched": {
+          "type": "integer",
+          "dataPath": "2",
+          "description": "Watch time in minutes."
+        }
+      },
+      "request": {
+        "path": "/v2/reports",
+        "method": "GET",
+        "queryParameters": {
+          "ids": "channel=={{ parameters.ChannelId }}",
+          "sort": "day",
+          "metrics": "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,likes,dislikes,comments,shares,subscribersGained,subscribersLost",
+          "dimensions": "day"
+        }
+      },
+      "overview": "One row per day for the whole channel: views, watch time, average view duration and percentage, likes, comments, shares, subscribers gained and lost. The reference series the breakdowns are checked against.",
+      "uniqueKeys": [
+        "channel_id",
+        "day"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "endDate",
+          "startName": "startDate"
+        },
+        "strategy": "range",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "youtube_channel_daily",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "channel_id",
+          "value": "{{ parameters.ChannelId }}"
+        }
+      ]
+    },
+    "embed_sites_daily": {
+      "title": "External sites daily",
+      "fields": {
+        "day": {
+          "type": "date",
+          "description": "The day, stamped from the request window (Pacific Time). Part of the key."
+        },
+        "views": {
+          "type": "integer",
+          "dataPath": "1",
+          "description": "Views from that site or app that day."
+        },
+        "channel_id": {
+          "type": "string",
+          "description": "The channel, stamped from the Channel ID parameter. Part of the key."
+        },
+        "embed_site": {
+          "type": "string",
+          "dataPath": "0",
+          "description": "The external site or app, as YouTube reports it in insightTrafficSourceDetail for EXT_URL: 'Google Search' (video results on Google), a domain such as example.com (embeds and links), or an app id. Part of the key."
+        },
+        "estimated_minutes_watched": {
+          "type": "integer",
+          "dataPath": "2",
+          "description": "Watch time from that site that day, minutes."
+        }
+      },
+      "request": {
+        "path": "/v2/reports",
+        "method": "GET",
+        "queryParameters": {
+          "ids": "channel=={{ parameters.ChannelId }}",
+          "sort": "-views",
+          "filters": "insightTrafficSourceType==EXT_URL",
+          "metrics": "views,estimatedMinutesWatched",
+          "dimensions": "insightTrafficSourceDetail",
+          "maxResults": "25"
+        }
+      },
+      "overview": "Where the external views (traffic source EXT_URL) came from, per day, the day's top 25: Google Search video results, embeds and links on other sites, apps. Google Search here is reach from Google; embeds on your own site are on-site engagement, not reach.",
+      "uniqueKeys": [
+        "channel_id",
+        "day",
+        "embed_site"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "endDate",
+          "startName": "startDate"
+        },
+        "strategy": "day-by-day",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "youtube_embed_sites_daily",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "channel_id",
+          "value": "{{ parameters.ChannelId }}"
+        },
+        {
+          "type": "add",
+          "field": "day",
+          "value": "{{ dateWindow.start }}"
+        }
+      ]
+    },
+    "search_terms_daily": {
+      "title": "Search terms daily",
+      "fields": {
+        "day": {
+          "type": "date",
+          "description": "The day, stamped from the request window (Pacific Time). Part of the key."
+        },
+        "views": {
+          "type": "integer",
+          "dataPath": "1",
+          "description": "Views that came from this term that day."
+        },
+        "channel_id": {
+          "type": "string",
+          "description": "The channel, stamped from the Channel ID parameter. Part of the key."
+        },
+        "search_term": {
+          "type": "string",
+          "dataPath": "0",
+          "description": "The term typed into YouTube search. Part of the key."
+        },
+        "estimated_minutes_watched": {
+          "type": "integer",
+          "dataPath": "2",
+          "description": "Watch time that came from this term that day, minutes."
+        }
+      },
+      "request": {
+        "path": "/v2/reports",
+        "method": "GET",
+        "queryParameters": {
+          "ids": "channel=={{ parameters.ChannelId }}",
+          "sort": "-views",
+          "filters": "insightTrafficSourceType==YT_SEARCH",
+          "metrics": "views,estimatedMinutesWatched",
+          "dimensions": "insightTrafficSourceDetail",
+          "maxResults": "25"
+        }
+      },
+      "overview": "The YouTube search terms that led to the channel's videos, per day: views and watch time per term, the day's top 25 terms (YouTube's limit for this report). The demand side of YouTube search, comparable with Search Console queries.",
+      "uniqueKeys": [
+        "channel_id",
+        "day",
+        "search_term"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "endDate",
+          "startName": "startDate"
+        },
+        "strategy": "day-by-day",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "youtube_search_terms_daily",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "channel_id",
+          "value": "{{ parameters.ChannelId }}"
+        },
+        {
+          "type": "add",
+          "field": "day",
+          "value": "{{ dateWindow.start }}"
+        }
+      ]
+    },
+    "traffic_sources_daily": {
+      "title": "Traffic sources daily",
+      "fields": {
+        "day": {
+          "type": "date",
+          "dataPath": "0",
+          "description": "Day in Pacific Time. Part of the key."
+        },
+        "views": {
+          "type": "integer",
+          "dataPath": "2",
+          "description": "Views from that source that day."
+        },
+        "channel_id": {
+          "type": "string",
+          "description": "The channel, stamped from the Channel ID parameter. Part of the key."
+        },
+        "traffic_source_type": {
+          "type": "string",
+          "dataPath": "1",
+          "description": "YouTube's traffic source type: YT_SEARCH, RELATED_VIDEO, SUBSCRIBER (browse), EXT_URL (Google Search video results, embeds and links on other sites), PLAYLIST, YT_CHANNEL, NOTIFICATION, SHORTS, ADVERTISING, NO_LINK_OTHER (direct or unknown), END_SCREEN, YT_OTHER_PAGE, PLAYLIST_PAGE, HASHTAGS and others. Part of the key."
+        },
+        "estimated_minutes_watched": {
+          "type": "integer",
+          "dataPath": "3",
+          "description": "Watch time from that source that day, minutes."
+        }
+      },
+      "request": {
+        "path": "/v2/reports",
+        "method": "GET",
+        "queryParameters": {
+          "ids": "channel=={{ parameters.ChannelId }}",
+          "sort": "day",
+          "metrics": "views,estimatedMinutesWatched",
+          "dimensions": "day,insightTrafficSourceType"
+        }
+      },
+      "overview": "Views and watch time per day and traffic source type: YouTube search, suggested videos, browse features, external sites (Google Search video results and embeds), playlists, channel pages, notifications, Shorts feed, direct or unknown. Says whether people found the channel through YouTube, Google or us.",
+      "uniqueKeys": [
+        "channel_id",
+        "day",
+        "traffic_source_type"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "endDate",
+          "startName": "startDate"
+        },
+        "strategy": "range",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "youtube_traffic_sources_daily",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "channel_id",
+          "value": "{{ parameters.ChannelId }}"
+        }
+      ]
+    },
+    "video_traffic_sources_daily": {
+      "title": "Video traffic sources daily",
+      "fields": {
+        "day": {
+          "type": "date",
+          "dataPath": "0",
+          "description": "Day in Pacific Time. Part of the key."
+        },
+        "views": {
+          "type": "integer",
+          "dataPath": "2",
+          "description": "Views of that video from that source that day."
+        },
+        "video_id": {
+          "type": "string",
+          "description": "The video, stamped from the request. Part of the key; joins the YouTube Channel videos table."
+        },
+        "channel_id": {
+          "type": "string",
+          "description": "The channel, stamped from the Channel ID parameter. Part of the key."
+        },
+        "traffic_source_type": {
+          "type": "string",
+          "dataPath": "1",
+          "description": "Traffic source type: YT_SEARCH, EXT_URL, RELATED_VIDEO and the others in Traffic sources daily. Part of the key."
+        },
+        "estimated_minutes_watched": {
+          "type": "integer",
+          "dataPath": "3",
+          "description": "Watch time of that video from that source that day, minutes."
+        }
+      },
+      "request": {
+        "path": "/v2/reports",
+        "method": "GET",
+        "queryParameters": {
+          "ids": "channel=={{ parameters.ChannelId }}",
+          "sort": "day",
+          "filters": "video=={{ stream_slice.video_id }}",
+          "metrics": "views,estimatedMinutesWatched",
+          "dimensions": "day,insightTrafficSourceType"
+        }
+      },
+      "overview": "Views and watch time per day, video and traffic source type: which video was found through YouTube search, which through Google Search, which was watched embedded on a site. YouTube Analytics has no video × traffic source report, so the connector asks once per video: the channel's 200 most-viewed videos of all time (YouTube's cap for the video list). A video outside that list is counted in Traffic sources daily and Video daily, not here.",
+      "uniqueKeys": [
+        "channel_id",
+        "day",
+        "video_id",
+        "traffic_source_type"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "endDate",
+          "startName": "startDate"
+        },
+        "strategy": "range",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "youtube_video_traffic_sources_daily",
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "key": "0",
+          "request": {
+            "path": "/v2/reports",
+            "method": "GET",
+            "queryParameters": {
+              "ids": "channel=={{ parameters.ChannelId }}",
+              "sort": "-views",
+              "endDate": "2030-12-31",
+              "metrics": "views",
+              "startDate": "2017-01-01",
+              "dimensions": "video",
+              "maxResults": "200"
+            }
+          },
+          "recordPath": [
+            "rows"
+          ]
+        },
+        "partitionField": "video_id"
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "channel_id",
+          "value": "{{ parameters.ChannelId }}"
+        },
+        {
+          "type": "add",
+          "field": "video_id",
+          "value": "{{ stream_slice.video_id }}"
+        }
+      ]
+    }
+  },
+  "title": "YouTube Channel Analytics",
+  "docUrl": "https://developers.google.com/youtube/analytics/reference/reports/query",
+  "baseUrl": "https://youtubeanalytics.googleapis.com",
+  "version": "1.0",
+  "rateLimit": {
+    "requests": 60,
+    "perSeconds": 60
+  },
+  "description": "Daily reach of one channel from the YouTube Analytics API v2: views and watch time per day and traffic source, per video, per video and traffic source, the search terms that led viewers to the channel and the external sites (Google Search, embeds) its views came from. Loaded by date window with a 3-day lag so only settled days land. Days are in Pacific Time, as YouTube Analytics reports them.",
+  "authentication": {
+    "type": "oauth2",
+    "scope": "https://www.googleapis.com/auth/yt-analytics.readonly",
+    "inject": {
+      "into": "header",
+      "name": "Authorization",
+      "format": "Bearer {{ auth.token }}"
+    },
+    "clientId": "{{ parameters.ClientId }}",
+    "tokenUrl": "https://oauth2.googleapis.com/token",
+    "grantType": "refresh_token",
+    "ttlSeconds": 3000,
+    "clientSecret": "{{ parameters.ClientSecret }}",
+    "refreshToken": "{{ parameters.RefreshToken }}"
+  },
+  "parameters": {
+    "ClientId": {
+      "label": "Google OAuth client ID",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "Google Auth Platform → Clients → the OAuth client created for OWOX. The project must have the YouTube Data API v3 and the YouTube Analytics API enabled. Set the audience to Internal, or External and In production: a client in Testing issues refresh tokens that expire after 7 days. A channel on a Brand Account needs External and In production.",
+      "requiredType": "string"
+    },
+    "ChannelId": {
+      "label": "Channel ID",
+      "isRequired": true,
+      "description": "The channel's ID as YouTube Studio → Settings → Channel → Advanced settings shows it (starts with UC, 24 characters). Stamped on every row as channel_id.",
+      "requiredType": "string"
+    },
+    "ClientSecret": {
+      "label": "Google OAuth client secret",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "Same OAuth client as the Client ID.",
+      "requiredType": "string"
+    },
+    "RefreshToken": {
+      "label": "Google refresh token",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "A refresh token issued to that client for the account that owns or manages the channel, with the scopes https://www.googleapis.com/auth/youtube.readonly and https://www.googleapis.com/auth/yt-analytics.readonly (the OAuth 2.0 Playground with your own client works). The connector exchanges it for a new access token on every run; the refresh token itself stays valid while the client is not in Testing, the account keeps access to the channel and the token is used at least once in six months.",
+      "requiredType": "string"
+    }
+  }
+}

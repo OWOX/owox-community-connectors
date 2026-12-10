@@ -54,7 +54,7 @@ Copy [`connectors/_template/README.md`](connectors/_template/README.md) and fill
 
    - **Version** follows the rules in [Versions](#versions).
    - **Updated** is the date of the last change, written as `Mon D, YYYY`.
-   - **Author** has a name and a GitHub profile link; a LinkedIn link is optional. When several people have worked on the connector, separate them with `;`.
+   - **Author** has a name and at least one profile link: GitHub, LinkedIn or both. When several people have worked on the connector, separate them with `;`.
 3. **`## Tables`**: one row per node, with the node name in backticks, the table name, the primary key and what one row is.
 4. **`## Parameters`**: every parameter of the manifest, what to enter and where to find it.
 5. **`## Get the credentials`**: step by step, for a person who has never opened the provider's settings:

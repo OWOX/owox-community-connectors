@@ -1,0 +1,345 @@
+{
+  "name": "YouTubeChannelData",
+  "nodes": {
+    "videos": {
+      "title": "Videos",
+      "fields": {
+        "tags": {
+          "type": "array",
+          "dataPath": "snippet.tags",
+          "description": "Tags set in Studio, as a JSON array string."
+        },
+        "title": {
+          "type": "string",
+          "dataPath": "snippet.title",
+          "description": "Video title as of the run."
+        },
+        "caption": {
+          "type": "boolean",
+          "dataPath": "contentDetails.caption",
+          "description": "True when the video has captions."
+        },
+        "duration": {
+          "type": "string",
+          "dataPath": "contentDetails.duration",
+          "description": "Length as an ISO 8601 duration (PT12M34S). Under PT1M is usually a Short."
+        },
+        "video_id": {
+          "type": "string",
+          "dataPath": "id",
+          "description": "The 11-character video ID (youtube.com/watch?v=…). Primary key; the join key to the analytics tables."
+        },
+        "channel_id": {
+          "type": "string",
+          "dataPath": "snippet.channelId",
+          "description": "The channel that owns the video."
+        },
+        "definition": {
+          "type": "string",
+          "dataPath": "contentDetails.definition",
+          "description": "hd or sd."
+        },
+        "embeddable": {
+          "type": "boolean",
+          "dataPath": "status.embeddable",
+          "description": "Whether the video can be embedded on other sites."
+        },
+        "like_count": {
+          "type": "integer",
+          "dataPath": "statistics.likeCount",
+          "description": "Lifetime likes as of the run (empty when hidden)."
+        },
+        "view_count": {
+          "type": "integer",
+          "dataPath": "statistics.viewCount",
+          "description": "Lifetime views as of the run."
+        },
+        "category_id": {
+          "type": "string",
+          "dataPath": "snippet.categoryId",
+          "description": "YouTube category id (28 = Science & Technology, 27 = Education, 22 = People & Blogs)."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "snippet.description",
+          "description": "Full video description, including the links in it."
+        },
+        "published_at": {
+          "type": "datetime",
+          "dataPath": "snippet.publishedAt",
+          "description": "When the video was published (UTC)."
+        },
+        "comment_count": {
+          "type": "integer",
+          "dataPath": "statistics.commentCount",
+          "description": "Lifetime comments as of the run (empty when comments are off)."
+        },
+        "thumbnail_url": {
+          "type": "string",
+          "dataPath": "snippet.thumbnails.high.url",
+          "description": "URL of the 480×360 thumbnail."
+        },
+        "upload_status": {
+          "type": "string",
+          "dataPath": "status.uploadStatus",
+          "description": "processed, uploaded, failed, rejected or deleted."
+        },
+        "privacy_status": {
+          "type": "string",
+          "dataPath": "status.privacyStatus",
+          "description": "public, unlisted or private."
+        },
+        "default_language": {
+          "type": "string",
+          "dataPath": "snippet.defaultLanguage",
+          "description": "Language of the title and description (BCP-47), when set."
+        },
+        "topic_categories": {
+          "type": "array",
+          "dataPath": "topicDetails.topicCategories",
+          "description": "Wikipedia topic URLs YouTube assigned to the video, as a JSON array string."
+        },
+        "default_audio_language": {
+          "type": "string",
+          "dataPath": "snippet.defaultAudioLanguage",
+          "description": "Language of the audio track, when set."
+        },
+        "live_broadcast_content": {
+          "type": "string",
+          "dataPath": "snippet.liveBroadcastContent",
+          "description": "none for uploads, live or upcoming for streams."
+        }
+      },
+      "request": {
+        "path": "/youtube/v3/videos",
+        "method": "GET",
+        "queryParameters": {
+          "id": "{{ stream_slice.video_id }}",
+          "part": "snippet,contentDetails,statistics,status,topicDetails"
+        }
+      },
+      "overview": "Every upload with its metadata and lifetime counters as of the run: title, description with its links, tags, category, duration, publish time, privacy, and the view, like and comment counts the watch page shows. Built from the uploads playlist, one request per video. A snapshot, refreshed daily; per-day performance comes from YouTube Channel Analytics.",
+      "uniqueKeys": [
+        "video_id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "items"
+        ]
+      },
+      "destinationName": "youtube_videos",
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "key": "contentDetails.videoId",
+          "request": {
+            "path": "/youtube/v3/playlistItems",
+            "method": "GET",
+            "queryParameters": {
+              "part": "contentDetails",
+              "maxResults": "50",
+              "playlistId": "{{ parameters.UploadsPlaylistId }}"
+            }
+          },
+          "pagination": {
+            "type": "cursor",
+            "cursor": {
+              "from": "body",
+              "path": [
+                "nextPageToken"
+              ]
+            },
+            "inject": {
+              "into": "query",
+              "name": "pageToken"
+            },
+            "cursorParam": "pageToken"
+          },
+          "recordPath": [
+            "items"
+          ]
+        },
+        "partitionField": "video_id"
+      }
+    },
+    "channels": {
+      "title": "Channel",
+      "fields": {
+        "title": {
+          "type": "string",
+          "dataPath": "snippet.title",
+          "description": "Channel name as shown on YouTube."
+        },
+        "country": {
+          "type": "string",
+          "dataPath": "snippet.country",
+          "description": "Country set in the channel settings (ISO 3166-1 alpha-2), empty when not set."
+        },
+        "channel_id": {
+          "type": "string",
+          "dataPath": "id",
+          "description": "The channel ID (UC…). Primary key, and the join key to every other YouTube table."
+        },
+        "custom_url": {
+          "type": "string",
+          "dataPath": "snippet.customUrl",
+          "description": "The channel handle."
+        },
+        "view_count": {
+          "type": "integer",
+          "dataPath": "statistics.viewCount",
+          "description": "Lifetime views of all public videos, as of the run. A snapshot, not a daily number."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "snippet.description",
+          "description": "The channel's About text."
+        },
+        "video_count": {
+          "type": "integer",
+          "dataPath": "statistics.videoCount",
+          "description": "Public videos on the channel as of the run."
+        },
+        "published_at": {
+          "type": "datetime",
+          "dataPath": "snippet.publishedAt",
+          "description": "When the channel was created (UTC)."
+        },
+        "privacy_status": {
+          "type": "string",
+          "dataPath": "status.privacyStatus",
+          "description": "public, unlisted or private."
+        },
+        "subscriber_count": {
+          "type": "integer",
+          "dataPath": "statistics.subscriberCount",
+          "description": "Subscribers as of the run, rounded by YouTube to three significant figures above 1,000."
+        },
+        "uploads_playlist_id": {
+          "type": "string",
+          "dataPath": "contentDetails.relatedPlaylists.uploads",
+          "description": "The uploads playlist (UU…); copy it into the Uploads playlist ID parameter."
+        }
+      },
+      "request": {
+        "path": "/youtube/v3/channels",
+        "method": "GET",
+        "queryParameters": {
+          "id": "{{ parameters.ChannelId }}",
+          "part": "snippet,statistics,contentDetails,brandingSettings,status"
+        }
+      },
+      "overview": "The channel itself, one row, refreshed on every run: title, description, country, creation date, the lifetime view, subscriber and video counts YouTube shows on the channel page, and the uploads playlist id the videos table is built from.",
+      "uniqueKeys": [
+        "channel_id"
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "items"
+        ]
+      },
+      "destinationName": "youtube_channel"
+    }
+  },
+  "title": "YouTube Channel",
+  "docUrl": "https://developers.google.com/youtube/v3/docs",
+  "baseUrl": "https://www.googleapis.com",
+  "version": "1.0",
+  "rateLimit": {
+    "requests": 60,
+    "perSeconds": 60
+  },
+  "description": "The channel's catalogue from the YouTube Data API v3: the channel row and every upload with its metadata and lifetime counters. Snapshot tables refreshed on every run; the daily performance series come from the companion YouTube Channel Analytics connector on the same credential.",
+  "authentication": {
+    "type": "oauth2",
+    "scope": "https://www.googleapis.com/auth/youtube.readonly",
+    "inject": {
+      "into": "header",
+      "name": "Authorization",
+      "format": "Bearer {{ auth.token }}"
+    },
+    "clientId": "{{ parameters.ClientId }}",
+    "tokenUrl": "https://oauth2.googleapis.com/token",
+    "grantType": "refresh_token",
+    "ttlSeconds": 3000,
+    "clientSecret": "{{ parameters.ClientSecret }}",
+    "refreshToken": "{{ parameters.RefreshToken }}"
+  },
+  "parameters": {
+    "ClientId": {
+      "label": "Google OAuth client ID",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "Google Cloud console → APIs & Services → Credentials → the OAuth 2.0 client created for OWOX. The project must have the YouTube Data API v3 and the YouTube Analytics API enabled. Set the OAuth consent screen to Internal (or External and In production): a client in Testing issues refresh tokens that expire after 7 days.",
+      "requiredType": "string"
+    },
+    "ChannelId": {
+      "label": "Channel ID",
+      "isRequired": true,
+      "description": "The channel's ID as YouTube Studio → Settings → Channel → Advanced settings shows it (starts with UC, 24 characters).",
+      "requiredType": "string"
+    },
+    "ClientSecret": {
+      "label": "Google OAuth client secret",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "Same OAuth client as the Client ID.",
+      "requiredType": "string"
+    },
+    "RefreshToken": {
+      "label": "Google refresh token",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "description": "A refresh token issued to that client for the account that owns or manages the channel, with the scopes https://www.googleapis.com/auth/youtube.readonly and https://www.googleapis.com/auth/yt-analytics.readonly (the OAuth 2.0 Playground with your own client works). The connector exchanges it for a new access token on every run; the refresh token itself stays valid while the client is not in Testing, the account keeps access to the channel and the token is used at least once in six months.",
+      "requiredType": "string"
+    },
+    "UploadsPlaylistId": {
+      "label": "Uploads playlist ID",
+      "isRequired": true,
+      "description": "The channel's uploads playlist: the Channel ID with the leading UC replaced by UU (UCabc… → UUabc…). It lists every upload, so the videos table is built from it.",
+      "requiredType": "string"
+    }
+  }
+}
