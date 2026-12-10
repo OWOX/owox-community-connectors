@@ -3,10 +3,10 @@
   "name": "ImpactCom",
   "title": "Impact.com",
   "description": "Affiliate and partner data of one impact.com brand program from the Impact Brand API: daily cost and results per media partner (the Performance by Media Partner report) and one row per action (conversion) with attribution details.",
-  "docUrl": "https://integrations.impact.com/impact-brand/reference",
+  "docUrl": "https://integrations.impact.com/brand-api-reference",
   "baseUrl": "https://api.impact.com",
   "rateLimit": {
-    "requests": 60,
+    "requests": 15,
     "perSeconds": 60
   },
   "parameters": {
@@ -14,14 +14,14 @@
       "label": "Account SID",
       "attributes": ["SECRET"],
       "isRequired": true,
-      "description": "impact.com → Settings → API. It starts with IR.",
+      "description": "impact.com → User profile → Settings → Technical → API → API Credentials.",
       "requiredType": "string"
     },
     "AuthToken": {
       "label": "Auth token",
       "attributes": ["SECRET"],
       "isRequired": true,
-      "description": "impact.com → Settings → API. A read-only token is enough.",
+      "description": "impact.com → User profile → Settings → Technical → API → API Credentials. A token with read-only scopes is enough.",
       "requiredType": "string"
     },
     "ProgramId": {
@@ -36,6 +36,13 @@
       "isRequired": false,
       "description": "The impact.com report that partner_costs_daily reads. Leave the default (Performance by Media Partner) unless you need another report with the same fields.",
       "requiredType": "string"
+    },
+    "ReimportLookbackWindow": {
+      "label": "Reimport lookback window",
+      "default": 30,
+      "isRequired": true,
+      "description": "Days each run reloads. Actions change until their locking date, so set it to cover your program's locking period.",
+      "requiredType": "number"
     }
   },
   "authentication": {
@@ -84,7 +91,7 @@
           {
             "action": "RETRY",
             "backoff": { "type": "waitTimeFromHeader", "header": "Retry-After" },
-            "httpCodes": [429]
+            "httpCodes": [429, 503]
           }
         ]
       },
@@ -141,8 +148,8 @@
         "request": {
           "into": "query",
           "format": "YYYY-MM-DDTHH:mm:ss+00:00",
-          "endName": "EndDate",
-          "startName": "StartDate"
+          "endName": "ActionDateEnd",
+          "startName": "ActionDateStart"
         },
         "strategy": "day-by-day"
       },
