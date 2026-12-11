@@ -2,7 +2,7 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 10, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+| 1.0.1 | Dec 11, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
 
 Traffic of one Cloudflare zone from the [GraphQL Analytics API](https://developers.cloudflare.com/analytics/graphql-api/), limited to what the Free plan exposes: requests from bots and AI crawlers by page with Cloudflare's verified-bot category, exact daily and hourly totals, daily splits by status, browser, country, IP class and content type, and security events. Three more nodes read the Workers of one Cloudflare account: their routes, custom domains and `_redirects` files.
 
@@ -62,7 +62,7 @@ Cloudflare's documentation: [Create API token](https://developers.cloudflare.com
 
 ## Data model
 
-[Cloudflare Analytics in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/cloudflare-analytics): what each table means and how they join. The five daily splits and `hourly_traffic` join `daily_traffic` on `date`; `bot_requests` joins `hourly_traffic` on `hour` and `daily_by_status` on `date` and `status`; `security_events` joins `daily_by_country` on `date` and `country`. The model covers the nine analytics nodes; the three Workers nodes are not in it yet.
+[Cloudflare Analytics in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/cloudflare-analytics): what each table means and how they join. The five daily splits and `hourly_traffic` join `daily_traffic` on `date`; `bot_requests` joins `hourly_traffic` on `hour` and `daily_by_status` on `date` and `status`; `security_events` joins `daily_by_country` on `date` and `country`. The model covers all twelve nodes: `worker_domains` and `worker_redirects` join `workers` on `worker`, many to one.
 
 ## Limits
 
