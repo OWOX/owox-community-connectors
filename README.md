@@ -77,7 +77,9 @@ Keys for every source, Storage and Destination live in the project's [Credential
 
 ## Use a connector
 
-An AI assistant connected to the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/) does the whole setup: it creates the connector, tests it, publishes it, creates the Data Marts and schedules them. The one thing you do yourself is enter the key in the OWOX credential form, so it never passes through the chat. In ChatGPT you also run the test: it sends you a test link and reads the result you paste back.
+To use a connector with the fewest steps, open its page in the table above and click **Add to OWOX Data Marts**. The button opens the Connector Builder in OWOX Cloud (app.owox.com) with the connector filled in. Click **Publish**. Then add the key in Credentials and create the Data Marts. For self-managed OWOX Data Marts, download the connector's `manifest.json` and use **Import JSON** in the Connector Builder.
+
+Or let an AI assistant do it. An AI assistant connected to the [OWOX MCP server](https://docs.owox.com/docs/getting-started/setup-guide/mcp/) does the whole setup: it creates the connector, tests it, publishes it, creates the Data Marts and schedules them. The one thing you do yourself is enter the key in the OWOX credential form, so it never passes through the chat. In ChatGPT you also run the test: it sends you a test link and reads the result you paste back.
 
 1. Connect your assistant (<img src="assets/icons/claude.svg" width="16" height="16" alt=""> Claude, <img src="assets/icons/chatgpt.svg" width="16" height="16" alt=""> ChatGPT, <img src="assets/icons/grok.svg" width="16" height="16" alt=""> Grok, <img src="assets/icons/microsoft-copilot.svg" width="16" height="16" alt=""> Microsoft Copilot or another MCP client) to the OWOX MCP server. Your assistant's plan must allow MCP connectors: in Claude and ChatGPT that may be a paid plan.
 2. Tell it what you need, for example:

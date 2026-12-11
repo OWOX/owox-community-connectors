@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 10, 2026 | Julija Ponomarenko · [GitHub](https://github.com/jponomarenko-dot) · [LinkedIn](https://www.linkedin.com/in/julija-ponomarenko-836b34206/) |
+| 1.0.1 | Dec 11, 2026 | Julija Ponomarenko · [GitHub](https://github.com/jponomarenko-dot) · [LinkedIn](https://www.linkedin.com/in/julija-ponomarenko-836b34206/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/klaviyo/manifest.json)
 
 Campaigns, flows and metrics of one Klaviyo account, and the daily performance of campaigns and flows from the [Klaviyo Reporting API](https://developers.klaviyo.com/en/reference/api_overview): recipients, deliveries, opens, clicks, unsubscribes, conversions and conversion value. One Data Mart loads one account. The three list nodes are snapshots; the two performance nodes load by day, one request per day.
 

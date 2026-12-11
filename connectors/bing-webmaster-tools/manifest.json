@@ -4,6 +4,7 @@
   "title": "Bing Webmaster Tools",
   "description": "Search performance of one site verified in Bing Webmaster Tools, from the Bing Webmaster JSON API: clicks, impressions and average positions for the top queries and top pages by week, the queries of each top page by week, and daily site totals. Bing returns a fixed window with no date parameters (about 16 months), so every run re-reads that window and updates rows by date and key. `date` is the parsed day (UTC); `date_raw` keeps Bing's /Date(epoch ms)/ string and is part of each primary key. AI Performance (Copilot citations) is not in the API.",
   "docUrl": "https://learn.microsoft.com/en-us/bingwebmaster/getting-access",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/bing-webmaster-tools/manifest.json",
   "baseUrl": "https://ssl.bing.com",
   "rateLimit": {
     "requests": 30,

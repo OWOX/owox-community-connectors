@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 10, 2026 | Ievgen Krasovytskyi · [LinkedIn](https://www.linkedin.com/in/krasovytskyi/) |
+| 1.0.1 | Dec 11, 2026 | Ievgen Krasovytskyi · [LinkedIn](https://www.linkedin.com/in/krasovytskyi/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/stripe/manifest.json)
 
 Payments and billing of one Stripe account from the [Stripe REST API](https://docs.stripe.com/api): balance transactions, charges, refunds, disputes and payouts for the money side; customers, invoices with their lines, subscriptions with their items, products and prices for the billing side; payment intents for checkouts that never became charges; events as the audit trail. One Data Mart loads one account. Requests are pinned to Stripe API version `2024-06-20`, so the fields do not change when the account's default version does.
 

@@ -4,6 +4,7 @@
   "title": "Cloudflare Analytics",
   "description": "Traffic analytics of one Cloudflare zone from the GraphQL Analytics API, the parts a Free plan exposes: bot and AI crawler requests per page with Cloudflare's verified-bot category (hourly, no IPs), exact daily and hourly totals, daily splits by country, browser family, status, content type and IP class, and security events. Cloudflare keeps request-level data for a limited time and daily rollups longer, so the Data Marts load every completed day and keep it; rows are written by key. Each run also reloads the last 3 completed days, which is safe: Cloudflare returns the same sample for recent days. Do not backfill a loaded day of bot_requests or security_events older than about two weeks: Cloudflare samples it differently by then, rows of the first load whose keys do not come back stay in place, and the day is counted twice. Delete the day's rows first. Three account nodes read the Workers of one Cloudflare account: worker_redirects (the _redirects file of every Worker that has one), workers (each Worker with its zone routes) and worker_domains (custom domains per Worker). They need a separate token with Account → Workers Scripts → Read.",
   "docUrl": "https://developers.cloudflare.com/analytics/graphql-api/",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/cloudflare-analytics/manifest.json",
   "baseUrl": "https://api.cloudflare.com/client/v4",
   "rateLimit": {
     "requests": 50,

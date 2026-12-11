@@ -4,6 +4,7 @@
   "title": "ChatGPT Ads",
   "description": "Daily campaign performance of one ChatGPT Ads ad account from the OpenAI Advertiser API: spend, impressions, clicks and conversions per campaign and day. Spend is in the ad account's currency.",
   "docUrl": "https://developers.openai.com/ads/api-overview",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/chatgpt-ads/manifest.json",
   "baseUrl": "https://api.ads.openai.com",
   "rateLimit": {
     "requests": 500,

@@ -4,6 +4,7 @@
   "title": "Klaviyo",
   "description": "Klaviyo campaigns, flows and metrics, and daily campaign and flow performance from the Klaviyo Reporting API. The Reporting API allows two requests a minute, so the connector sends at most two requests a minute: the two performance tables make one request per day.",
   "docUrl": "https://developers.klaviyo.com/en/reference/api_overview",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/klaviyo/manifest.json",
   "baseUrl": "https://a.klaviyo.com",
   "rateLimit": {
     "requests": 2,

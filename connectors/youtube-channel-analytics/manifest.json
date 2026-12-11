@@ -645,6 +645,7 @@
   },
   "title": "YouTube Channel Analytics",
   "docUrl": "https://developers.google.com/youtube/analytics/reference/reports/query",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/youtube-channel-analytics/manifest.json",
   "baseUrl": "https://youtubeanalytics.googleapis.com",
   "version": "1.0",
   "rateLimit": {

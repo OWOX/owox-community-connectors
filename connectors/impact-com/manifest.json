@@ -4,6 +4,7 @@
   "title": "Impact.com",
   "description": "Affiliate and partner data of one impact.com brand program from the Impact Brand API: daily cost and results per media partner (the Performance by Media Partner report) and one row per action (conversion) with attribution details.",
   "docUrl": "https://integrations.impact.com/brand-api-reference",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/impact-com/manifest.json",
   "baseUrl": "https://api.impact.com",
   "rateLimit": {
     "requests": 15,
