@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 10, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+| 1.0.1 | Dec 11, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/bing-webmaster-tools/manifest.json)
 
 Search performance of one site in Bing, from the [Bing Webmaster API](https://learn.microsoft.com/en-us/bingwebmaster/getting-access): clicks, impressions and average positions of the top queries and top pages by week, the queries of each top page by week, and the site's daily totals. One Data Mart loads one site. Bing returns a fixed window (about 16 months when this connector was written; Microsoft documents no period) and takes no dates, so every run reads that window again and updates rows by key.
 

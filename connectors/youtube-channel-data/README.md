@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 10, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+| 1.0.1 | Dec 11, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/youtube-channel-data/manifest.json)
 
 The catalogue of one YouTube channel from the [YouTube Data API v3](https://developers.google.com/youtube/v3): the channel itself, and every upload with its title, description, tags, category, duration, publish time, privacy and lifetime view, like and comment counts. One Data Mart loads one channel. Both tables are snapshots: every run reads them again in full and updates rows by key.
 

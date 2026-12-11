@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 10, 2026 | Ilya Chukhlyaev · [LinkedIn](https://www.linkedin.com/in/ilya-chukhlyaev/) |
+| 1.0.1 | Dec 11, 2026 | Ilya Chukhlyaev · [LinkedIn](https://www.linkedin.com/in/ilya-chukhlyaev/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/google-analytics-4/manifest.json)
 
 Daily reports of one GA4 property, from the [Google Analytics Data API](https://developers.google.com/analytics/devguides/reporting/data/v1): sessions, users, page views, events, key events, transactions and revenue by default channel group, session source, medium and campaign, and one row per purchase transaction to join to the orders in your store or CRM. One Data Mart loads one property. Each run loads day by day, one request per day, with a 1-day lag.
 

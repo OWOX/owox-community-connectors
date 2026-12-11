@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 10, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+| 1.0.1 | Dec 11, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/google-search-console/manifest.json)
 
 Search performance of one Search Console property, from the [Search Console API](https://developers.google.com/webmaster-tools): daily clicks, impressions, CTR and position by date, query, page, query and page, and country and device, each breakdown in its own table. Two more tables hold performance in Google's generative AI features (AI Overviews and AI Mode) by date and by page. Three tables show the current state of the property: the properties the account can read, the submitted sitemaps, and the index status of URLs you choose. One Data Mart loads one property.
 

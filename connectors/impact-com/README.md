@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 10, 2026 | Julija Ponomarenko · [GitHub](https://github.com/jponomarenko-dot) · [LinkedIn](https://www.linkedin.com/in/julija-ponomarenko-836b34206/) |
+| 1.0.1 | Dec 11, 2026 | Julija Ponomarenko · [GitHub](https://github.com/jponomarenko-dot) · [LinkedIn](https://www.linkedin.com/in/julija-ponomarenko-836b34206/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/impact-com/manifest.json)
 
 Affiliate and partner data of one program of an impact.com brand account, from the [Impact Brand API](https://integrations.impact.com/brand-api-reference): daily cost and results per media partner, and one row per action (conversion) with attribution details. One Data Mart loads one program. Both nodes load by day, so each run reads a window of dates and reloads the last `ReimportLookbackWindow` days.
 

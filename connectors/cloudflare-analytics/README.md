@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.1 | Dec 11, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+| 1.0.2 | Dec 11, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/cloudflare-analytics/manifest.json)
 
 Traffic of one Cloudflare zone from the [GraphQL Analytics API](https://developers.cloudflare.com/analytics/graphql-api/), limited to what the Free plan exposes: requests from bots and AI crawlers by page with Cloudflare's verified-bot category, exact daily and hourly totals, daily splits by status, browser, country, IP class and content type, and security events. Three more nodes read the Workers of one Cloudflare account: their routes, custom domains and `_redirects` files.
 

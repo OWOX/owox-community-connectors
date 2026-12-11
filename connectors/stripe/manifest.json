@@ -2206,6 +2206,7 @@
   },
   "title": "Stripe",
   "docUrl": "https://docs.stripe.com/api",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/stripe/manifest.json",
   "baseUrl": "https://api.stripe.com",
   "version": "1.0",
   "rateLimit": {

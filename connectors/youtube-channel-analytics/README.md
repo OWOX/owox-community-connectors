@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 10, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+| 1.0.1 | Dec 11, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/youtube-channel-analytics/manifest.json)
 
 Daily reach of one YouTube channel from the [YouTube Analytics API v2](https://developers.google.com/youtube/analytics): views, watch time and engagement for the whole channel and per video, views by traffic source for the channel and per video, the YouTube search terms that led viewers to the channel, and the external sites and apps its views came from, Google Search included. One Data Mart loads one channel. Runs load by date window and stop 3 days before today, so only settled days land. Rows are updated by key.
 

@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 10, 2026 | Ievgen Krasovytskyi · [LinkedIn](https://www.linkedin.com/in/krasovytskyi/) |
+| 1.0.1 | Dec 11, 2026 | Ievgen Krasovytskyi · [LinkedIn](https://www.linkedin.com/in/krasovytskyi/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/quickbooks-online/manifest.json)
 
 Accounting data of one QuickBooks Online company from the [Intuit Accounting API](https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/account) (v3, minor version 75): the chart of accounts, customers, vendors, items, sales and purchase transactions, journal entries and company settings, dated snapshots of eight financial reports, and a change feed of invoices that includes deleted ones. One Data Mart loads one company.
 
