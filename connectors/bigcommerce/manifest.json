@@ -1,0 +1,2131 @@
+{
+  "version": "1.0",
+  "name": "BigCommerce",
+  "title": "BigCommerce",
+  "description": "Orders, order line items, refunds, payments, coupons, shipping, customers, products, variants, categories, brands and channels from the BigCommerce REST Management API (v2 and v3), one store per Data Mart.",
+  "docUrl": "https://docs.bigcommerce.com/developer/api-reference/rest/admin/management",
+  "baseUrl": "https://api.bigcommerce.com",
+  "parameters": {
+    "StoreHash": {
+      "requiredType": "string",
+      "isRequired": true,
+      "label": "Store hash",
+      "description": "The id in your API path https://api.bigcommerce.com/stores/<store hash>/v3/, shown when you create a store-level API account."
+    },
+    "AccessToken": {
+      "requiredType": "string",
+      "isRequired": true,
+      "label": "Access token",
+      "attributes": [
+        "SECRET"
+      ],
+      "description": "Access token of a store-level API account (Settings → Store-level API accounts) with read-only scopes for Orders, Order transactions, Customers, Products, Marketing, Channel settings and Information & settings."
+    }
+  },
+  "authentication": {
+    "type": "apiKey",
+    "inject": {
+      "into": "header",
+      "name": "X-Auth-Token",
+      "format": "{{ parameters.AccessToken }}"
+    }
+  },
+  "rateLimit": {
+    "requests": 120,
+    "perSeconds": 30
+  },
+  "nodes": {
+    "orders": {
+      "title": "Orders",
+      "overview": "One row per order: status, totals with and without tax, shipping, discounts, coupons, refunds, payment method, channel and currency. The daily window reads orders by date_modified, so a status change, a refund or an edit made weeks later reaches the table; id upserts the row. Revenue is read by date_created and filtered by status_id (see order_statuses): Incomplete (0), Cancelled (5) and Declined (6) are not sales.",
+      "destinationName": "bigcommerce_orders",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v2/orders",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "min_date_modified": "{{ dateWindow.start }}T00:00:00Z",
+          "max_date_modified": "{{ dateWindow.end }}T23:59:59Z",
+          "limit": "250",
+          "sort": "date_modified:asc"
+        }
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "BigCommerce order id, unique in the store. Join key for order_products, order_coupons, order_transactions, refunds, order_shipping_addresses and order_shipments (order_id)."
+        },
+        "customer_id": {
+          "type": "integer",
+          "description": "Id of the customer who placed the order; 0 for a guest checkout. Join to customers (id)."
+        },
+        "status_id": {
+          "type": "integer",
+          "description": "Order status id, 0 to 14. Join to order_statuses (id). 0 Incomplete, 1 Pending, 2 Shipped, 3 Partially Shipped, 4 Refunded, 5 Cancelled, 6 Declined, 7 Awaiting Payment, 8 Awaiting Pickup, 9 Awaiting Shipment, 10 Completed, 11 Awaiting Fulfillment, 12 Manual Verification Required, 13 Disputed, 14 Partially Refunded."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status name as shown in the control panel (custom label if the store renamed it)."
+        },
+        "date_created": {
+          "type": "datetime",
+          "description": "When the order was placed (UTC); BigCommerce returns it in RFC 2822 (UTC). The date to count sales by."
+        },
+        "date_modified": {
+          "type": "datetime",
+          "description": "When the order last changed (UTC); BigCommerce returns it in RFC 2822 (UTC). The field the daily window filters on."
+        },
+        "date_shipped": {
+          "type": "datetime",
+          "description": "When the order was fully shipped (UTC); empty until then. BigCommerce returns it in RFC 2822 (UTC)."
+        },
+        "subtotal_ex_tax": {
+          "type": "number",
+          "description": "Sum of the line items before discounts, shipping and tax, in the order's transactional currency. Gross sales."
+        },
+        "subtotal_inc_tax": {
+          "type": "number",
+          "description": "Sum of the line items including tax, before discounts and shipping, in the order's transactional currency."
+        },
+        "subtotal_tax": {
+          "type": "number",
+          "description": "Tax on the line items, in the order's transactional currency."
+        },
+        "total_ex_tax": {
+          "type": "number",
+          "description": "Order total excluding tax, after discounts, with shipping, handling and wrapping, in the order's transactional currency."
+        },
+        "total_inc_tax": {
+          "type": "number",
+          "description": "Order total the shopper paid, including tax, in the order's transactional currency. What BigCommerce shows as the order total."
+        },
+        "total_tax": {
+          "type": "number",
+          "description": "Total tax on the order, in the order's transactional currency."
+        },
+        "base_shipping_cost": {
+          "type": "number",
+          "description": "Shipping cost before tax and overrides, in the order's transactional currency."
+        },
+        "shipping_cost_ex_tax": {
+          "type": "number",
+          "description": "Shipping charged to the shopper excluding tax, in the order's transactional currency."
+        },
+        "shipping_cost_inc_tax": {
+          "type": "number",
+          "description": "Shipping charged to the shopper including tax, in the order's transactional currency."
+        },
+        "handling_cost_ex_tax": {
+          "type": "number",
+          "description": "Handling charged excluding tax, in the order's transactional currency."
+        },
+        "wrapping_cost_ex_tax": {
+          "type": "number",
+          "description": "Gift wrapping charged excluding tax, in the order's transactional currency."
+        },
+        "discount_amount": {
+          "type": "number",
+          "description": "Manual and automatic discounts applied to the order (not coupons), in the order's transactional currency."
+        },
+        "coupon_discount": {
+          "type": "number",
+          "description": "Discount from coupon codes, in the order's transactional currency. Detail per code in order_coupons."
+        },
+        "store_credit_amount": {
+          "type": "number",
+          "description": "Store credit the shopper redeemed on the order, in the order's transactional currency."
+        },
+        "gift_certificate_amount": {
+          "type": "number",
+          "description": "Gift certificate value redeemed on the order, in the order's transactional currency."
+        },
+        "refunded_amount": {
+          "type": "number",
+          "description": "Amount refunded on the order so far, in the order's transactional currency. Grows after the order is placed; the refunds table holds each refund with its date."
+        },
+        "items_total": {
+          "type": "integer",
+          "description": "Number of items (units) in the order."
+        },
+        "items_shipped": {
+          "type": "integer",
+          "description": "Number of items shipped so far."
+        },
+        "payment_method": {
+          "type": "string",
+          "description": "Display name of the payment method, e.g. Credit Card, PayPal, Manual, Test Payment Gateway."
+        },
+        "payment_status": {
+          "type": "string",
+          "description": "Payment status of the order: authorized, captured, partially refunded, refunded, void, declined, pending and similar; empty for manual orders."
+        },
+        "currency_code": {
+          "type": "string",
+          "description": "Display currency the shopper saw on the storefront (ISO 4217)."
+        },
+        "default_currency_code": {
+          "type": "string",
+          "description": "Transactional currency the shopper paid in (ISO 4217): the currency of every amount on this row."
+        },
+        "store_default_currency_code": {
+          "type": "string",
+          "description": "The store's default currency (ISO 4217)."
+        },
+        "store_default_to_transactional_exchange_rate": {
+          "type": "number",
+          "description": "Rate from the store's default currency to the transactional currency at order time; divide amounts by it to report in the store currency."
+        },
+        "channel_id": {
+          "type": "integer",
+          "description": "Channel the order came from; 1 is the default storefront. Join to channels (id) for marketplaces, POS and other storefronts."
+        },
+        "order_source": {
+          "type": "string",
+          "description": "Where the order was created: www (storefront), manual (control panel), external (Orders API), checkout_api, or a channel name."
+        },
+        "external_source": {
+          "type": "string",
+          "description": "System that created the order through the API (e.g. a marketplace connector or an ERP); empty for storefront orders."
+        },
+        "external_id": {
+          "type": "string",
+          "description": "The order's id in that external system, e.g. an Amazon order id."
+        },
+        "cart_id": {
+          "type": "string",
+          "description": "Id of the cart the order was placed from."
+        },
+        "geoip_country_iso2": {
+          "type": "string",
+          "description": "Country of the shopper's IP address, ISO 3166-1 alpha-2."
+        },
+        "billing_country_iso2": {
+          "type": "string",
+          "description": "Billing address country, ISO 3166-1 alpha-2.",
+          "dataPath": "billing_address.country_iso2"
+        },
+        "billing_state": {
+          "type": "string",
+          "description": "Billing address state or region.",
+          "dataPath": "billing_address.state"
+        },
+        "billing_city": {
+          "type": "string",
+          "description": "Billing address city.",
+          "dataPath": "billing_address.city"
+        },
+        "billing_zip": {
+          "type": "string",
+          "description": "Billing address postal code.",
+          "dataPath": "billing_address.zip"
+        },
+        "billing_email": {
+          "type": "string",
+          "description": "E-mail on the billing address; the join to customers for guest orders and to other sources by e-mail.",
+          "dataPath": "billing_address.email"
+        },
+        "customer_locale": {
+          "type": "string",
+          "description": "The shopper's locale, e.g. en or en-US."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "description": "true when the order was archived (deleted) in the control panel. Exclude these from sales."
+        },
+        "is_tax_inclusive_pricing": {
+          "type": "boolean",
+          "description": "true when the store's prices include tax."
+        },
+        "order_is_digital": {
+          "type": "boolean",
+          "description": "true when every item in the order is digital."
+        },
+        "is_email_opt_in": {
+          "type": "boolean",
+          "description": "true when the shopper ticked the e-mail opt-in box at checkout."
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "order_products": {
+      "title": "Order line items",
+      "overview": "One row per product line in an order: product and variant, quantity, unit price, line totals before and after discounts, cost price, and how many units were refunded or shipped. Read order by order for every order modified in the daily window. The line-level table for revenue, units and margin by product.",
+      "destinationName": "bigcommerce_order_products",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v2/orders/{{ stream_slice.order_id }}/products",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "limit": "250"
+        }
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Order line id, unique in the store. Refund items of type PRODUCT point at it (item_id)."
+        },
+        "order_id": {
+          "type": "integer",
+          "description": "Order this line belongs to. Join to orders (id)."
+        },
+        "product_id": {
+          "type": "integer",
+          "description": "Catalog product id; 0 for a custom product typed into the order. Join to products (id)."
+        },
+        "variant_id": {
+          "type": "integer",
+          "description": "Catalog variant id (the SKU actually sold). Join to variants (id)."
+        },
+        "order_address_id": {
+          "type": "integer",
+          "description": "Shipping address this line ships to. Join to order_shipping_addresses (id)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Product name at the time of the order."
+        },
+        "sku": {
+          "type": "string",
+          "description": "SKU at the time of the order."
+        },
+        "brand": {
+          "type": "string",
+          "description": "Brand name at the time of the order."
+        },
+        "type": {
+          "type": "string",
+          "description": "physical or digital."
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Units ordered."
+        },
+        "base_price": {
+          "type": "number",
+          "description": "Unit price before tax and discounts, in the order's transactional currency."
+        },
+        "price_ex_tax": {
+          "type": "number",
+          "description": "Unit price excluding tax, in the order's transactional currency."
+        },
+        "price_inc_tax": {
+          "type": "number",
+          "description": "Unit price including tax, in the order's transactional currency."
+        },
+        "base_total": {
+          "type": "number",
+          "description": "base_price × quantity, in the order's transactional currency."
+        },
+        "total_ex_tax": {
+          "type": "number",
+          "description": "Line total excluding tax, before order-level discounts, in the order's transactional currency."
+        },
+        "total_inc_tax": {
+          "type": "number",
+          "description": "Line total including tax, before order-level discounts, in the order's transactional currency."
+        },
+        "total_tax": {
+          "type": "number",
+          "description": "Tax on the line, in the order's transactional currency."
+        },
+        "discounted_total_inc_tax": {
+          "type": "number",
+          "description": "Line total after every discount, including tax, in the order's transactional currency. BigCommerce's own field for accounting."
+        },
+        "base_cost_price": {
+          "type": "number",
+          "description": "Unit cost price from the catalog at order time, in the order's transactional currency; 0 when the store keeps no cost."
+        },
+        "cost_price_ex_tax": {
+          "type": "number",
+          "description": "Unit cost price excluding tax, in the order's transactional currency."
+        },
+        "quantity_refunded": {
+          "type": "integer",
+          "description": "Units of this line refunded so far."
+        },
+        "is_refunded": {
+          "type": "boolean",
+          "description": "true when the line has been refunded in full."
+        },
+        "quantity_shipped": {
+          "type": "integer",
+          "description": "Units of this line shipped so far."
+        },
+        "is_bundled_product": {
+          "type": "boolean",
+          "description": "true when the line is a product inside a bundle."
+        },
+        "parent_order_product_id": {
+          "type": "integer",
+          "description": "For a bundled product, the line id of the bundle it belongs to."
+        },
+        "applied_discounts": {
+          "type": "array",
+          "description": "JSON list of the discounts on this line: id, amount, name, code (coupon code or automatic discount), target."
+        },
+        "product_options": {
+          "type": "array",
+          "description": "JSON list of the options chosen (size, colour and the like): display_name, display_value."
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      },
+      "incremental": {
+        "strategy": "range"
+      },
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "request": {
+            "method": "GET",
+            "path": "/stores/{{ parameters.StoreHash }}/v2/orders",
+            "headers": {
+              "Accept": "application/json"
+            },
+            "queryParameters": {
+              "min_date_modified": "{{ dateWindow.start }}T00:00:00Z",
+              "max_date_modified": "{{ dateWindow.end }}T23:59:59Z",
+              "limit": "250",
+              "sort": "date_modified:asc"
+            }
+          },
+          "pagination": {
+            "type": "page",
+            "pageParam": "page",
+            "startPage": 1
+          },
+          "recordPath": [],
+          "key": "id"
+        },
+        "partitionField": "order_id"
+      }
+    },
+    "refunds": {
+      "title": "Refunds",
+      "overview": "One row per refund: when it was made, the total and tax refunded, the reason, which items it covered (products, shipping, handling, the whole order) and how the money went back. Refunds are never edited, so the daily window by created is complete. Subtract total_amount by created date to get net sales.",
+      "destinationName": "bigcommerce_refunds",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v3/orders/payment_actions/refunds",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "limit": "250",
+          "created:min": "{{ dateWindow.start }}T00:00:00Z",
+          "created:max": "{{ dateWindow.end }}T23:59:59Z"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Refund id, unique in the store."
+        },
+        "order_id": {
+          "type": "integer",
+          "description": "Order refunded. Join to orders (id)."
+        },
+        "user_id": {
+          "type": "integer",
+          "description": "Control-panel user who issued the refund; 0 for an API refund."
+        },
+        "created": {
+          "type": "datetime",
+          "description": "When the refund was made (UTC, ISO 8601). The field the daily window filters on and the date to subtract refunds by."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Reason typed for the refund."
+        },
+        "total_amount": {
+          "type": "number",
+          "description": "Total refunded, in the order's transactional currency."
+        },
+        "total_tax": {
+          "type": "number",
+          "description": "Tax part of the refund, in the order's transactional currency."
+        },
+        "uses_merchant_override_values": {
+          "type": "boolean",
+          "description": "true when the merchant typed the amounts instead of using BigCommerce's calculation."
+        },
+        "items": {
+          "type": "array",
+          "description": "JSON list of the refunded items: item_type (PRODUCT, SHIPPING, HANDLING, GIFT_WRAPPING, ORDER, FEE), item_id (order line id for PRODUCT, shipping address id for SHIPPING/HANDLING, order id for ORDER), quantity, requested_amount, reason."
+        },
+        "payments": {
+          "type": "array",
+          "description": "JSON list of the refund payments: provider_id (payment gateway or store credit), amount, offline, is_declined, declined_message."
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "order_statuses": {
+      "title": "Order statuses",
+      "overview": "The 15 order statuses with their names and the store's own labels. The lookup that says which orders count as sales.",
+      "destinationName": "bigcommerce_order_statuses",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v2/order_statuses",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {}
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Status id, 0 to 14, as in orders.status_id."
+        },
+        "name": {
+          "type": "string",
+          "description": "Status name shown in the control panel."
+        },
+        "system_label": {
+          "type": "string",
+          "description": "BigCommerce's own name for the status."
+        },
+        "custom_label": {
+          "type": "string",
+          "description": "The label the store gave the status, if renamed."
+        },
+        "system_description": {
+          "type": "string",
+          "description": "BigCommerce's description of what the status means."
+        }
+      }
+    },
+    "customers": {
+      "title": "Customers",
+      "overview": "One row per registered customer: e-mail, group, the channel they signed up on, and when the account was created and last changed. Guests are not customers; their orders have customer_id 0.",
+      "destinationName": "bigcommerce_customers",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v3/customers",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "limit": "250",
+          "date_modified:min": "{{ dateWindow.start }}T00:00:00Z",
+          "date_modified:max": "{{ dateWindow.end }}T23:59:59Z",
+          "sort": "date_modified:asc"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Customer id, unique in the store. Join to orders (customer_id)."
+        },
+        "email": {
+          "type": "string",
+          "description": "Customer e-mail; the join to other sources (CRM, e-mail marketing, analytics) by e-mail."
+        },
+        "company": {
+          "type": "string",
+          "description": "Company name on the account."
+        },
+        "customer_group_id": {
+          "type": "integer",
+          "description": "Customer group (e.g. retail, wholesale); 0 for none. Join to customer_groups (id)."
+        },
+        "date_created": {
+          "type": "datetime",
+          "description": "When the account was created (UTC, ISO 8601)."
+        },
+        "date_modified": {
+          "type": "datetime",
+          "description": "When the account last changed (UTC, ISO 8601). The field the daily window filters on."
+        },
+        "origin_channel_id": {
+          "type": "integer",
+          "description": "Channel the customer signed up on. Join to channels (id)."
+        },
+        "channel_ids": {
+          "type": "array",
+          "description": "JSON list of the channels the account can sign in to."
+        },
+        "accepts_product_review_abandoned_cart_emails": {
+          "type": "boolean",
+          "description": "true when the customer accepts review and abandoned-cart e-mails."
+        },
+        "tax_exempt_category": {
+          "type": "string",
+          "description": "Tax exemption code, empty for a taxable customer."
+        },
+        "address_count": {
+          "type": "integer",
+          "description": "Number of saved addresses."
+        },
+        "registration_ip_address": {
+          "type": "string",
+          "description": "IP address the account was registered from."
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "customer_groups": {
+      "title": "Customer groups",
+      "overview": "Customer groups such as retail and wholesale, with their discount rules: the field that separates B2B from B2C orders.",
+      "destinationName": "bigcommerce_customer_groups",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v2/customer_groups",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "limit": "250"
+        }
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Customer group id. Join to customers (customer_group_id)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Group name, e.g. Wholesale."
+        },
+        "is_default": {
+          "type": "boolean",
+          "description": "true for the group new customers join automatically."
+        },
+        "is_group_for_guests": {
+          "type": "boolean",
+          "description": "true for the group guest shoppers are treated as."
+        },
+        "discount_rules": {
+          "type": "array",
+          "description": "JSON list of the group's discount rules: type (all, category, product), method (percent, fixed, price), amount."
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      }
+    },
+    "products": {
+      "title": "Products",
+      "overview": "One row per catalog product: name, SKU, brand, categories, prices, cost, stock and units sold. The daily window reads products by date_modified.",
+      "destinationName": "bigcommerce_products",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v3/catalog/products",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "limit": "250",
+          "date_modified:min": "{{ dateWindow.start }}T00:00:00Z",
+          "date_modified:max": "{{ dateWindow.end }}T23:59:59Z"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Product id, unique in the store. Join to order_products (product_id) and variants (product_id)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Product name."
+        },
+        "sku": {
+          "type": "string",
+          "description": "Product-level SKU; variants carry their own."
+        },
+        "type": {
+          "type": "string",
+          "description": "physical or digital."
+        },
+        "brand_id": {
+          "type": "integer",
+          "description": "Brand. Join to brands (id); 0 for none."
+        },
+        "categories": {
+          "type": "array",
+          "description": "JSON list of the category ids the product is in. Join to categories (id) after UNNEST."
+        },
+        "price": {
+          "type": "number",
+          "description": "Default price in the store's default currency."
+        },
+        "sale_price": {
+          "type": "number",
+          "description": "Sale price, 0 when not on sale."
+        },
+        "retail_price": {
+          "type": "number",
+          "description": "Retail (MSRP) price shown for comparison."
+        },
+        "calculated_price": {
+          "type": "number",
+          "description": "Price a shopper pays now, after sale price and catalog rules."
+        },
+        "cost_price": {
+          "type": "number",
+          "description": "Cost of the product to the store; the base for margin."
+        },
+        "inventory_level": {
+          "type": "integer",
+          "description": "Units in stock when inventory is tracked at product level."
+        },
+        "inventory_tracking": {
+          "type": "string",
+          "description": "none, product or variant: where stock is counted."
+        },
+        "is_visible": {
+          "type": "boolean",
+          "description": "true when the product is visible on the storefront."
+        },
+        "availability": {
+          "type": "string",
+          "description": "available, disabled or preorder."
+        },
+        "total_sold": {
+          "type": "integer",
+          "description": "Units sold over the product's lifetime, as BigCommerce counts them."
+        },
+        "base_variant_id": {
+          "type": "integer",
+          "description": "Variant that holds the product's default SKU."
+        },
+        "upc": {
+          "type": "string",
+          "description": "UPC barcode."
+        },
+        "gtin": {
+          "type": "string",
+          "description": "GTIN barcode."
+        },
+        "mpn": {
+          "type": "string",
+          "description": "Manufacturer part number."
+        },
+        "date_created": {
+          "type": "datetime",
+          "description": "When the product was created (UTC, ISO 8601)."
+        },
+        "date_modified": {
+          "type": "datetime",
+          "description": "When the product last changed (UTC, ISO 8601). The field the daily window filters on."
+        },
+        "product_url": {
+          "type": "string",
+          "description": "Storefront path of the product page.",
+          "dataPath": "custom_url.url"
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "variants": {
+      "title": "Variants",
+      "overview": "One row per SKU sold: the product it belongs to, its price, sale price, cost and stock. Refreshed in full on every run (the API has no date filter).",
+      "destinationName": "bigcommerce_variants",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v3/catalog/variants",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "limit": "250"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Variant id, unique in the store. Join to order_products (variant_id)."
+        },
+        "product_id": {
+          "type": "integer",
+          "description": "Product this variant belongs to. Join to products (id)."
+        },
+        "sku": {
+          "type": "string",
+          "description": "Variant SKU."
+        },
+        "price": {
+          "type": "number",
+          "description": "Variant price; empty when it inherits the product price."
+        },
+        "sale_price": {
+          "type": "number",
+          "description": "Variant sale price; empty when it inherits."
+        },
+        "retail_price": {
+          "type": "number",
+          "description": "Variant retail price; empty when it inherits."
+        },
+        "calculated_price": {
+          "type": "number",
+          "description": "Price a shopper pays for this variant now."
+        },
+        "cost_price": {
+          "type": "number",
+          "description": "Cost of the variant to the store; empty when it inherits the product's cost."
+        },
+        "inventory_level": {
+          "type": "integer",
+          "description": "Units in stock for this variant."
+        },
+        "purchasing_disabled": {
+          "type": "boolean",
+          "description": "true when this variant cannot be bought."
+        },
+        "upc": {
+          "type": "string",
+          "description": "UPC barcode."
+        },
+        "option_values": {
+          "type": "array",
+          "description": "JSON list of the options that define the variant: option_display_name, label."
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      }
+    },
+    "categories": {
+      "title": "Categories",
+      "overview": "Every category in every category tree: name, parent and visibility, for grouping products and revenue.",
+      "destinationName": "bigcommerce_categories",
+      "uniqueKeys": [
+        "id",
+        "tree_id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v3/catalog/trees/categories",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "limit": "250"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Category id, unique in the store.",
+          "dataPath": "category_id"
+        },
+        "tree_id": {
+          "type": "integer",
+          "description": "Category tree (one per storefront in a multi-storefront store)."
+        },
+        "parent_id": {
+          "type": "integer",
+          "description": "Parent category id; 0 for a top-level category."
+        },
+        "name": {
+          "type": "string",
+          "description": "Category name."
+        },
+        "is_visible": {
+          "type": "boolean",
+          "description": "true when the category is shown on the storefront."
+        },
+        "sort_order": {
+          "type": "integer",
+          "description": "Position among its siblings."
+        },
+        "category_url": {
+          "type": "string",
+          "description": "Storefront path of the category page.",
+          "dataPath": "url.path"
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      }
+    },
+    "brands": {
+      "title": "Brands",
+      "overview": "Brand names for grouping products and revenue.",
+      "destinationName": "bigcommerce_brands",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v3/catalog/brands",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "limit": "250"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Brand id. Join to products (brand_id)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Brand name."
+        },
+        "page_title": {
+          "type": "string",
+          "description": "Title of the brand page."
+        },
+        "brand_url": {
+          "type": "string",
+          "description": "Storefront path of the brand page.",
+          "dataPath": "custom_url.url"
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      }
+    },
+    "order_coupons": {
+      "title": "Order coupons",
+      "overview": "One row per coupon code used on an order, with the discount it gave. Read order by order for every order modified in the daily window.",
+      "destinationName": "bigcommerce_order_coupons",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v2/orders/{{ stream_slice.order_id }}/coupons",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "limit": "250"
+        }
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Order coupon line id."
+        },
+        "order_id": {
+          "type": "integer",
+          "description": "Order the coupon was used on. Join to orders (id)."
+        },
+        "coupon_id": {
+          "type": "integer",
+          "description": "Coupon. Join to coupons (id)."
+        },
+        "code": {
+          "type": "string",
+          "description": "Coupon code the shopper entered."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Coupon value as set up: a percentage or an amount, depending on type."
+        },
+        "type": {
+          "type": "integer",
+          "description": "Coupon type: 0 per item, 1 percentage, 2 per total, 3 shipping, 4 free shipping, 5 promotion."
+        },
+        "discount": {
+          "type": "number",
+          "description": "Discount the coupon gave on this order, in the order's transactional currency."
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      },
+      "incremental": {
+        "strategy": "range"
+      },
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "request": {
+            "method": "GET",
+            "path": "/stores/{{ parameters.StoreHash }}/v2/orders",
+            "headers": {
+              "Accept": "application/json"
+            },
+            "queryParameters": {
+              "min_date_modified": "{{ dateWindow.start }}T00:00:00Z",
+              "max_date_modified": "{{ dateWindow.end }}T23:59:59Z",
+              "limit": "250",
+              "sort": "date_modified:asc"
+            }
+          },
+          "pagination": {
+            "type": "page",
+            "pageParam": "page",
+            "startPage": 1
+          },
+          "recordPath": [],
+          "key": "id"
+        },
+        "partitionField": "order_id"
+      }
+    },
+    "coupons": {
+      "title": "Coupons",
+      "overview": "Every coupon set up in the store: code, type, value, minimum purchase, whether it is on, and how often it was used. Refreshed in full on every run.",
+      "destinationName": "bigcommerce_coupons",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v2/coupons",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "limit": "250"
+        }
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Coupon id. Join to order_coupons (coupon_id)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Coupon name."
+        },
+        "code": {
+          "type": "string",
+          "description": "Code shoppers enter."
+        },
+        "type": {
+          "type": "string",
+          "description": "per_item_discount, percentage_discount, per_total_discount, shipping_discount, free_shipping or promotion."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Discount value: an amount or a percentage, depending on type."
+        },
+        "min_purchase": {
+          "type": "number",
+          "description": "Minimum order subtotal for the coupon to apply."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "true when the coupon can be used."
+        },
+        "num_uses": {
+          "type": "integer",
+          "description": "Times the coupon has been used."
+        },
+        "max_uses": {
+          "type": "integer",
+          "description": "Maximum uses; 0 for unlimited."
+        },
+        "max_uses_per_customer": {
+          "type": "integer",
+          "description": "Maximum uses per customer; 0 for unlimited."
+        },
+        "date_created": {
+          "type": "datetime",
+          "description": "When the coupon was created (UTC); BigCommerce returns it in RFC 2822 (UTC)."
+        },
+        "expires": {
+          "type": "string",
+          "description": "Expiry date as BigCommerce stores it (RFC 2822); empty when it never expires."
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      }
+    },
+    "channels": {
+      "title": "Channels",
+      "overview": "The store's sales channels: storefronts, marketplaces (Amazon, eBay, Walmart), point of sale and social shops. Orders and customers point at them.",
+      "destinationName": "bigcommerce_channels",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v3/channels",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "limit": "250"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Channel id; 1 is the default storefront. Join to orders (channel_id) and customers (origin_channel_id)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Channel name."
+        },
+        "type": {
+          "type": "string",
+          "description": "storefront, marketplace, pos or marketing."
+        },
+        "platform": {
+          "type": "string",
+          "description": "Platform behind the channel, e.g. bigcommerce, amazon, ebay, facebook, google_shopping, square."
+        },
+        "status": {
+          "type": "string",
+          "description": "active, inactive, prelaunch, connected, disconnected, archived, deleted or terminated."
+        },
+        "external_id": {
+          "type": "string",
+          "description": "The channel's id on the external platform."
+        },
+        "is_visible": {
+          "type": "boolean",
+          "description": "true when the channel shows in the control panel."
+        },
+        "date_created": {
+          "type": "datetime",
+          "description": "When the channel was created (UTC, ISO 8601)."
+        },
+        "date_modified": {
+          "type": "datetime",
+          "description": "When the channel last changed (UTC, ISO 8601)."
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      }
+    },
+    "order_transactions": {
+      "title": "Order transactions",
+      "overview": "One row per payment event on an order: authorization, capture, purchase, refund, void, with the gateway, method, amount and outcome. Read order by order for every order modified in the daily window.",
+      "destinationName": "bigcommerce_order_transactions",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v3/orders/{{ stream_slice.order_id }}/transactions",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {}
+      },
+      "recordSelector": {
+        "recordPath": [
+          "data"
+        ]
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Transaction id, unique in the store."
+        },
+        "order_id": {
+          "type": "integer",
+          "description": "Order the payment belongs to. Join to orders (id)."
+        },
+        "event": {
+          "type": "string",
+          "description": "purchase, authorization, capture, refund, void, pending or settled."
+        },
+        "method": {
+          "type": "string",
+          "description": "credit_card, electronic_wallet, gift_certificate, store_credit, apple_pay_card, bank_deposit, cash, check, money_order, nonce, offsite, custom and similar."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount of the transaction in its currency."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency of the amount (ISO 4217)."
+        },
+        "gateway": {
+          "type": "string",
+          "description": "Payment gateway, e.g. braintree, stripe, paypal, authorizenet, testgateway, custom."
+        },
+        "gateway_transaction_id": {
+          "type": "string",
+          "description": "The transaction id at the gateway; the join to Stripe, PayPal or Braintree data."
+        },
+        "status": {
+          "type": "string",
+          "description": "ok or error."
+        },
+        "test": {
+          "type": "boolean",
+          "description": "true for a transaction made in the gateway's test mode."
+        },
+        "fraud_review": {
+          "type": "boolean",
+          "description": "true when the gateway flagged the transaction for fraud review."
+        },
+        "reference_transaction_id": {
+          "type": "integer",
+          "description": "Earlier transaction this one refers to (a capture refers to its authorization)."
+        },
+        "date_created": {
+          "type": "datetime",
+          "description": "When the transaction happened (UTC, ISO 8601)."
+        }
+      },
+      "incremental": {
+        "strategy": "range"
+      },
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "request": {
+            "method": "GET",
+            "path": "/stores/{{ parameters.StoreHash }}/v2/orders",
+            "headers": {
+              "Accept": "application/json"
+            },
+            "queryParameters": {
+              "min_date_modified": "{{ dateWindow.start }}T00:00:00Z",
+              "max_date_modified": "{{ dateWindow.end }}T23:59:59Z",
+              "limit": "250",
+              "sort": "date_modified:asc"
+            }
+          },
+          "pagination": {
+            "type": "page",
+            "pageParam": "page",
+            "startPage": 1
+          },
+          "recordPath": [],
+          "key": "id"
+        },
+        "partitionField": "order_id"
+      }
+    },
+    "order_shipping_addresses": {
+      "title": "Order shipping addresses",
+      "overview": "One row per shipping address on an order (an order can ship to several): where it went, the shipping method and zone, and what shipping cost. Read order by order for every order modified in the daily window. Street, names and phone numbers are left out.",
+      "destinationName": "bigcommerce_order_shipping_addresses",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v2/orders/{{ stream_slice.order_id }}/shipping_addresses",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "limit": "250"
+        }
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Shipping address id, unique in the store. Join to order_products (order_address_id) and order_shipments (order_address_id)."
+        },
+        "order_id": {
+          "type": "integer",
+          "description": "Order. Join to orders (id)."
+        },
+        "country_iso2": {
+          "type": "string",
+          "description": "Destination country, ISO 3166-1 alpha-2."
+        },
+        "state": {
+          "type": "string",
+          "description": "Destination state or region."
+        },
+        "city": {
+          "type": "string",
+          "description": "Destination city."
+        },
+        "zip": {
+          "type": "string",
+          "description": "Destination postal code."
+        },
+        "items_total": {
+          "type": "integer",
+          "description": "Units shipping to this address."
+        },
+        "items_shipped": {
+          "type": "integer",
+          "description": "Units shipped to this address so far."
+        },
+        "shipping_method": {
+          "type": "string",
+          "description": "Shipping method chosen, e.g. Free Shipping, Flat Rate, UPS Ground."
+        },
+        "shipping_zone_id": {
+          "type": "integer",
+          "description": "Shipping zone id."
+        },
+        "shipping_zone_name": {
+          "type": "string",
+          "description": "Shipping zone name."
+        },
+        "base_cost": {
+          "type": "number",
+          "description": "Shipping cost before tax and overrides, in the order's transactional currency."
+        },
+        "cost_ex_tax": {
+          "type": "number",
+          "description": "Shipping charged for this address excluding tax, in the order's transactional currency."
+        },
+        "cost_inc_tax": {
+          "type": "number",
+          "description": "Shipping charged for this address including tax, in the order's transactional currency."
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      },
+      "incremental": {
+        "strategy": "range"
+      },
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "request": {
+            "method": "GET",
+            "path": "/stores/{{ parameters.StoreHash }}/v2/orders",
+            "headers": {
+              "Accept": "application/json"
+            },
+            "queryParameters": {
+              "min_date_modified": "{{ dateWindow.start }}T00:00:00Z",
+              "max_date_modified": "{{ dateWindow.end }}T23:59:59Z",
+              "limit": "250",
+              "sort": "date_modified:asc"
+            }
+          },
+          "pagination": {
+            "type": "page",
+            "pageParam": "page",
+            "startPage": 1
+          },
+          "recordPath": [],
+          "key": "id"
+        },
+        "partitionField": "order_id"
+      }
+    },
+    "order_shipments": {
+      "title": "Order shipments",
+      "overview": "One row per shipment: when it was created, the carrier and tracking, and which order lines it carried. Read order by order for every order modified in the daily window. Time to ship is date_created here minus orders.date_created.",
+      "destinationName": "bigcommerce_order_shipments",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v2/orders/{{ stream_slice.order_id }}/shipments",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "limit": "250"
+        }
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Shipment id, unique in the store."
+        },
+        "order_id": {
+          "type": "integer",
+          "description": "Order shipped. Join to orders (id)."
+        },
+        "order_address_id": {
+          "type": "integer",
+          "description": "Shipping address the shipment went to. Join to order_shipping_addresses (id)."
+        },
+        "customer_id": {
+          "type": "integer",
+          "description": "Customer; 0 for a guest."
+        },
+        "date_created": {
+          "type": "datetime",
+          "description": "When the shipment was created (UTC); BigCommerce returns it in RFC 2822 (UTC)."
+        },
+        "shipping_method": {
+          "type": "string",
+          "description": "Shipping method of the shipment."
+        },
+        "shipping_provider": {
+          "type": "string",
+          "description": "Shipping provider integration, e.g. ups, usps, fedex; empty for a custom carrier."
+        },
+        "tracking_carrier": {
+          "type": "string",
+          "description": "Carrier code used for the tracking link."
+        },
+        "tracking_number": {
+          "type": "string",
+          "description": "Tracking number."
+        },
+        "items": {
+          "type": "array",
+          "description": "JSON list of the order lines in the shipment: order_product_id, product_id, quantity."
+        }
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      },
+      "incremental": {
+        "strategy": "range"
+      },
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "request": {
+            "method": "GET",
+            "path": "/stores/{{ parameters.StoreHash }}/v2/orders",
+            "headers": {
+              "Accept": "application/json"
+            },
+            "queryParameters": {
+              "min_date_modified": "{{ dateWindow.start }}T00:00:00Z",
+              "max_date_modified": "{{ dateWindow.end }}T23:59:59Z",
+              "limit": "250",
+              "sort": "date_modified:asc"
+            }
+          },
+          "pagination": {
+            "type": "page",
+            "pageParam": "page",
+            "startPage": 1
+          },
+          "recordPath": [],
+          "key": "id"
+        },
+        "partitionField": "order_id"
+      }
+    },
+    "store": {
+      "title": "Store",
+      "overview": "One row with the store's settings: name, domain, default currency, time zone, plan and default channel. Read it to report in the store's currency and to shift UTC timestamps into the store's day.",
+      "destinationName": "bigcommerce_store",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/stores/{{ parameters.StoreHash }}/v2/store",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {}
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "store_hash",
+          "value": "{{ parameters.StoreHash }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "constant",
+              "delayMs": 30000
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "store_hash": {
+          "type": "string",
+          "description": "Your BigCommerce store hash, the id in the API path, as entered in the connector. Tells stores apart when you combine their tables."
+        },
+        "id": {
+          "type": "string",
+          "description": "Store hash; the same value as store_hash."
+        },
+        "store_id": {
+          "type": "integer",
+          "description": "Numeric store id."
+        },
+        "name": {
+          "type": "string",
+          "description": "Store name."
+        },
+        "domain": {
+          "type": "string",
+          "description": "Primary domain."
+        },
+        "secure_url": {
+          "type": "string",
+          "description": "HTTPS address of the storefront."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Default currency (ISO 4217)."
+        },
+        "decimal_places": {
+          "type": "integer",
+          "description": "Decimal places the store shows prices with."
+        },
+        "timezone_name": {
+          "type": "string",
+          "description": "Store time zone, e.g. America/Chicago.",
+          "dataPath": "timezone.name"
+        },
+        "timezone_offset": {
+          "type": "integer",
+          "description": "Time zone offset from UTC in seconds.",
+          "dataPath": "timezone.raw_offset"
+        },
+        "language": {
+          "type": "string",
+          "description": "Storefront language."
+        },
+        "plan_name": {
+          "type": "string",
+          "description": "BigCommerce plan name."
+        },
+        "plan_level": {
+          "type": "string",
+          "description": "BigCommerce plan level."
+        },
+        "plan_is_trial": {
+          "type": "boolean",
+          "description": "true while the store is on a free trial."
+        },
+        "default_channel_id": {
+          "type": "integer",
+          "description": "Id of the default storefront channel."
+        },
+        "is_price_entered_with_tax": {
+          "type": "boolean",
+          "description": "true when catalog prices are entered including tax."
+        },
+        "weight_units": {
+          "type": "string",
+          "description": "Weight unit of the catalog."
+        }
+      }
+    }
+  }
+}
