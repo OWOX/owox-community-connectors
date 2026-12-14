@@ -58,7 +58,7 @@ Each access token lasts about 9 hours, and the connector asks for a new one on e
 
 ## Data model
 
-[PayPal in the OWOX model canvas](https://github.com/ikrasovytskyi/owox-model-canvas/tree/main/bundles/paypal): what each table means and how they join. `transactions` is the spine. `dispute_details` points back to the disputed payment through `seller_transaction_id`. A payment that settles an invoice carries its `paypal_invoice_id`, and `invoices` lists its payments in `payment_transactions`. Subscription payments are the `T0002` rows of `transactions`; their `paypal_reference_id` is the subscription. `plans` join `products` on `product_id`.
+How the tables join: `transactions` is the spine. `dispute_details` points back to the disputed payment through `seller_transaction_id`. A payment that settles an invoice carries its `paypal_invoice_id`, and `invoices` lists its payments in `payment_transactions`. Subscription payments are the `T0002` rows of `transactions`; their `paypal_reference_id` is the subscription. `plans` join `products` on `product_id`.
 
 ## Limits
 
