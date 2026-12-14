@@ -59,13 +59,13 @@
       },
       "uniqueKeys": ["date", "campaign_id"],
       "fields": {
-        "date": { "type": "date", "dataPath": "readable_time" },
-        "campaign_id": { "type": "string" },
-        "campaign_name": { "type": "string" },
+        "date": { "type": "date", "dataPath": "readable_time", "description": "Day in the ad account's time zone. Part of the key." },
+        "campaign_id": { "type": "string", "description": "ChatGPT Ads campaign ID. Part of the key." },
+        "campaign_name": { "type": "string", "description": "Campaign name." },
         "campaign_status": { "type": "string", "description": "Current campaign status at load time (not historical)." },
         "spend": { "type": "number", "description": "Spend in the ad account's currency." },
-        "impressions": { "type": "integer" },
-        "clicks": { "type": "integer" },
+        "impressions": { "type": "integer", "description": "Ad impressions recorded that day." },
+        "clicks": { "type": "integer", "description": "Ad clicks recorded that day. Clicks on product cards are a separate metric and are not counted here." },
         "conversions": { "type": "integer", "description": "Goal conversions, click-through and view-through, counted with the ad account's default attribution policy." }
       }
     }
