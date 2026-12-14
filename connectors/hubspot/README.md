@@ -77,7 +77,7 @@ HubSpot's documentation: [Service keys](https://developers.hubspot.com/docs/apps
 
 ## Data model
 
-[HubSpot in owox-model-canvas](https://github.com/ikrasovytskyi/owox-model-canvas/tree/main/bundles/hubspot): what each table means and how they join. `hubspot_owner_id` on contacts, companies, deals, tickets and activities joins `owners` on `id`. `deals.dealstage` joins `deal_pipeline_stages` on `id`, and `tickets.hs_pipeline_stage` joins `ticket_pipeline_stages` on `id`. `line_items.deal_id` joins `deals`, and `line_items.hs_product_id` joins `products`. The association tables and the activity tables link contacts, companies, deals and tickets to each other.
+How the tables join: `hubspot_owner_id` on contacts, companies, deals, tickets and activities joins `owners` on `id`. `deals.dealstage` joins `deal_pipeline_stages` on `id`, and `tickets.hs_pipeline_stage` joins `ticket_pipeline_stages` on `id`. `line_items.deal_id` joins `deals`, and `line_items.hs_product_id` joins `products`. The association tables and the activity tables link contacts, companies, deals and tickets to each other.
 
 ## Limits
 
