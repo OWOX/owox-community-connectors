@@ -1,0 +1,3635 @@
+{
+  "version": "1.0",
+  "name": "HubSpot",
+  "title": "HubSpot",
+  "description": "Contacts, companies, deals, tickets, owners, pipelines and stages, products and line items, sales activities (calls, e-mails, meetings, notes, tasks), the associations between them and marketing e-mail statistics from one HubSpot account, through the HubSpot CRM v3 API with a service key or a legacy private-app access token. Contacts, companies, deals and tickets load incrementally by last-modified date through the CRM search API; the lookup and link tables refresh fully on every run.",
+  "docUrl": "https://developers.hubspot.com/docs/api/crm/understanding-the-crm",
+  "baseUrl": "https://api.hubapi.com",
+  "parameters": {
+    "AccessToken": {
+      "requiredType": "string",
+      "isRequired": true,
+      "label": "Service key or private app access token",
+      "attributes": [
+        "SECRET"
+      ],
+      "description": "A HubSpot service key (Development → Keys → Service keys) or the access token of an existing legacy private app. Read scopes needed: crm.objects.contacts.read, crm.objects.companies.read, crm.objects.deals.read, crm.objects.tickets.read, crm.objects.owners.read, crm.objects.products.read, crm.objects.line_items.read and sales-email-read; content only for marketing_emails."
+    },
+    "PortalId": {
+      "requiredType": "string",
+      "isRequired": false,
+      "label": "HubSpot account id (optional)",
+      "description": "Your account (portal) id, shown top right in HubSpot and in every HubSpot URL. Stamped into portal_id on every row so several HubSpot accounts can share one table. Leave blank for a single account."
+    }
+  },
+  "authentication": {
+    "type": "bearer",
+    "inject": {
+      "into": "header",
+      "name": "Authorization",
+      "format": "Bearer {{ parameters.AccessToken }}"
+    }
+  },
+  "rateLimit": {
+    "requests": 4,
+    "perSeconds": 1
+  },
+  "nodes": {
+    "contacts": {
+      "title": "Contacts",
+      "overview": "Every contact (person) in the CRM with identity, lifecycle stage and the dated funnel milestones (lead, MQL, SQL, opportunity, customer), original and latest traffic source, form conversions and owner. One row per contact; loaded incrementally by lastmodifieddate through the CRM search API, so stage changes and re-assignments arrive the next day. The anchor the marketing and sales funnels are counted on.",
+      "destinationName": "hubspot_contacts",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/crm/v3/objects/contacts/search",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "filterGroups": [
+            {
+              "filters": [
+                {
+                  "propertyName": "lastmodifieddate",
+                  "operator": "BETWEEN",
+                  "value": "0",
+                  "highValue": "0"
+                }
+              ]
+            }
+          ],
+          "properties": [
+            "email",
+            "firstname",
+            "lastname",
+            "phone",
+            "company",
+            "jobtitle",
+            "lifecyclestage",
+            "hs_lead_status",
+            "hubspot_owner_id",
+            "hs_analytics_source",
+            "hs_analytics_source_data_1",
+            "hs_analytics_source_data_2",
+            "hs_latest_source",
+            "hs_latest_source_timestamp",
+            "createdate",
+            "lastmodifieddate",
+            "hs_lifecyclestage_lead_date",
+            "hs_lifecyclestage_marketingqualifiedlead_date",
+            "hs_lifecyclestage_salesqualifiedlead_date",
+            "hs_lifecyclestage_opportunity_date",
+            "hs_lifecyclestage_customer_date",
+            "closedate",
+            "first_conversion_event_name",
+            "first_conversion_date",
+            "recent_conversion_event_name",
+            "recent_conversion_date",
+            "num_conversion_events",
+            "hs_analytics_num_page_views",
+            "hs_analytics_num_visits",
+            "hs_analytics_first_visit_timestamp",
+            "hs_analytics_last_visit_timestamp",
+            "num_associated_deals",
+            "num_notes",
+            "notes_last_contacted",
+            "hs_sales_email_last_replied",
+            "city",
+            "state",
+            "country",
+            "website",
+            "hs_email_domain",
+            "hs_object_source",
+            "hs_object_source_label"
+          ],
+          "sorts": [
+            {
+              "propertyName": "lastmodifieddate",
+              "direction": "ASCENDING"
+            }
+          ],
+          "limit": 100
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        },
+        "inject": {
+          "into": "body",
+          "path": [
+            "after"
+          ]
+        }
+      },
+      "incremental": {
+        "strategy": "range",
+        "request": {
+          "into": "body",
+          "startPath": [
+            "filterGroups",
+            "0",
+            "filters",
+            "0",
+            "value"
+          ],
+          "endPath": [
+            "filterGroups",
+            "0",
+            "filters",
+            "0",
+            "highValue"
+          ],
+          "format": "x"
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "HubSpot object id of the contact (hs_object_id), unique in the account. Primary key."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector; lets several HubSpot accounts share one table."
+        },
+        "email": {
+          "type": "string",
+          "description": "Primary e-mail address. The join key to Stripe or QuickBooks customers, newsletter contacts and ad-platform conversions by e-mail.",
+          "dataPath": "properties.email"
+        },
+        "firstname": {
+          "type": "string",
+          "description": "First name.",
+          "dataPath": "properties.firstname"
+        },
+        "lastname": {
+          "type": "string",
+          "description": "Last name.",
+          "dataPath": "properties.lastname"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone number as typed in HubSpot.",
+          "dataPath": "properties.phone"
+        },
+        "company": {
+          "type": "string",
+          "description": "Company name typed on the contact; the associated company record is in hubspot_contact_associations.",
+          "dataPath": "properties.company"
+        },
+        "jobtitle": {
+          "type": "string",
+          "description": "Job title.",
+          "dataPath": "properties.jobtitle"
+        },
+        "lifecyclestage": {
+          "type": "string",
+          "description": "Lifecycle stage id: subscriber, lead, marketingqualifiedlead, salesqualifiedlead, opportunity, customer, evangelist, other, or a custom stage id.",
+          "dataPath": "properties.lifecyclestage"
+        },
+        "hs_lead_status": {
+          "type": "string",
+          "description": "Lead status set by sales (NEW, OPEN, IN_PROGRESS, OPEN_DEAL, UNQUALIFIED, ATTEMPTED_TO_CONTACT, CONNECTED, BAD_TIMING, or custom).",
+          "dataPath": "properties.hs_lead_status"
+        },
+        "hubspot_owner_id": {
+          "type": "string",
+          "description": "Owner (sales rep) of the contact; joins hubspot_owners.id.",
+          "dataPath": "properties.hubspot_owner_id"
+        },
+        "hs_analytics_source": {
+          "type": "string",
+          "description": "Original traffic source of the contact's first visit: ORGANIC_SEARCH, PAID_SEARCH, EMAIL_MARKETING, SOCIAL_MEDIA, REFERRALS, OTHER_CAMPAIGNS, DIRECT_TRAFFIC, OFFLINE, PAID_SOCIAL.",
+          "dataPath": "properties.hs_analytics_source"
+        },
+        "hs_analytics_source_data_1": {
+          "type": "string",
+          "description": "Original source drill-down 1 (for example the search engine, the campaign or the import name).",
+          "dataPath": "properties.hs_analytics_source_data_1"
+        },
+        "hs_analytics_source_data_2": {
+          "type": "string",
+          "description": "Original source drill-down 2 (for example the keyword or the referring domain).",
+          "dataPath": "properties.hs_analytics_source_data_2"
+        },
+        "hs_latest_source": {
+          "type": "string",
+          "description": "Latest traffic source, same vocabulary as hs_analytics_source.",
+          "dataPath": "properties.hs_latest_source"
+        },
+        "hs_latest_source_timestamp": {
+          "type": "datetime",
+          "description": "When the latest source was recorded.",
+          "dataPath": "properties.hs_latest_source_timestamp"
+        },
+        "createdate": {
+          "type": "datetime",
+          "description": "When the contact was created in HubSpot. The date a lead enters the funnel.",
+          "dataPath": "properties.createdate"
+        },
+        "lastmodifieddate": {
+          "type": "datetime",
+          "description": "When any contact property last changed. The incremental filter for this table.",
+          "dataPath": "properties.lastmodifieddate"
+        },
+        "hs_lifecyclestage_lead_date": {
+          "type": "datetime",
+          "description": "When the contact became a lead.",
+          "dataPath": "properties.hs_lifecyclestage_lead_date"
+        },
+        "hs_lifecyclestage_marketingqualifiedlead_date": {
+          "type": "datetime",
+          "description": "When the contact became a marketing-qualified lead (MQL).",
+          "dataPath": "properties.hs_lifecyclestage_marketingqualifiedlead_date"
+        },
+        "hs_lifecyclestage_salesqualifiedlead_date": {
+          "type": "datetime",
+          "description": "When the contact became a sales-qualified lead (SQL).",
+          "dataPath": "properties.hs_lifecyclestage_salesqualifiedlead_date"
+        },
+        "hs_lifecyclestage_opportunity_date": {
+          "type": "datetime",
+          "description": "When the contact became an opportunity.",
+          "dataPath": "properties.hs_lifecyclestage_opportunity_date"
+        },
+        "hs_lifecyclestage_customer_date": {
+          "type": "datetime",
+          "description": "When the contact became a customer. MQL→SQL→customer conversion is these dates divided.",
+          "dataPath": "properties.hs_lifecyclestage_customer_date"
+        },
+        "closedate": {
+          "type": "datetime",
+          "description": "Close date copied from the first deal that closed won for this contact.",
+          "dataPath": "properties.closedate"
+        },
+        "first_conversion_event_name": {
+          "type": "string",
+          "description": "Name of the first form the contact submitted.",
+          "dataPath": "properties.first_conversion_event_name"
+        },
+        "first_conversion_date": {
+          "type": "datetime",
+          "description": "When the contact first converted on a form.",
+          "dataPath": "properties.first_conversion_date"
+        },
+        "recent_conversion_event_name": {
+          "type": "string",
+          "description": "Name of the most recent form submission.",
+          "dataPath": "properties.recent_conversion_event_name"
+        },
+        "recent_conversion_date": {
+          "type": "datetime",
+          "description": "When the most recent form submission happened.",
+          "dataPath": "properties.recent_conversion_date"
+        },
+        "num_conversion_events": {
+          "type": "integer",
+          "description": "Number of form submissions.",
+          "dataPath": "properties.num_conversion_events"
+        },
+        "hs_analytics_num_page_views": {
+          "type": "integer",
+          "description": "Page views HubSpot tracked for this contact.",
+          "dataPath": "properties.hs_analytics_num_page_views"
+        },
+        "hs_analytics_num_visits": {
+          "type": "integer",
+          "description": "Sessions (visits) HubSpot tracked for this contact.",
+          "dataPath": "properties.hs_analytics_num_visits"
+        },
+        "hs_analytics_first_visit_timestamp": {
+          "type": "datetime",
+          "description": "First tracked visit.",
+          "dataPath": "properties.hs_analytics_first_visit_timestamp"
+        },
+        "hs_analytics_last_visit_timestamp": {
+          "type": "datetime",
+          "description": "Most recent tracked visit.",
+          "dataPath": "properties.hs_analytics_last_visit_timestamp"
+        },
+        "num_associated_deals": {
+          "type": "integer",
+          "description": "Number of deals associated with the contact.",
+          "dataPath": "properties.num_associated_deals"
+        },
+        "num_notes": {
+          "type": "integer",
+          "description": "Number of sales activities (notes, calls, e-mails, meetings, tasks) logged on the contact.",
+          "dataPath": "properties.num_notes"
+        },
+        "notes_last_contacted": {
+          "type": "datetime",
+          "description": "Last time a rep contacted this person (call, e-mail or meeting).",
+          "dataPath": "properties.notes_last_contacted"
+        },
+        "hs_sales_email_last_replied": {
+          "type": "datetime",
+          "description": "Last time the contact replied to a sales e-mail.",
+          "dataPath": "properties.hs_sales_email_last_replied"
+        },
+        "city": {
+          "type": "string",
+          "description": "City.",
+          "dataPath": "properties.city"
+        },
+        "state": {
+          "type": "string",
+          "description": "State or region.",
+          "dataPath": "properties.state"
+        },
+        "country": {
+          "type": "string",
+          "description": "Country.",
+          "dataPath": "properties.country"
+        },
+        "website": {
+          "type": "string",
+          "description": "Website URL typed on the contact.",
+          "dataPath": "properties.website"
+        },
+        "hs_email_domain": {
+          "type": "string",
+          "description": "Domain part of the e-mail; joins companies.domain when no association exists.",
+          "dataPath": "properties.hs_email_domain"
+        },
+        "hs_object_source": {
+          "type": "string",
+          "description": "How the record was created: FORM, IMPORT, API, CRM_UI, INTEGRATION, WORKFLOWS, CONVERSATIONS, EMAIL and others.",
+          "dataPath": "properties.hs_object_source"
+        },
+        "hs_object_source_label": {
+          "type": "string",
+          "description": "Human label of hs_object_source.",
+          "dataPath": "properties.hs_object_source_label"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level createdAt (UTC); equals the createdate property.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level updatedAt (UTC): when the record last changed; equals the last-modified property.",
+          "dataPath": "updatedAt"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "HubSpot's archived flag. Loads read live records, so it is false on every loaded row; a record that stops arriving was archived (deleted) after its last load.",
+          "dataPath": "archived"
+        }
+      }
+    },
+    "companies": {
+      "title": "Companies",
+      "overview": "Every company (account) with firmographics, lifecycle stage, owner, rolled-up deal facts and the original source. One row per company; incremental by hs_lastmodifieddate. The account level deals are won or lost at.",
+      "destinationName": "hubspot_companies",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/crm/v3/objects/companies/search",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "filterGroups": [
+            {
+              "filters": [
+                {
+                  "propertyName": "hs_lastmodifieddate",
+                  "operator": "BETWEEN",
+                  "value": "0",
+                  "highValue": "0"
+                }
+              ]
+            }
+          ],
+          "properties": [
+            "name",
+            "domain",
+            "industry",
+            "type",
+            "city",
+            "state",
+            "country",
+            "numberofemployees",
+            "annualrevenue",
+            "lifecyclestage",
+            "hs_lead_status",
+            "hubspot_owner_id",
+            "createdate",
+            "hs_lastmodifieddate",
+            "closedate",
+            "first_deal_created_date",
+            "recent_deal_amount",
+            "recent_deal_close_date",
+            "total_revenue",
+            "num_associated_contacts",
+            "num_associated_deals",
+            "hs_num_open_deals",
+            "hs_analytics_source",
+            "hs_analytics_source_data_1",
+            "hs_analytics_source_data_2",
+            "hs_parent_company_id",
+            "website",
+            "description",
+            "founded_year",
+            "is_public",
+            "hs_object_source"
+          ],
+          "sorts": [
+            {
+              "propertyName": "hs_lastmodifieddate",
+              "direction": "ASCENDING"
+            }
+          ],
+          "limit": 100
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        },
+        "inject": {
+          "into": "body",
+          "path": [
+            "after"
+          ]
+        }
+      },
+      "incremental": {
+        "strategy": "range",
+        "request": {
+          "into": "body",
+          "startPath": [
+            "filterGroups",
+            "0",
+            "filters",
+            "0",
+            "value"
+          ],
+          "endPath": [
+            "filterGroups",
+            "0",
+            "filters",
+            "0",
+            "highValue"
+          ],
+          "format": "x"
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "HubSpot object id of the companie (hs_object_id), unique in the account. Primary key."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector; lets several HubSpot accounts share one table."
+        },
+        "name": {
+          "type": "string",
+          "description": "Company name.",
+          "dataPath": "properties.name"
+        },
+        "domain": {
+          "type": "string",
+          "description": "Website domain; HubSpot's deduplication key and the join to contact e-mail domains and to Stripe or billing accounts.",
+          "dataPath": "properties.domain"
+        },
+        "industry": {
+          "type": "string",
+          "description": "Industry from HubSpot's standard list.",
+          "dataPath": "properties.industry"
+        },
+        "company_type": {
+          "type": "string",
+          "description": "Type of company: PROSPECT, PARTNER, RESELLER, VENDOR, OTHER.",
+          "dataPath": "properties.type"
+        },
+        "city": {
+          "type": "string",
+          "description": "City.",
+          "dataPath": "properties.city"
+        },
+        "state": {
+          "type": "string",
+          "description": "State or region.",
+          "dataPath": "properties.state"
+        },
+        "country": {
+          "type": "string",
+          "description": "Country.",
+          "dataPath": "properties.country"
+        },
+        "numberofemployees": {
+          "type": "integer",
+          "description": "Number of employees.",
+          "dataPath": "properties.numberofemployees"
+        },
+        "annualrevenue": {
+          "type": "number",
+          "description": "Annual revenue as entered or enriched.",
+          "dataPath": "properties.annualrevenue"
+        },
+        "lifecyclestage": {
+          "type": "string",
+          "description": "Lifecycle stage of the company, same vocabulary as contacts.",
+          "dataPath": "properties.lifecyclestage"
+        },
+        "hs_lead_status": {
+          "type": "string",
+          "description": "Lead status of the company.",
+          "dataPath": "properties.hs_lead_status"
+        },
+        "hubspot_owner_id": {
+          "type": "string",
+          "description": "Owner of the company; joins hubspot_owners.id.",
+          "dataPath": "properties.hubspot_owner_id"
+        },
+        "createdate": {
+          "type": "datetime",
+          "description": "When the company was created in HubSpot.",
+          "dataPath": "properties.createdate"
+        },
+        "hs_lastmodifieddate": {
+          "type": "datetime",
+          "description": "When any company property last changed. The incremental filter for this table.",
+          "dataPath": "properties.hs_lastmodifieddate"
+        },
+        "closedate": {
+          "type": "datetime",
+          "description": "Close date of the first closed-won deal.",
+          "dataPath": "properties.closedate"
+        },
+        "first_deal_created_date": {
+          "type": "datetime",
+          "description": "When the first deal was created for the company.",
+          "dataPath": "properties.first_deal_created_date"
+        },
+        "recent_deal_amount": {
+          "type": "number",
+          "description": "Amount of the most recently closed-won deal.",
+          "dataPath": "properties.recent_deal_amount"
+        },
+        "recent_deal_close_date": {
+          "type": "datetime",
+          "description": "Close date of the most recently closed-won deal.",
+          "dataPath": "properties.recent_deal_close_date"
+        },
+        "total_revenue": {
+          "type": "number",
+          "description": "Sum of closed-won deal amounts, as HubSpot rolls it up.",
+          "dataPath": "properties.total_revenue"
+        },
+        "num_associated_contacts": {
+          "type": "integer",
+          "description": "Number of associated contacts.",
+          "dataPath": "properties.num_associated_contacts"
+        },
+        "num_associated_deals": {
+          "type": "integer",
+          "description": "Number of associated deals.",
+          "dataPath": "properties.num_associated_deals"
+        },
+        "hs_num_open_deals": {
+          "type": "integer",
+          "description": "Number of open deals.",
+          "dataPath": "properties.hs_num_open_deals"
+        },
+        "hs_analytics_source": {
+          "type": "string",
+          "description": "Original traffic source of the company (from its first contact).",
+          "dataPath": "properties.hs_analytics_source"
+        },
+        "hs_analytics_source_data_1": {
+          "type": "string",
+          "description": "Original source drill-down 1.",
+          "dataPath": "properties.hs_analytics_source_data_1"
+        },
+        "hs_analytics_source_data_2": {
+          "type": "string",
+          "description": "Original source drill-down 2.",
+          "dataPath": "properties.hs_analytics_source_data_2"
+        },
+        "hs_parent_company_id": {
+          "type": "string",
+          "description": "Parent company id when the account is a subsidiary; joins hubspot_companies.id.",
+          "dataPath": "properties.hs_parent_company_id"
+        },
+        "website": {
+          "type": "string",
+          "description": "Website URL.",
+          "dataPath": "properties.website"
+        },
+        "description": {
+          "type": "string",
+          "description": "Company description.",
+          "dataPath": "properties.description"
+        },
+        "founded_year": {
+          "type": "string",
+          "description": "Year founded.",
+          "dataPath": "properties.founded_year"
+        },
+        "is_public": {
+          "type": "boolean",
+          "description": "true for publicly traded companies.",
+          "dataPath": "properties.is_public"
+        },
+        "hs_object_source": {
+          "type": "string",
+          "description": "How the record was created (FORM, IMPORT, API, CRM_UI, INTEGRATION, …).",
+          "dataPath": "properties.hs_object_source"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level createdAt (UTC); equals the createdate property.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level updatedAt (UTC): when the record last changed; equals the last-modified property.",
+          "dataPath": "updatedAt"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "HubSpot's archived flag. Loads read live records, so it is false on every loaded row; a record that stops arriving was archived (deleted) after its last load.",
+          "dataPath": "archived"
+        }
+      }
+    },
+    "deals": {
+      "title": "Deals",
+      "overview": "Every deal with amount, pipeline, current stage, probability, close date, owner, type, forecast category, won/lost reasons and the original source. One row per deal; incremental by hs_lastmodifieddate, so stage moves and amount changes are picked up daily. Pipeline value, bookings, win rate, sales cycle and owner performance are all read from this table joined to stages and owners.",
+      "destinationName": "hubspot_deals",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/crm/v3/objects/deals/search",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "filterGroups": [
+            {
+              "filters": [
+                {
+                  "propertyName": "hs_lastmodifieddate",
+                  "operator": "BETWEEN",
+                  "value": "0",
+                  "highValue": "0"
+                }
+              ]
+            }
+          ],
+          "properties": [
+            "dealname",
+            "amount",
+            "amount_in_home_currency",
+            "deal_currency_code",
+            "pipeline",
+            "dealstage",
+            "hs_deal_stage_probability",
+            "hs_is_closed",
+            "hs_is_closed_won",
+            "hs_is_closed_lost",
+            "hs_closed_amount",
+            "hs_forecast_amount",
+            "hs_projected_amount",
+            "hs_manual_forecast_category",
+            "dealtype",
+            "closedate",
+            "createdate",
+            "hs_lastmodifieddate",
+            "hs_v2_date_entered_current_stage",
+            "hs_v2_time_in_current_stage",
+            "hs_days_to_close",
+            "hubspot_owner_id",
+            "hs_created_by_user_id",
+            "closed_won_reason",
+            "closed_lost_reason",
+            "hs_analytics_source",
+            "hs_analytics_source_data_1",
+            "hs_analytics_source_data_2",
+            "hs_campaign",
+            "num_associated_contacts",
+            "hs_num_of_associated_line_items",
+            "num_notes",
+            "notes_last_contacted",
+            "hs_latest_meeting_activity",
+            "hs_next_step",
+            "hs_priority",
+            "hs_deal_score",
+            "hs_mrr",
+            "hs_arr",
+            "hs_tcv",
+            "hs_acv",
+            "description"
+          ],
+          "sorts": [
+            {
+              "propertyName": "hs_lastmodifieddate",
+              "direction": "ASCENDING"
+            }
+          ],
+          "limit": 100
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        },
+        "inject": {
+          "into": "body",
+          "path": [
+            "after"
+          ]
+        }
+      },
+      "incremental": {
+        "strategy": "range",
+        "request": {
+          "into": "body",
+          "startPath": [
+            "filterGroups",
+            "0",
+            "filters",
+            "0",
+            "value"
+          ],
+          "endPath": [
+            "filterGroups",
+            "0",
+            "filters",
+            "0",
+            "highValue"
+          ],
+          "format": "x"
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "HubSpot object id of the deal (hs_object_id), unique in the account. Primary key."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector; lets several HubSpot accounts share one table."
+        },
+        "dealname": {
+          "type": "string",
+          "description": "Deal name.",
+          "dataPath": "properties.dealname"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Deal amount in the deal's currency. Pipeline value is SUM(amount) over open deals; bookings is SUM(amount) over closed-won deals by closedate.",
+          "dataPath": "properties.amount"
+        },
+        "amount_in_home_currency": {
+          "type": "number",
+          "description": "Deal amount converted to the account's home currency.",
+          "dataPath": "properties.amount_in_home_currency"
+        },
+        "deal_currency_code": {
+          "type": "string",
+          "description": "ISO currency code of amount.",
+          "dataPath": "properties.deal_currency_code"
+        },
+        "pipeline": {
+          "type": "string",
+          "description": "Pipeline id; joins hubspot_deal_pipelines.id.",
+          "dataPath": "properties.pipeline"
+        },
+        "dealstage": {
+          "type": "string",
+          "description": "Current stage id; joins hubspot_deal_pipeline_stages.id for the label, order and win probability.",
+          "dataPath": "properties.dealstage"
+        },
+        "hs_deal_stage_probability": {
+          "type": "number",
+          "description": "Win probability of the current stage (0–1) as configured on the pipeline.",
+          "dataPath": "properties.hs_deal_stage_probability"
+        },
+        "hs_is_closed": {
+          "type": "boolean",
+          "description": "true when the deal is in a closed stage (won or lost).",
+          "dataPath": "properties.hs_is_closed"
+        },
+        "hs_is_closed_won": {
+          "type": "boolean",
+          "description": "true when the deal is closed won.",
+          "dataPath": "properties.hs_is_closed_won"
+        },
+        "hs_is_closed_lost": {
+          "type": "boolean",
+          "description": "true when the deal is closed lost.",
+          "dataPath": "properties.hs_is_closed_lost"
+        },
+        "hs_closed_amount": {
+          "type": "number",
+          "description": "Amount counted as closed won (0 for open and lost deals).",
+          "dataPath": "properties.hs_closed_amount"
+        },
+        "hs_forecast_amount": {
+          "type": "number",
+          "description": "Weighted amount: amount × forecast probability.",
+          "dataPath": "properties.hs_forecast_amount"
+        },
+        "hs_projected_amount": {
+          "type": "number",
+          "description": "Amount × stage probability for open deals.",
+          "dataPath": "properties.hs_projected_amount"
+        },
+        "hs_manual_forecast_category": {
+          "type": "string",
+          "description": "Forecast category set by the rep: OMIT, PIPELINE, BEST_CASE, COMMIT, CLOSED.",
+          "dataPath": "properties.hs_manual_forecast_category"
+        },
+        "dealtype": {
+          "type": "string",
+          "description": "newbusiness or existingbusiness.",
+          "dataPath": "properties.dealtype"
+        },
+        "closedate": {
+          "type": "datetime",
+          "description": "Expected close date for open deals, actual close date once closed. Bookings are dated by this field.",
+          "dataPath": "properties.closedate"
+        },
+        "createdate": {
+          "type": "datetime",
+          "description": "When the deal was created. Pipeline created and sales velocity start here.",
+          "dataPath": "properties.createdate"
+        },
+        "hs_lastmodifieddate": {
+          "type": "datetime",
+          "description": "When any deal property last changed. The incremental filter for this table.",
+          "dataPath": "properties.hs_lastmodifieddate"
+        },
+        "hs_v2_date_entered_current_stage": {
+          "type": "datetime",
+          "description": "When the deal entered its current stage; days in stage = now minus this.",
+          "dataPath": "properties.hs_v2_date_entered_current_stage"
+        },
+        "hs_v2_time_in_current_stage": {
+          "type": "integer",
+          "description": "Milliseconds the deal has spent in its current stage, as HubSpot computes it.",
+          "dataPath": "properties.hs_v2_time_in_current_stage"
+        },
+        "hs_days_to_close": {
+          "type": "integer",
+          "description": "Days from createdate to closedate (sales cycle length) as HubSpot computes it.",
+          "dataPath": "properties.hs_days_to_close"
+        },
+        "hubspot_owner_id": {
+          "type": "string",
+          "description": "Deal owner (rep); joins hubspot_owners.id. Owner performance is deals and amounts grouped by this field.",
+          "dataPath": "properties.hubspot_owner_id"
+        },
+        "hs_created_by_user_id": {
+          "type": "string",
+          "description": "HubSpot user who created the deal.",
+          "dataPath": "properties.hs_created_by_user_id"
+        },
+        "closed_won_reason": {
+          "type": "string",
+          "description": "Free-text or picklist reason the deal was won.",
+          "dataPath": "properties.closed_won_reason"
+        },
+        "closed_lost_reason": {
+          "type": "string",
+          "description": "Free-text or picklist reason the deal was lost.",
+          "dataPath": "properties.closed_lost_reason"
+        },
+        "hs_analytics_source": {
+          "type": "string",
+          "description": "Original traffic source of the deal's first associated contact: where the deal came from.",
+          "dataPath": "properties.hs_analytics_source"
+        },
+        "hs_analytics_source_data_1": {
+          "type": "string",
+          "description": "Original source drill-down 1.",
+          "dataPath": "properties.hs_analytics_source_data_1"
+        },
+        "hs_analytics_source_data_2": {
+          "type": "string",
+          "description": "Original source drill-down 2.",
+          "dataPath": "properties.hs_analytics_source_data_2"
+        },
+        "hs_campaign": {
+          "type": "string",
+          "description": "Marketing campaign id associated with the deal.",
+          "dataPath": "properties.hs_campaign"
+        },
+        "num_associated_contacts": {
+          "type": "integer",
+          "description": "Number of contacts on the deal.",
+          "dataPath": "properties.num_associated_contacts"
+        },
+        "hs_num_of_associated_line_items": {
+          "type": "integer",
+          "description": "Number of line items on the deal.",
+          "dataPath": "properties.hs_num_of_associated_line_items"
+        },
+        "num_notes": {
+          "type": "integer",
+          "description": "Number of sales activities logged on the deal.",
+          "dataPath": "properties.num_notes"
+        },
+        "notes_last_contacted": {
+          "type": "datetime",
+          "description": "Last time a contact on this deal was contacted.",
+          "dataPath": "properties.notes_last_contacted"
+        },
+        "hs_latest_meeting_activity": {
+          "type": "datetime",
+          "description": "Latest meeting activity on the deal.",
+          "dataPath": "properties.hs_latest_meeting_activity"
+        },
+        "hs_next_step": {
+          "type": "string",
+          "description": "Next step typed by the rep.",
+          "dataPath": "properties.hs_next_step"
+        },
+        "hs_priority": {
+          "type": "string",
+          "description": "Priority: low, medium, high.",
+          "dataPath": "properties.hs_priority"
+        },
+        "hs_deal_score": {
+          "type": "number",
+          "description": "HubSpot's deal score (Sales Hub Enterprise).",
+          "dataPath": "properties.hs_deal_score"
+        },
+        "hs_mrr": {
+          "type": "number",
+          "description": "Monthly recurring revenue from the deal's recurring line items.",
+          "dataPath": "properties.hs_mrr"
+        },
+        "hs_arr": {
+          "type": "number",
+          "description": "Annual recurring revenue from the deal's recurring line items.",
+          "dataPath": "properties.hs_arr"
+        },
+        "hs_tcv": {
+          "type": "number",
+          "description": "Total contract value from line items.",
+          "dataPath": "properties.hs_tcv"
+        },
+        "hs_acv": {
+          "type": "number",
+          "description": "Annual contract value from line items.",
+          "dataPath": "properties.hs_acv"
+        },
+        "description": {
+          "type": "string",
+          "description": "Deal description.",
+          "dataPath": "properties.description"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level createdAt (UTC); equals the createdate property.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level updatedAt (UTC): when the record last changed; equals the last-modified property.",
+          "dataPath": "updatedAt"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "HubSpot's archived flag. Loads read live records, so it is false on every loaded row; a record that stops arriving was archived (deleted) after its last load.",
+          "dataPath": "archived"
+        }
+      }
+    },
+    "tickets": {
+      "title": "Tickets",
+      "overview": "Every support ticket with pipeline, status, priority, category, channel, owner and the time-to-close and time-to-first-reply HubSpot computes. Incremental by hs_lastmodifieddate.",
+      "destinationName": "hubspot_tickets",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/crm/v3/objects/tickets/search",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "filterGroups": [
+            {
+              "filters": [
+                {
+                  "propertyName": "hs_lastmodifieddate",
+                  "operator": "BETWEEN",
+                  "value": "0",
+                  "highValue": "0"
+                }
+              ]
+            }
+          ],
+          "properties": [
+            "subject",
+            "content",
+            "hs_pipeline",
+            "hs_pipeline_stage",
+            "hs_ticket_priority",
+            "hs_ticket_category",
+            "source_type",
+            "hubspot_owner_id",
+            "createdate",
+            "hs_lastmodifieddate",
+            "closed_date",
+            "time_to_close",
+            "time_to_first_agent_reply",
+            "hs_resolution",
+            "hs_num_times_contacted",
+            "hs_object_source"
+          ],
+          "sorts": [
+            {
+              "propertyName": "hs_lastmodifieddate",
+              "direction": "ASCENDING"
+            }
+          ],
+          "limit": 100
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        },
+        "inject": {
+          "into": "body",
+          "path": [
+            "after"
+          ]
+        }
+      },
+      "incremental": {
+        "strategy": "range",
+        "request": {
+          "into": "body",
+          "startPath": [
+            "filterGroups",
+            "0",
+            "filters",
+            "0",
+            "value"
+          ],
+          "endPath": [
+            "filterGroups",
+            "0",
+            "filters",
+            "0",
+            "highValue"
+          ],
+          "format": "x"
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "HubSpot object id of the ticket (hs_object_id), unique in the account. Primary key."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector; lets several HubSpot accounts share one table."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Ticket subject.",
+          "dataPath": "properties.subject"
+        },
+        "content": {
+          "type": "string",
+          "description": "Ticket description.",
+          "dataPath": "properties.content"
+        },
+        "hs_pipeline": {
+          "type": "string",
+          "description": "Ticket pipeline id; joins hubspot_ticket_pipelines.id.",
+          "dataPath": "properties.hs_pipeline"
+        },
+        "hs_pipeline_stage": {
+          "type": "string",
+          "description": "Current ticket status (stage) id; joins hubspot_ticket_pipeline_stages.id.",
+          "dataPath": "properties.hs_pipeline_stage"
+        },
+        "hs_ticket_priority": {
+          "type": "string",
+          "description": "Priority: LOW, MEDIUM, HIGH, URGENT.",
+          "dataPath": "properties.hs_ticket_priority"
+        },
+        "hs_ticket_category": {
+          "type": "string",
+          "description": "Category: PRODUCT_ISSUE, BILLING_ISSUE, FEATURE_REQUEST, GENERAL_INQUIRY or custom.",
+          "dataPath": "properties.hs_ticket_category"
+        },
+        "source_type": {
+          "type": "string",
+          "description": "Channel the ticket came from: CHAT, EMAIL, FORM, PHONE.",
+          "dataPath": "properties.source_type"
+        },
+        "hubspot_owner_id": {
+          "type": "string",
+          "description": "Agent who owns the ticket; joins hubspot_owners.id.",
+          "dataPath": "properties.hubspot_owner_id"
+        },
+        "createdate": {
+          "type": "datetime",
+          "description": "When the ticket was created.",
+          "dataPath": "properties.createdate"
+        },
+        "hs_lastmodifieddate": {
+          "type": "datetime",
+          "description": "When any ticket property last changed. The incremental filter for this table.",
+          "dataPath": "properties.hs_lastmodifieddate"
+        },
+        "closed_date": {
+          "type": "datetime",
+          "description": "When the ticket was closed.",
+          "dataPath": "properties.closed_date"
+        },
+        "time_to_close": {
+          "type": "integer",
+          "description": "Milliseconds from creation to close, as HubSpot computes it.",
+          "dataPath": "properties.time_to_close"
+        },
+        "time_to_first_agent_reply": {
+          "type": "integer",
+          "description": "Milliseconds from creation to the first agent reply.",
+          "dataPath": "properties.time_to_first_agent_reply"
+        },
+        "hs_resolution": {
+          "type": "string",
+          "description": "Resolution picked at close.",
+          "dataPath": "properties.hs_resolution"
+        },
+        "hs_num_times_contacted": {
+          "type": "integer",
+          "description": "Number of times the customer was contacted on this ticket.",
+          "dataPath": "properties.hs_num_times_contacted"
+        },
+        "hs_object_source": {
+          "type": "string",
+          "description": "How the ticket was created.",
+          "dataPath": "properties.hs_object_source"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level createdAt (UTC); equals the createdate property.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level updatedAt (UTC): when the record last changed; equals the last-modified property.",
+          "dataPath": "updatedAt"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "HubSpot's archived flag. Loads read live records, so it is false on every loaded row; a record that stops arriving was archived (deleted) after its last load.",
+          "dataPath": "archived"
+        }
+      }
+    },
+    "owners": {
+      "title": "Owners",
+      "overview": "Every active owner (user who can own records) with name, e-mail and team membership. The lookup behind hubspot_owner_id on contacts, companies, deals, tickets and activities. Full refresh on every run.",
+      "destinationName": "hubspot_owners",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/owners",
+        "queryParameters": {
+          "limit": "100"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Owner id. Primary key; hubspot_owner_id on every object joins it."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector."
+        },
+        "email": {
+          "type": "string",
+          "description": "Owner's e-mail (the HubSpot user login)."
+        },
+        "first_name": {
+          "type": "string",
+          "description": "First name.",
+          "dataPath": "firstName"
+        },
+        "last_name": {
+          "type": "string",
+          "description": "Last name.",
+          "dataPath": "lastName"
+        },
+        "user_id": {
+          "type": "integer",
+          "description": "HubSpot user id behind the owner.",
+          "dataPath": "userId"
+        },
+        "owner_type": {
+          "type": "string",
+          "description": "PERSON or QUEUE.",
+          "dataPath": "type"
+        },
+        "teams": {
+          "type": "array",
+          "description": "Teams the owner belongs to, as a JSON array of {id, name, primary}.",
+          "dataPath": "teams"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level createdAt (UTC); equals the createdate property.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level updatedAt (UTC): when the record last changed; equals the last-modified property.",
+          "dataPath": "updatedAt"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "HubSpot's archived flag. Loads read live records, so it is false on every loaded row; a record that stops arriving was archived (deleted) after its last load.",
+          "dataPath": "archived"
+        }
+      }
+    },
+    "deal_pipelines": {
+      "title": "Deal pipelines",
+      "overview": "Every deals pipeline in the account: id, label and order. Full refresh on every run.",
+      "destinationName": "hubspot_deal_pipelines",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/pipelines/deals"
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Pipeline id. Primary key."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector."
+        },
+        "label": {
+          "type": "string",
+          "description": "Pipeline name."
+        },
+        "display_order": {
+          "type": "integer",
+          "description": "Position of the pipeline in HubSpot's list.",
+          "dataPath": "displayOrder"
+        },
+        "stage_count": {
+          "type": "integer",
+          "description": "Number of stages (counted from the stages array).",
+          "dataPath": "stages.length"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "true when the pipeline was deleted.",
+          "dataPath": "archived"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "When the pipeline was created.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "When the pipeline last changed.",
+          "dataPath": "updatedAt"
+        }
+      }
+    },
+    "deal_pipeline_stages": {
+      "title": "Deal pipeline stages",
+      "overview": "Every stage of every deals pipeline with its label, order and (for deals) win probability. Loaded per pipeline; stage ids are unique in the account, so deals.dealstage joins id directly. Full refresh on every run.",
+      "destinationName": "hubspot_deal_pipeline_stages",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/pipelines/deals/{{ stream_slice.pipeline_id }}/stages"
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "request": {
+            "method": "GET",
+            "path": "/crm/v3/pipelines/deals"
+          },
+          "recordPath": [
+            "results"
+          ],
+          "key": "id"
+        },
+        "partitionField": "pipeline_id"
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stage id, unique in the account. Primary key; deals.dealstage joins it."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector."
+        },
+        "label": {
+          "type": "string",
+          "description": "Stage name as shown in HubSpot."
+        },
+        "display_order": {
+          "type": "integer",
+          "description": "Position of the stage in its pipeline, 0 first.",
+          "dataPath": "displayOrder"
+        },
+        "is_closed": {
+          "type": "boolean",
+          "description": "true for the closed stages (won and lost for deals, closed for tickets).",
+          "dataPath": "metadata.isClosed"
+        },
+        "probability": {
+          "type": "number",
+          "description": "Win probability of the stage, 0–1 (deal pipelines only; 1.0 = closed won, 0.0 = closed lost).",
+          "dataPath": "metadata.probability"
+        },
+        "ticket_state": {
+          "type": "string",
+          "description": "OPEN or CLOSED (ticket pipelines only).",
+          "dataPath": "metadata.ticketState"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "true when the stage was removed from the pipeline.",
+          "dataPath": "archived"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "When the stage was created.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "When the stage last changed.",
+          "dataPath": "updatedAt"
+        }
+      }
+    },
+    "ticket_pipelines": {
+      "title": "Ticket pipelines",
+      "overview": "Every tickets pipeline in the account: id, label and order. Full refresh on every run.",
+      "destinationName": "hubspot_ticket_pipelines",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/pipelines/tickets"
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Pipeline id. Primary key."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector."
+        },
+        "label": {
+          "type": "string",
+          "description": "Pipeline name."
+        },
+        "display_order": {
+          "type": "integer",
+          "description": "Position of the pipeline in HubSpot's list.",
+          "dataPath": "displayOrder"
+        },
+        "stage_count": {
+          "type": "integer",
+          "description": "Number of stages (counted from the stages array).",
+          "dataPath": "stages.length"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "true when the pipeline was deleted.",
+          "dataPath": "archived"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "When the pipeline was created.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "When the pipeline last changed.",
+          "dataPath": "updatedAt"
+        }
+      }
+    },
+    "ticket_pipeline_stages": {
+      "title": "Ticket pipeline stages",
+      "overview": "Every stage of every tickets pipeline with its label, order and (for deals) win probability. Loaded per pipeline; stage ids are unique in the account, so tickets.hs_pipeline_stage joins id directly. Full refresh on every run.",
+      "destinationName": "hubspot_ticket_pipeline_stages",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/pipelines/tickets/{{ stream_slice.pipeline_id }}/stages"
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "request": {
+            "method": "GET",
+            "path": "/crm/v3/pipelines/tickets"
+          },
+          "recordPath": [
+            "results"
+          ],
+          "key": "id"
+        },
+        "partitionField": "pipeline_id"
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Stage id, unique in the account. Primary key; tickets.hs_pipeline_stage joins it."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector."
+        },
+        "label": {
+          "type": "string",
+          "description": "Stage name as shown in HubSpot."
+        },
+        "display_order": {
+          "type": "integer",
+          "description": "Position of the stage in its pipeline, 0 first.",
+          "dataPath": "displayOrder"
+        },
+        "is_closed": {
+          "type": "boolean",
+          "description": "true for the closed stages (won and lost for deals, closed for tickets).",
+          "dataPath": "metadata.isClosed"
+        },
+        "probability": {
+          "type": "number",
+          "description": "Win probability of the stage, 0–1 (deal pipelines only; 1.0 = closed won, 0.0 = closed lost).",
+          "dataPath": "metadata.probability"
+        },
+        "ticket_state": {
+          "type": "string",
+          "description": "OPEN or CLOSED (ticket pipelines only).",
+          "dataPath": "metadata.ticketState"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "true when the stage was removed from the pipeline.",
+          "dataPath": "archived"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "When the stage was created.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "When the stage last changed.",
+          "dataPath": "updatedAt"
+        }
+      }
+    },
+    "products": {
+      "title": "Products",
+      "overview": "The product library: every product with price, SKU, cost and billing period. Full refresh on every run.",
+      "destinationName": "hubspot_products",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/objects/products",
+        "queryParameters": {
+          "limit": "100",
+          "properties": "name,description,price,hs_sku,hs_cost_of_goods_sold,hs_product_type,hs_recurring_billing_period,recurringbillingfrequency,createdate,hs_lastmodifieddate,hs_url"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "HubSpot object id of the products (hs_object_id), unique in the account. Primary key."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector; lets several HubSpot accounts share one table."
+        },
+        "name": {
+          "type": "string",
+          "description": "Product name.",
+          "dataPath": "properties.name"
+        },
+        "description": {
+          "type": "string",
+          "description": "Product description.",
+          "dataPath": "properties.description"
+        },
+        "price": {
+          "type": "number",
+          "description": "Unit list price.",
+          "dataPath": "properties.price"
+        },
+        "hs_sku": {
+          "type": "string",
+          "description": "SKU; the join to the product catalogue in Shopify, Stripe or QuickBooks.",
+          "dataPath": "properties.hs_sku"
+        },
+        "hs_cost_of_goods_sold": {
+          "type": "number",
+          "description": "Unit cost of goods sold, when entered.",
+          "dataPath": "properties.hs_cost_of_goods_sold"
+        },
+        "hs_product_type": {
+          "type": "string",
+          "description": "inventory, non-inventory or service.",
+          "dataPath": "properties.hs_product_type"
+        },
+        "hs_recurring_billing_period": {
+          "type": "string",
+          "description": "Billing period for recurring products as an ISO 8601 duration (P1M, P12M).",
+          "dataPath": "properties.hs_recurring_billing_period"
+        },
+        "recurringbillingfrequency": {
+          "type": "string",
+          "description": "Billing frequency: monthly, quarterly, annually and others.",
+          "dataPath": "properties.recurringbillingfrequency"
+        },
+        "createdate": {
+          "type": "datetime",
+          "description": "When the product was created.",
+          "dataPath": "properties.createdate"
+        },
+        "hs_lastmodifieddate": {
+          "type": "datetime",
+          "description": "When any product property last changed.",
+          "dataPath": "properties.hs_lastmodifieddate"
+        },
+        "hs_url": {
+          "type": "string",
+          "description": "Product URL.",
+          "dataPath": "properties.hs_url"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level createdAt (UTC); equals the createdate property.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level updatedAt (UTC): when the record last changed; equals the last-modified property.",
+          "dataPath": "updatedAt"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "HubSpot's archived flag. Loads read live records, so it is false on every loaded row; a record that stops arriving was archived (deleted) after its last load.",
+          "dataPath": "archived"
+        }
+      }
+    },
+    "line_items": {
+      "title": "Line items",
+      "overview": "Every line item on every deal: product, quantity, price, discount, amount and recurring-revenue values, with the deal it belongs to from the association. Deal amount by product and MRR by product come from here. Full refresh on every run.",
+      "destinationName": "hubspot_line_items",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/objects/line_items",
+        "queryParameters": {
+          "limit": "100",
+          "properties": "name,hs_product_id,hs_sku,quantity,price,amount,discount,hs_discount_percentage,hs_total_discount,hs_line_item_currency_code,hs_recurring_billing_period,recurringbillingfrequency,hs_term_in_months,hs_mrr,hs_arr,hs_tcv,hs_acv,hs_position_on_quote,createdate,hs_lastmodifieddate",
+          "associations": "deals"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "HubSpot object id of the line items (hs_object_id), unique in the account. Primary key."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector; lets several HubSpot accounts share one table."
+        },
+        "name": {
+          "type": "string",
+          "description": "Line item name (product name at the time of adding).",
+          "dataPath": "properties.name"
+        },
+        "hs_product_id": {
+          "type": "string",
+          "description": "Product this line was created from; joins hubspot_products.id.",
+          "dataPath": "properties.hs_product_id"
+        },
+        "hs_sku": {
+          "type": "string",
+          "description": "SKU copied from the product.",
+          "dataPath": "properties.hs_sku"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Quantity.",
+          "dataPath": "properties.quantity"
+        },
+        "price": {
+          "type": "number",
+          "description": "Unit price on the line.",
+          "dataPath": "properties.price"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Net amount of the line (quantity × price minus discount).",
+          "dataPath": "properties.amount"
+        },
+        "discount": {
+          "type": "number",
+          "description": "Absolute discount on the line.",
+          "dataPath": "properties.discount"
+        },
+        "hs_discount_percentage": {
+          "type": "number",
+          "description": "Percentage discount on the line.",
+          "dataPath": "properties.hs_discount_percentage"
+        },
+        "hs_total_discount": {
+          "type": "number",
+          "description": "Total discount on the line.",
+          "dataPath": "properties.hs_total_discount"
+        },
+        "hs_line_item_currency_code": {
+          "type": "string",
+          "description": "ISO currency code of the line.",
+          "dataPath": "properties.hs_line_item_currency_code"
+        },
+        "hs_recurring_billing_period": {
+          "type": "string",
+          "description": "Billing period of a recurring line as an ISO 8601 duration.",
+          "dataPath": "properties.hs_recurring_billing_period"
+        },
+        "recurringbillingfrequency": {
+          "type": "string",
+          "description": "Billing frequency of a recurring line.",
+          "dataPath": "properties.recurringbillingfrequency"
+        },
+        "hs_term_in_months": {
+          "type": "integer",
+          "description": "Contract term in months for recurring lines.",
+          "dataPath": "properties.hs_term_in_months"
+        },
+        "hs_mrr": {
+          "type": "number",
+          "description": "Monthly recurring revenue of the line.",
+          "dataPath": "properties.hs_mrr"
+        },
+        "hs_arr": {
+          "type": "number",
+          "description": "Annual recurring revenue of the line.",
+          "dataPath": "properties.hs_arr"
+        },
+        "hs_tcv": {
+          "type": "number",
+          "description": "Total contract value of the line.",
+          "dataPath": "properties.hs_tcv"
+        },
+        "hs_acv": {
+          "type": "number",
+          "description": "Annual contract value of the line.",
+          "dataPath": "properties.hs_acv"
+        },
+        "hs_position_on_quote": {
+          "type": "integer",
+          "description": "Order of the line on the deal or quote.",
+          "dataPath": "properties.hs_position_on_quote"
+        },
+        "createdate": {
+          "type": "datetime",
+          "description": "When the line was created.",
+          "dataPath": "properties.createdate"
+        },
+        "hs_lastmodifieddate": {
+          "type": "datetime",
+          "description": "When the line last changed.",
+          "dataPath": "properties.hs_lastmodifieddate"
+        },
+        "deal_id": {
+          "type": "string",
+          "description": "The deal this line item belongs to (first associated deal; a line item belongs to one deal). Joins hubspot_deals.id.",
+          "dataPath": "associations.deals.results.0.id"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level createdAt (UTC); equals the createdate property.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level updatedAt (UTC): when the record last changed; equals the last-modified property.",
+          "dataPath": "updatedAt"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "HubSpot's archived flag. Loads read live records, so it is false on every loaded row; a record that stops arriving was archived (deleted) after its last load.",
+          "dataPath": "archived"
+        }
+      }
+    },
+    "contact_associations": {
+      "title": "Contact associations",
+      "overview": "The contact → company links: for every contact, the companies it is associated with. first_company_id is the company HubSpot lists first (the primary company in practice); company_associations holds all of them as a JSON array of {id, type}. Full refresh on every run; one row per contact.",
+      "destinationName": "hubspot_contact_associations",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/objects/contacts",
+        "queryParameters": {
+          "limit": "100",
+          "properties": "email",
+          "associations": "companies"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Contact id. Primary key; joins hubspot_contacts.id."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector."
+        },
+        "email": {
+          "type": "string",
+          "description": "Contact e-mail, repeated here so the link table is readable on its own.",
+          "dataPath": "properties.email"
+        },
+        "first_company_id": {
+          "type": "string",
+          "description": "The first associated company (HubSpot lists the primary company first). Joins hubspot_companies.id.",
+          "dataPath": "associations.companies.results.0.id"
+        },
+        "company_associations": {
+          "type": "array",
+          "description": "All associated companies as a JSON array of {id, type}; type contact_to_company is the primary link, contact_to_company_unlabeled the others.",
+          "dataPath": "associations.companies.results"
+        }
+      }
+    },
+    "deal_associations": {
+      "title": "Deal associations",
+      "overview": "The deal → contact, deal → company and deal → line item links, one row per deal. first_contact_id and first_company_id give the primary contact and company; the *_associations arrays hold every link as JSON. Deals joined to companies and contacts (and from there to traffic source and ad spend) go through this table. Full refresh on every run.",
+      "destinationName": "hubspot_deal_associations",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/objects/deals",
+        "queryParameters": {
+          "limit": "100",
+          "properties": "dealname",
+          "associations": "contacts,companies,line_items"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Deal id. Primary key; joins hubspot_deals.id."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector."
+        },
+        "dealname": {
+          "type": "string",
+          "description": "Deal name, repeated so the link table is readable on its own.",
+          "dataPath": "properties.dealname"
+        },
+        "first_contact_id": {
+          "type": "string",
+          "description": "The first associated contact. Joins hubspot_contacts.id.",
+          "dataPath": "associations.contacts.results.0.id"
+        },
+        "contact_associations": {
+          "type": "array",
+          "description": "All associated contacts as a JSON array of {id, type}.",
+          "dataPath": "associations.contacts.results"
+        },
+        "first_company_id": {
+          "type": "string",
+          "description": "The first associated company (the primary company). Joins hubspot_companies.id.",
+          "dataPath": "associations.companies.results.0.id"
+        },
+        "company_associations": {
+          "type": "array",
+          "description": "All associated companies as a JSON array of {id, type}.",
+          "dataPath": "associations.companies.results"
+        },
+        "line_item_associations": {
+          "type": "array",
+          "description": "All line items of the deal as a JSON array of {id, type}; joins hubspot_line_items.id.",
+          "dataPath": "associations.line_items.results"
+        }
+      }
+    },
+    "ticket_associations": {
+      "title": "Ticket associations",
+      "overview": "The ticket → contact, ticket → company and ticket → deal links, one row per ticket. Full refresh on every run.",
+      "destinationName": "hubspot_ticket_associations",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/objects/tickets",
+        "queryParameters": {
+          "limit": "100",
+          "properties": "subject",
+          "associations": "contacts,companies,deals"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Ticket id. Primary key; joins hubspot_tickets.id."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Ticket subject, repeated so the link table is readable on its own.",
+          "dataPath": "properties.subject"
+        },
+        "first_contact_id": {
+          "type": "string",
+          "description": "The first associated contact. Joins hubspot_contacts.id.",
+          "dataPath": "associations.contacts.results.0.id"
+        },
+        "contact_associations": {
+          "type": "array",
+          "description": "All associated contacts as a JSON array of {id, type}.",
+          "dataPath": "associations.contacts.results"
+        },
+        "first_company_id": {
+          "type": "string",
+          "description": "The first associated company. Joins hubspot_companies.id.",
+          "dataPath": "associations.companies.results.0.id"
+        },
+        "company_associations": {
+          "type": "array",
+          "description": "All associated companies as a JSON array of {id, type}.",
+          "dataPath": "associations.companies.results"
+        },
+        "first_deal_id": {
+          "type": "string",
+          "description": "The first associated deal. Joins hubspot_deals.id.",
+          "dataPath": "associations.deals.results.0.id"
+        },
+        "deal_associations": {
+          "type": "array",
+          "description": "All associated deals as a JSON array of {id, type}.",
+          "dataPath": "associations.deals.results"
+        }
+      }
+    },
+    "calls": {
+      "title": "Calls",
+      "overview": "Every logged call with direction, duration, outcome and the rep, plus the contacts, deals and companies it was logged on. Activities per rep per week and touches per won deal come from the five activity tables. Full refresh on every run.",
+      "destinationName": "hubspot_calls",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/objects/calls",
+        "queryParameters": {
+          "limit": "100",
+          "properties": "hs_timestamp,hubspot_owner_id,hs_createdate,hs_lastmodifieddate,hs_activity_type,hs_call_title,hs_call_direction,hs_call_duration,hs_call_disposition,hs_call_status,hs_call_body",
+          "associations": "contacts,deals,companies"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "HubSpot object id of the calls (hs_object_id), unique in the account. Primary key."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector; lets several HubSpot accounts share one table."
+        },
+        "hs_timestamp": {
+          "type": "datetime",
+          "description": "When the activity happened (the date to report activities by).",
+          "dataPath": "properties.hs_timestamp"
+        },
+        "hubspot_owner_id": {
+          "type": "string",
+          "description": "Rep who logged or owns the activity; joins hubspot_owners.id. Activities per rep come from this field.",
+          "dataPath": "properties.hubspot_owner_id"
+        },
+        "hs_createdate": {
+          "type": "datetime",
+          "description": "When the activity record was created.",
+          "dataPath": "properties.hs_createdate"
+        },
+        "hs_lastmodifieddate": {
+          "type": "datetime",
+          "description": "When the activity record last changed.",
+          "dataPath": "properties.hs_lastmodifieddate"
+        },
+        "hs_activity_type": {
+          "type": "string",
+          "description": "Activity type picked by the rep, when the account uses activity types.",
+          "dataPath": "properties.hs_activity_type"
+        },
+        "hs_call_title": {
+          "type": "string",
+          "description": "Call title.",
+          "dataPath": "properties.hs_call_title"
+        },
+        "hs_call_direction": {
+          "type": "string",
+          "description": "INBOUND or OUTBOUND.",
+          "dataPath": "properties.hs_call_direction"
+        },
+        "hs_call_duration": {
+          "type": "integer",
+          "description": "Call duration in milliseconds.",
+          "dataPath": "properties.hs_call_duration"
+        },
+        "hs_call_disposition": {
+          "type": "string",
+          "description": "Outcome id of the call (connected, left voicemail, no answer, busy, wrong number…), an id that maps to the account's call outcomes.",
+          "dataPath": "properties.hs_call_disposition"
+        },
+        "hs_call_status": {
+          "type": "string",
+          "description": "Status: COMPLETED, BUSY, NO_ANSWER, FAILED, CANCELED, CONNECTING, IN_PROGRESS, QUEUED.",
+          "dataPath": "properties.hs_call_status"
+        },
+        "hs_call_body": {
+          "type": "string",
+          "description": "Notes typed on the call.",
+          "dataPath": "properties.hs_call_body"
+        },
+        "first_contact_id": {
+          "type": "string",
+          "description": "The first contact the activity is logged on. Joins hubspot_contacts.id.",
+          "dataPath": "associations.contacts.results.0.id"
+        },
+        "contact_associations": {
+          "type": "array",
+          "description": "All contacts the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.contacts.results"
+        },
+        "first_deal_id": {
+          "type": "string",
+          "description": "The first deal the activity is logged on. Joins hubspot_deals.id; activities per deal and per stage come from here.",
+          "dataPath": "associations.deals.results.0.id"
+        },
+        "deal_associations": {
+          "type": "array",
+          "description": "All deals the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.deals.results"
+        },
+        "first_company_id": {
+          "type": "string",
+          "description": "The first company the activity is logged on. Joins hubspot_companies.id.",
+          "dataPath": "associations.companies.results.0.id"
+        },
+        "company_associations": {
+          "type": "array",
+          "description": "All companies the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.companies.results"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level createdAt (UTC); equals the createdate property.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level updatedAt (UTC): when the record last changed; equals the last-modified property.",
+          "dataPath": "updatedAt"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "HubSpot's archived flag. Loads read live records, so it is false on every loaded row; a record that stops arriving was archived (deleted) after its last load.",
+          "dataPath": "archived"
+        }
+      }
+    },
+    "emails": {
+      "title": "Emails",
+      "overview": "Every sales e-mail logged or sent from HubSpot with subject, direction, status, addresses and the rep, plus its associations. Marketing (bulk) e-mails are in hubspot_marketing_emails. Full refresh on every run.",
+      "destinationName": "hubspot_emails",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/objects/emails",
+        "queryParameters": {
+          "limit": "100",
+          "properties": "hs_timestamp,hubspot_owner_id,hs_createdate,hs_lastmodifieddate,hs_activity_type,hs_email_subject,hs_email_direction,hs_email_status,hs_email_to_email,hs_email_from_email",
+          "associations": "contacts,deals,companies"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "HubSpot object id of the emails (hs_object_id), unique in the account. Primary key."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector; lets several HubSpot accounts share one table."
+        },
+        "hs_timestamp": {
+          "type": "datetime",
+          "description": "When the activity happened (the date to report activities by).",
+          "dataPath": "properties.hs_timestamp"
+        },
+        "hubspot_owner_id": {
+          "type": "string",
+          "description": "Rep who logged or owns the activity; joins hubspot_owners.id. Activities per rep come from this field.",
+          "dataPath": "properties.hubspot_owner_id"
+        },
+        "hs_createdate": {
+          "type": "datetime",
+          "description": "When the activity record was created.",
+          "dataPath": "properties.hs_createdate"
+        },
+        "hs_lastmodifieddate": {
+          "type": "datetime",
+          "description": "When the activity record last changed.",
+          "dataPath": "properties.hs_lastmodifieddate"
+        },
+        "hs_activity_type": {
+          "type": "string",
+          "description": "Activity type picked by the rep, when the account uses activity types.",
+          "dataPath": "properties.hs_activity_type"
+        },
+        "hs_email_subject": {
+          "type": "string",
+          "description": "E-mail subject.",
+          "dataPath": "properties.hs_email_subject"
+        },
+        "hs_email_direction": {
+          "type": "string",
+          "description": "EMAIL (sent from HubSpot), INCOMING_EMAIL or FORWARDED_EMAIL.",
+          "dataPath": "properties.hs_email_direction"
+        },
+        "hs_email_status": {
+          "type": "string",
+          "description": "Status: SENT, BOUNCED, FAILED, SCHEDULED, SENDING.",
+          "dataPath": "properties.hs_email_status"
+        },
+        "hs_email_to_email": {
+          "type": "string",
+          "description": "Recipient address (joins contacts.email).",
+          "dataPath": "properties.hs_email_to_email"
+        },
+        "hs_email_from_email": {
+          "type": "string",
+          "description": "Sender address.",
+          "dataPath": "properties.hs_email_from_email"
+        },
+        "first_contact_id": {
+          "type": "string",
+          "description": "The first contact the activity is logged on. Joins hubspot_contacts.id.",
+          "dataPath": "associations.contacts.results.0.id"
+        },
+        "contact_associations": {
+          "type": "array",
+          "description": "All contacts the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.contacts.results"
+        },
+        "first_deal_id": {
+          "type": "string",
+          "description": "The first deal the activity is logged on. Joins hubspot_deals.id; activities per deal and per stage come from here.",
+          "dataPath": "associations.deals.results.0.id"
+        },
+        "deal_associations": {
+          "type": "array",
+          "description": "All deals the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.deals.results"
+        },
+        "first_company_id": {
+          "type": "string",
+          "description": "The first company the activity is logged on. Joins hubspot_companies.id.",
+          "dataPath": "associations.companies.results.0.id"
+        },
+        "company_associations": {
+          "type": "array",
+          "description": "All companies the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.companies.results"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level createdAt (UTC); equals the createdate property.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level updatedAt (UTC): when the record last changed; equals the last-modified property.",
+          "dataPath": "updatedAt"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "HubSpot's archived flag. Loads read live records, so it is false on every loaded row; a record that stops arriving was archived (deleted) after its last load.",
+          "dataPath": "archived"
+        }
+      }
+    },
+    "meetings": {
+      "title": "Meetings",
+      "overview": "Every meeting with start, end, outcome and how it was booked, plus the rep and associations. Full refresh on every run.",
+      "destinationName": "hubspot_meetings",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/objects/meetings",
+        "queryParameters": {
+          "limit": "100",
+          "properties": "hs_timestamp,hubspot_owner_id,hs_createdate,hs_lastmodifieddate,hs_activity_type,hs_meeting_title,hs_meeting_start_time,hs_meeting_end_time,hs_meeting_outcome,hs_meeting_location,hs_meeting_source",
+          "associations": "contacts,deals,companies"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "HubSpot object id of the meetings (hs_object_id), unique in the account. Primary key."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector; lets several HubSpot accounts share one table."
+        },
+        "hs_timestamp": {
+          "type": "datetime",
+          "description": "When the activity happened (the date to report activities by).",
+          "dataPath": "properties.hs_timestamp"
+        },
+        "hubspot_owner_id": {
+          "type": "string",
+          "description": "Rep who logged or owns the activity; joins hubspot_owners.id. Activities per rep come from this field.",
+          "dataPath": "properties.hubspot_owner_id"
+        },
+        "hs_createdate": {
+          "type": "datetime",
+          "description": "When the activity record was created.",
+          "dataPath": "properties.hs_createdate"
+        },
+        "hs_lastmodifieddate": {
+          "type": "datetime",
+          "description": "When the activity record last changed.",
+          "dataPath": "properties.hs_lastmodifieddate"
+        },
+        "hs_activity_type": {
+          "type": "string",
+          "description": "Activity type picked by the rep, when the account uses activity types.",
+          "dataPath": "properties.hs_activity_type"
+        },
+        "hs_meeting_title": {
+          "type": "string",
+          "description": "Meeting title.",
+          "dataPath": "properties.hs_meeting_title"
+        },
+        "hs_meeting_start_time": {
+          "type": "datetime",
+          "description": "Meeting start.",
+          "dataPath": "properties.hs_meeting_start_time"
+        },
+        "hs_meeting_end_time": {
+          "type": "datetime",
+          "description": "Meeting end.",
+          "dataPath": "properties.hs_meeting_end_time"
+        },
+        "hs_meeting_outcome": {
+          "type": "string",
+          "description": "SCHEDULED, COMPLETED, RESCHEDULED, NO_SHOW, CANCELED.",
+          "dataPath": "properties.hs_meeting_outcome"
+        },
+        "hs_meeting_location": {
+          "type": "string",
+          "description": "Location or conference link.",
+          "dataPath": "properties.hs_meeting_location"
+        },
+        "hs_meeting_source": {
+          "type": "string",
+          "description": "CRM_UI, INTEGRATION, BIDIRECTIONAL_API, MEETINGS_PUBLIC: how the meeting was booked.",
+          "dataPath": "properties.hs_meeting_source"
+        },
+        "first_contact_id": {
+          "type": "string",
+          "description": "The first contact the activity is logged on. Joins hubspot_contacts.id.",
+          "dataPath": "associations.contacts.results.0.id"
+        },
+        "contact_associations": {
+          "type": "array",
+          "description": "All contacts the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.contacts.results"
+        },
+        "first_deal_id": {
+          "type": "string",
+          "description": "The first deal the activity is logged on. Joins hubspot_deals.id; activities per deal and per stage come from here.",
+          "dataPath": "associations.deals.results.0.id"
+        },
+        "deal_associations": {
+          "type": "array",
+          "description": "All deals the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.deals.results"
+        },
+        "first_company_id": {
+          "type": "string",
+          "description": "The first company the activity is logged on. Joins hubspot_companies.id.",
+          "dataPath": "associations.companies.results.0.id"
+        },
+        "company_associations": {
+          "type": "array",
+          "description": "All companies the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.companies.results"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level createdAt (UTC); equals the createdate property.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level updatedAt (UTC): when the record last changed; equals the last-modified property.",
+          "dataPath": "updatedAt"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "HubSpot's archived flag. Loads read live records, so it is false on every loaded row; a record that stops arriving was archived (deleted) after its last load.",
+          "dataPath": "archived"
+        }
+      }
+    },
+    "notes": {
+      "title": "Notes",
+      "overview": "Every note a rep left on a record, with the rep and associations. Full refresh on every run.",
+      "destinationName": "hubspot_notes",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/objects/notes",
+        "queryParameters": {
+          "limit": "100",
+          "properties": "hs_timestamp,hubspot_owner_id,hs_createdate,hs_lastmodifieddate,hs_activity_type,hs_note_body",
+          "associations": "contacts,deals,companies"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "HubSpot object id of the notes (hs_object_id), unique in the account. Primary key."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector; lets several HubSpot accounts share one table."
+        },
+        "hs_timestamp": {
+          "type": "datetime",
+          "description": "When the activity happened (the date to report activities by).",
+          "dataPath": "properties.hs_timestamp"
+        },
+        "hubspot_owner_id": {
+          "type": "string",
+          "description": "Rep who logged or owns the activity; joins hubspot_owners.id. Activities per rep come from this field.",
+          "dataPath": "properties.hubspot_owner_id"
+        },
+        "hs_createdate": {
+          "type": "datetime",
+          "description": "When the activity record was created.",
+          "dataPath": "properties.hs_createdate"
+        },
+        "hs_lastmodifieddate": {
+          "type": "datetime",
+          "description": "When the activity record last changed.",
+          "dataPath": "properties.hs_lastmodifieddate"
+        },
+        "hs_activity_type": {
+          "type": "string",
+          "description": "Activity type picked by the rep, when the account uses activity types.",
+          "dataPath": "properties.hs_activity_type"
+        },
+        "hs_note_body": {
+          "type": "string",
+          "description": "Note text (HTML as stored).",
+          "dataPath": "properties.hs_note_body"
+        },
+        "first_contact_id": {
+          "type": "string",
+          "description": "The first contact the activity is logged on. Joins hubspot_contacts.id.",
+          "dataPath": "associations.contacts.results.0.id"
+        },
+        "contact_associations": {
+          "type": "array",
+          "description": "All contacts the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.contacts.results"
+        },
+        "first_deal_id": {
+          "type": "string",
+          "description": "The first deal the activity is logged on. Joins hubspot_deals.id; activities per deal and per stage come from here.",
+          "dataPath": "associations.deals.results.0.id"
+        },
+        "deal_associations": {
+          "type": "array",
+          "description": "All deals the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.deals.results"
+        },
+        "first_company_id": {
+          "type": "string",
+          "description": "The first company the activity is logged on. Joins hubspot_companies.id.",
+          "dataPath": "associations.companies.results.0.id"
+        },
+        "company_associations": {
+          "type": "array",
+          "description": "All companies the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.companies.results"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level createdAt (UTC); equals the createdate property.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level updatedAt (UTC): when the record last changed; equals the last-modified property.",
+          "dataPath": "updatedAt"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "HubSpot's archived flag. Loads read live records, so it is false on every loaded row; a record that stops arriving was archived (deleted) after its last load.",
+          "dataPath": "archived"
+        }
+      }
+    },
+    "tasks": {
+      "title": "Tasks",
+      "overview": "Every task with status, priority, type and completion date, plus the rep and associations. Full refresh on every run.",
+      "destinationName": "hubspot_tasks",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/crm/v3/objects/tasks",
+        "queryParameters": {
+          "limit": "100",
+          "properties": "hs_timestamp,hubspot_owner_id,hs_createdate,hs_lastmodifieddate,hs_activity_type,hs_task_subject,hs_task_body,hs_task_status,hs_task_priority,hs_task_type,hs_task_completion_date",
+          "associations": "contacts,deals,companies"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "HubSpot object id of the tasks (hs_object_id), unique in the account. Primary key."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector; lets several HubSpot accounts share one table."
+        },
+        "hs_timestamp": {
+          "type": "datetime",
+          "description": "When the activity happened (the date to report activities by).",
+          "dataPath": "properties.hs_timestamp"
+        },
+        "hubspot_owner_id": {
+          "type": "string",
+          "description": "Rep who logged or owns the activity; joins hubspot_owners.id. Activities per rep come from this field.",
+          "dataPath": "properties.hubspot_owner_id"
+        },
+        "hs_createdate": {
+          "type": "datetime",
+          "description": "When the activity record was created.",
+          "dataPath": "properties.hs_createdate"
+        },
+        "hs_lastmodifieddate": {
+          "type": "datetime",
+          "description": "When the activity record last changed.",
+          "dataPath": "properties.hs_lastmodifieddate"
+        },
+        "hs_activity_type": {
+          "type": "string",
+          "description": "Activity type picked by the rep, when the account uses activity types.",
+          "dataPath": "properties.hs_activity_type"
+        },
+        "hs_task_subject": {
+          "type": "string",
+          "description": "Task title.",
+          "dataPath": "properties.hs_task_subject"
+        },
+        "hs_task_body": {
+          "type": "string",
+          "description": "Task notes.",
+          "dataPath": "properties.hs_task_body"
+        },
+        "hs_task_status": {
+          "type": "string",
+          "description": "NOT_STARTED, IN_PROGRESS, WAITING, COMPLETED, DEFERRED.",
+          "dataPath": "properties.hs_task_status"
+        },
+        "hs_task_priority": {
+          "type": "string",
+          "description": "NONE, LOW, MEDIUM, HIGH.",
+          "dataPath": "properties.hs_task_priority"
+        },
+        "hs_task_type": {
+          "type": "string",
+          "description": "EMAIL, CALL, TODO, LINKED_IN_MESSAGE and others.",
+          "dataPath": "properties.hs_task_type"
+        },
+        "hs_task_completion_date": {
+          "type": "datetime",
+          "description": "When the task was completed.",
+          "dataPath": "properties.hs_task_completion_date"
+        },
+        "first_contact_id": {
+          "type": "string",
+          "description": "The first contact the activity is logged on. Joins hubspot_contacts.id.",
+          "dataPath": "associations.contacts.results.0.id"
+        },
+        "contact_associations": {
+          "type": "array",
+          "description": "All contacts the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.contacts.results"
+        },
+        "first_deal_id": {
+          "type": "string",
+          "description": "The first deal the activity is logged on. Joins hubspot_deals.id; activities per deal and per stage come from here.",
+          "dataPath": "associations.deals.results.0.id"
+        },
+        "deal_associations": {
+          "type": "array",
+          "description": "All deals the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.deals.results"
+        },
+        "first_company_id": {
+          "type": "string",
+          "description": "The first company the activity is logged on. Joins hubspot_companies.id.",
+          "dataPath": "associations.companies.results.0.id"
+        },
+        "company_associations": {
+          "type": "array",
+          "description": "All companies the activity is associated with, as a JSON array of {id, type}.",
+          "dataPath": "associations.companies.results"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level createdAt (UTC); equals the createdate property.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "HubSpot's top-level updatedAt (UTC): when the record last changed; equals the last-modified property.",
+          "dataPath": "updatedAt"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "HubSpot's archived flag. Loads read live records, so it is false on every loaded row; a record that stops arriving was archived (deleted) after its last load.",
+          "dataPath": "archived"
+        }
+      }
+    },
+    "marketing_emails": {
+      "title": "Marketing emails",
+      "overview": "Every marketing (bulk) e-mail with its state, send date and lifetime statistics: sent, delivered, opens, clicks, bounces, unsubscribes and the ratios. Needs the content scope on the key; without it the request fails with 403, so leave this node out. Full refresh on every run.",
+      "destinationName": "hubspot_marketing_emails",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/marketing/v3/emails",
+        "queryParameters": {
+          "limit": "100",
+          "includeStats": "true"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "results"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursorParam": "after",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "paging",
+            "next",
+            "after"
+          ]
+        }
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "portal_id",
+          "value": "{{ parameters.PortalId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          },
+          {
+            "httpCodes": [
+              502,
+              503,
+              504
+            ],
+            "action": "RETRY"
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Marketing e-mail id. Primary key."
+        },
+        "portal_id": {
+          "type": "string",
+          "description": "Your HubSpot account (portal) id as entered in the connector."
+        },
+        "name": {
+          "type": "string",
+          "description": "Internal e-mail name."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Subject line."
+        },
+        "state": {
+          "type": "string",
+          "description": "DRAFT, PUBLISHED, SCHEDULED, AUTOMATED, AUTOMATED_DRAFT and others."
+        },
+        "email_type": {
+          "type": "string",
+          "description": "BATCH_EMAIL, AUTOMATED_EMAIL, AB_EMAIL, RSS_EMAIL and others.",
+          "dataPath": "type"
+        },
+        "publish_date": {
+          "type": "datetime",
+          "description": "When the e-mail was sent or scheduled.",
+          "dataPath": "publishDate"
+        },
+        "is_published": {
+          "type": "boolean",
+          "description": "true once sent or live.",
+          "dataPath": "isPublished"
+        },
+        "campaign_id": {
+          "type": "string",
+          "description": "Marketing campaign the e-mail belongs to.",
+          "dataPath": "campaign"
+        },
+        "campaign_name": {
+          "type": "string",
+          "description": "Campaign name.",
+          "dataPath": "campaignName"
+        },
+        "from_name": {
+          "type": "string",
+          "description": "Sender name.",
+          "dataPath": "from.fromName"
+        },
+        "sent": {
+          "type": "integer",
+          "description": "Recipients the send went to.",
+          "dataPath": "stats.counters.sent"
+        },
+        "delivered": {
+          "type": "integer",
+          "description": "Delivered recipients.",
+          "dataPath": "stats.counters.delivered"
+        },
+        "opens": {
+          "type": "integer",
+          "description": "Total opens.",
+          "dataPath": "stats.counters.open"
+        },
+        "clicks": {
+          "type": "integer",
+          "description": "Total clicks.",
+          "dataPath": "stats.counters.click"
+        },
+        "bounces": {
+          "type": "integer",
+          "description": "Bounced recipients.",
+          "dataPath": "stats.counters.bounce"
+        },
+        "unsubscribes": {
+          "type": "integer",
+          "description": "Unsubscribed recipients.",
+          "dataPath": "stats.counters.unsubscribed"
+        },
+        "spam_reports": {
+          "type": "integer",
+          "description": "Spam reports.",
+          "dataPath": "stats.counters.spamreport"
+        },
+        "replies": {
+          "type": "integer",
+          "description": "Replies.",
+          "dataPath": "stats.counters.reply"
+        },
+        "open_rate": {
+          "type": "number",
+          "description": "Opens ÷ delivered, as HubSpot reports it.",
+          "dataPath": "stats.ratios.openratio"
+        },
+        "click_rate": {
+          "type": "number",
+          "description": "Clicks ÷ delivered.",
+          "dataPath": "stats.ratios.clickratio"
+        },
+        "click_through_rate": {
+          "type": "number",
+          "description": "Clicks ÷ opens (CTOR).",
+          "dataPath": "stats.ratios.clickthroughratio"
+        },
+        "bounce_rate": {
+          "type": "number",
+          "description": "Bounces ÷ sent.",
+          "dataPath": "stats.ratios.bounceratio"
+        },
+        "unsubscribe_rate": {
+          "type": "number",
+          "description": "Unsubscribes ÷ delivered.",
+          "dataPath": "stats.ratios.unsubscribedratio"
+        },
+        "created_at": {
+          "type": "datetime",
+          "description": "When the e-mail was created.",
+          "dataPath": "createdAt"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "When the e-mail last changed.",
+          "dataPath": "updatedAt"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "true when archived.",
+          "dataPath": "archived"
+        }
+      }
+    }
+  }
+}
