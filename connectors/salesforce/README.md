@@ -93,7 +93,7 @@ Salesforce's documentation: [Supported editions and required permissions](https:
 
 ## Data model
 
-[Salesforce data model](https://github.com/ikrasovytskyi/owox-model-canvas/tree/main/bundles/salesforce): what each table means and how they join. `account` is the anchor: `contact`, `opportunity` and `case` join it on `account_id`. `opportunity_history` and `opportunity_line_item` join `opportunity` on `opportunity_id`; line items join `product` on `product_2_id` and `pricebook_entry` on `pricebook_entry_id`. `campaign_member` joins `campaign` on `campaign_id` and points to a lead or a contact. Every `owner_id` resolves in `user`.
+How the tables join: `account` is the anchor: `contact`, `opportunity` and `case` join it on `account_id`. `opportunity_history` and `opportunity_line_item` join `opportunity` on `opportunity_id`; line items join `product` on `product_2_id` and `pricebook_entry` on `pricebook_entry_id`. `campaign_member` joins `campaign` on `campaign_id` and points to a lead or a contact. Every `owner_id` resolves in `user`.
 
 ## Limits
 
