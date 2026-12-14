@@ -72,7 +72,7 @@ BigCommerce's documentation: [API accounts and OAuth scopes](https://docs.bigcom
 
 ## Data model
 
-[BigCommerce data model](https://github.com/ikrasovytskyi/owox-model-canvas/tree/main/bundles/bigcommerce): what each table means and how the tables join. `orders` is the spine: `order_products`, `order_coupons`, `order_transactions`, `order_shipping_addresses`, `order_shipments` and `refunds` join it on `order_id`. Orders join `customers` on `customer_id`, `channels` on `channel_id` and `order_statuses` on `status_id`; order lines join `products` on `product_id` and `variants` on `variant_id`.
+How the tables join: `orders` is the spine: `order_products`, `order_coupons`, `order_transactions`, `order_shipping_addresses`, `order_shipments` and `refunds` join it on `order_id`. Orders join `customers` on `customer_id`, `channels` on `channel_id` and `order_statuses` on `status_id`; order lines join `products` on `product_id` and `variants` on `variant_id`.
 
 ## Limits
 
