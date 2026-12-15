@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/bigcommerce.svg" width="28" height="28" alt=""> BigCommerce
+# <img src="../../assets/icons/bigcommerce.svg" width="28" height="28" align="absmiddle" alt=""> BigCommerce
 
 | Version | Updated | Author |
 |---|---|---|

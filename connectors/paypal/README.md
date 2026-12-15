@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/paypal.svg" width="28" height="28" alt=""> PayPal
+# <img src="../../assets/icons/paypal.svg" width="28" height="28" align="absmiddle" alt=""> PayPal
 
 | Version | Updated | Author |
 |---|---|---|

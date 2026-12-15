@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/quickbooks-online.svg" width="28" height="28" alt=""> QuickBooks Online
+# <img src="../../assets/icons/quickbooks-online.svg" width="28" height="28" align="absmiddle" alt=""> QuickBooks Online
 
 | Version | Updated | Author |
 |---|---|---|

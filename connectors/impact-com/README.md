@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/impact-com.svg" width="28" height="28" alt=""> Impact.com
+# <img src="../../assets/icons/impact-com.svg" width="28" height="28" align="absmiddle" alt=""> Impact.com
 
 | Version | Updated | Author |
 |---|---|---|

@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/klaviyo.svg" width="28" height="28" alt=""> Klaviyo
+# <img src="../../assets/icons/klaviyo.svg" width="28" height="28" align="absmiddle" alt=""> Klaviyo
 
 | Version | Updated | Author |
 |---|---|---|

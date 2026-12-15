@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/google-search-console.svg" width="28" height="28" alt=""> Google Search Console
+# <img src="../../assets/icons/google-search-console.svg" width="28" height="28" align="absmiddle" alt=""> Google Search Console
 
 | Version | Updated | Author |
 |---|---|---|

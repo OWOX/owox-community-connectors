@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/youtube-channel-data.svg" width="28" height="28" alt=""> YouTube Channel
+# <img src="../../assets/icons/youtube-channel-data.svg" width="28" height="28" align="absmiddle" alt=""> YouTube Channel
 
 | Version | Updated | Author |
 |---|---|---|

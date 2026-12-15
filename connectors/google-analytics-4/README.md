@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/google-analytics-4.svg" width="28" height="28" alt=""> Google Analytics 4
+# <img src="../../assets/icons/google-analytics-4.svg" width="28" height="28" align="absmiddle" alt=""> Google Analytics 4
 
 | Version | Updated | Author |
 |---|---|---|

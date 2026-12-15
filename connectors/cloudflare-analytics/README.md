@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/cloudflare-analytics.svg" width="28" height="28" alt=""> Cloudflare Analytics
+# <img src="../../assets/icons/cloudflare-analytics.svg" width="28" height="28" align="absmiddle" alt=""> Cloudflare Analytics
 
 | Version | Updated | Author |
 |---|---|---|

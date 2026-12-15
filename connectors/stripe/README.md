@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/stripe.svg" width="28" height="28" alt=""> Stripe
+# <img src="../../assets/icons/stripe.svg" width="28" height="28" align="absmiddle" alt=""> Stripe
 
 | Version | Updated | Author |
 |---|---|---|

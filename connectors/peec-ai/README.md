@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/peec-ai.svg" width="28" height="28" alt=""> Peec AI
+# <img src="../../assets/icons/peec-ai.svg" width="28" height="28" align="absmiddle" alt=""> Peec AI
 
 | Version | Updated | Author |
 |---|---|---|

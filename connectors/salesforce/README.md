@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/salesforce.svg" width="28" height="28" alt=""> Salesforce
+# <img src="../../assets/icons/salesforce.svg" width="28" height="28" align="absmiddle" alt=""> Salesforce
 
 | Version | Updated | Author |
 |---|---|---|
