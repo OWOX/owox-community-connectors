@@ -52,6 +52,10 @@ The refresh token has no fixed lifetime while the client is Internal or In produ
 
 Google's documentation: [Google Analytics Data API](https://developers.google.com/analytics/devguides/reporting/data/v1) and [Using OAuth 2.0 to access Google APIs](https://developers.google.com/identity/protocols/oauth2).
 
+## Data model
+
+[Google Analytics 4 in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/google-analytics-4): what each table means and how they join. `transactions_daily` joins `traffic_sources_daily` many to one on `property_id`, `date`, `channel_group`, `source`, `medium` and `campaign`. The traffic metrics of that row repeat for every transaction of the day, so do not sum them through the join.
+
 ## Limits
 
 - Data loads with a 1-day lag.

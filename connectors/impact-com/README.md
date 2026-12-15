@@ -47,6 +47,10 @@ Anyone with the pair can read your program's data, so treat the Account SID as a
 
 impact.com documentation: [Create an API key](https://integrations.impact.com/rest-apis/api-quick-start/create-an-api-key) and the [Impact Brand API reference](https://integrations.impact.com/brand-api-reference).
 
+## Data model
+
+[Impact.com in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/impact-com): what each table means and how they join. The model has no join between `partner_costs_daily` and `actions`.
+
 ## Limits
 
 - One Data Mart loads one program. For several programs, create one Data Mart for each.

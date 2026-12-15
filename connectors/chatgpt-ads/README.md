@@ -41,6 +41,10 @@ If a key leaks, delete it on the same page, create a new one and enter it in the
 
 OpenAI documentation: [Ads API overview](https://developers.openai.com/ads/api-overview).
 
+## Data model
+
+[ChatGPT Ads in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/chatgpt-ads): what each table means and how they join. `campaign_insights` is the only table: one row per campaign and day.
+
 ## Limits
 
 - Spend is in the currency of the ad account; the table does not hold the currency, so keep it next to the Data Mart.
