@@ -19,6 +19,7 @@ The logos in this folder are trademarks of their owners. They are **not** covere
 | `databricks.svg` | Databricks | owox.com product icons |
 | `duckdb.svg` | DuckDB Foundation | owox.com product icons |
 | `hubspot.svg` | HubSpot | owox.com product icons |
+| `paypal.svg` | PayPal | owox.com product icons |
 | `quickbooks-online.svg` | Intuit | owox.com product icons |
 | `slack.svg` | Salesforce (Slack) | owox.com product icons |
 | `snowflake.svg` | Snowflake | owox.com product icons |

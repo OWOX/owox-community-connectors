@@ -1,0 +1,1244 @@
+{
+  "version": "1.0",
+  "name": "PayPal",
+  "title": "PayPal",
+  "description": "Transactions, balances, disputes, invoices, billing plans and catalog products of one PayPal business account from the PayPal REST APIs. Transactions is the accounting spine: every balance-affecting row with gross, fee, running balance and event code; disputes carry the chargebacks, invoices the receivables, plans and products the subscription price list. Amounts are decimals in the row's currency, as PayPal returns them.",
+  "docUrl": "https://developer.paypal.com/docs/api/transaction-search/v1/",
+  "baseUrl": "https://api-m.paypal.com",
+  "parameters": {
+    "ClientId": {
+      "requiredType": "string",
+      "isRequired": true,
+      "label": "PayPal REST app Client ID",
+      "attributes": [
+        "SECRET"
+      ],
+      "description": "developer.paypal.com → Apps & Credentials → Live → your REST app. Transactions and balances need the Transaction Search feature on the app. Sandbox and live apps have different ids."
+    },
+    "ClientSecret": {
+      "requiredType": "string",
+      "isRequired": true,
+      "label": "PayPal REST app Secret",
+      "attributes": [
+        "SECRET"
+      ],
+      "description": "Same page as the Client ID. The connector exchanges id and secret for a Bearer token on every run (client-credentials grant); nothing else is stored."
+    },
+    "AccountId": {
+      "requiredType": "string",
+      "isRequired": false,
+      "label": "PayPal merchant account id (optional)",
+      "description": "Your merchant account id (Account settings → Business information). Stamped into account_id on every row so several PayPal accounts can share one table. Leave blank for a single account."
+    },
+    "ReimportLookbackWindow": {
+      "requiredType": "number",
+      "isRequired": true,
+      "default": 7,
+      "label": "Reimport lookback window",
+      "description": "Days each run reloads in transactions. A pending transaction (status P, such as a bank-funded payment) becomes completed (S) or a completed one is reversed (V) after the day it was initiated, and the node loads by initiation date."
+    }
+  },
+  "authentication": {
+    "type": "oauth2",
+    "tokenUrl": "https://api-m.paypal.com/v1/oauth2/token",
+    "grantType": "client_credentials",
+    "clientId": "{{ parameters.ClientId }}",
+    "clientSecret": "{{ parameters.ClientSecret }}",
+    "ttlSeconds": 28800,
+    "inject": {
+      "into": "header",
+      "name": "Authorization",
+      "format": "Bearer {{ auth.token }}"
+    }
+  },
+  "rateLimit": {
+    "requests": 10,
+    "perSeconds": 1
+  },
+  "nodes": {
+    "transactions": {
+      "title": "Transactions",
+      "overview": "Every balance-affecting movement on the PayPal account from the Transaction Search API: payments received, fees, refunds, chargebacks, holds, currency conversions and withdrawals to the bank, one row each, classified by transaction_event_code. The accounting spine: transaction_amount is gross, fee_amount is PayPal's cut (negative), their sum is net, and ending_balance is PayPal's own running balance after the row, so a day's rows reconcile to the balance they left behind. Loaded by date window on transaction_initiation_date; PayPal allows at most 31 days per request and keeps 3 years.",
+      "destinationName": "paypal_transactions",
+      "uniqueKeys": [
+        "transaction_id",
+        "transaction_event_code",
+        "transaction_currency"
+      ],
+      "incremental": {
+        "strategy": "range",
+        "request": {
+          "into": "query",
+          "startName": "start_date",
+          "endName": "end_date",
+          "format": "YYYY-MM-DDTHH:mm:ssZ"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/reporting/transactions",
+        "headers": {
+          "PayPal-Enforce-ISO8601-Format": "true"
+        },
+        "queryParameters": {
+          "fields": "all",
+          "page_size": "500",
+          "balance_affecting_records_only": "Y"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "transaction_details"
+        ]
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "transaction_id": {
+          "type": "string",
+          "description": "PayPal transaction id, 17 characters. Not unique on its own in the reporting system (a currency conversion writes two rows with one id), so the table key is transaction_id + transaction_event_code + transaction_currency.",
+          "dataPath": "transaction_info.transaction_id"
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your PayPal merchant account id as entered in the connector (Account settings → Business information); lets several PayPal accounts share one table. Empty when not set."
+        },
+        "transaction_event_code": {
+          "type": "string",
+          "description": "Five-character event code that classifies the money movement: T00xx payments received (T0006 Express Checkout, T0007 website payment, T0002 subscription payment, T0001 mass payment), T01xx fees, T02xx currency conversions, T03xx bank deposits, T04xx withdrawals to the bank, T11xx refunds and reversals (T1107 refund), T12xx adjustments and chargebacks (T1201 chargeback), T15xx and T21xx holds and releases.",
+          "dataPath": "transaction_info.transaction_event_code"
+        },
+        "transaction_status": {
+          "type": "string",
+          "description": "S completed, P pending, D denied, V reversed, F partially refunded.",
+          "dataPath": "transaction_info.transaction_status"
+        },
+        "transaction_initiation_date": {
+          "type": "datetime",
+          "description": "When the transaction was initiated (UTC). The business date: bucket revenue by this field.",
+          "dataPath": "transaction_info.transaction_initiation_date"
+        },
+        "transaction_updated_date": {
+          "type": "datetime",
+          "description": "When PayPal last updated the transaction, for example when a pending payment completed. A row whose status changes reappears in a later window and is updated in place by its key.",
+          "dataPath": "transaction_info.transaction_updated_date"
+        },
+        "transaction_amount": {
+          "type": "number",
+          "description": "Gross amount as a decimal in the row's currency (PayPal returns amounts as decimal strings); positive for money in, negative for money out (refunds, withdrawals, chargebacks).",
+          "dataPath": "transaction_info.transaction_amount.value"
+        },
+        "transaction_currency": {
+          "type": "string",
+          "description": "Three-letter ISO currency code of transaction_amount, fee_amount and the balances on this row.",
+          "dataPath": "transaction_info.transaction_amount.currency_code"
+        },
+        "fee_amount": {
+          "type": "number",
+          "description": "PayPal fee on this row as a decimal in the row's currency (PayPal returns amounts as decimal strings); negative when PayPal took a fee, positive when a fee was returned with a refund. Net = transaction_amount + fee_amount.",
+          "dataPath": "transaction_info.fee_amount.value"
+        },
+        "fee_currency": {
+          "type": "string",
+          "description": "Currency of fee_amount.",
+          "dataPath": "transaction_info.fee_amount.currency_code"
+        },
+        "ending_balance": {
+          "type": "number",
+          "description": "The PayPal balance in this currency after this row. Reconciliation check: the running sum of transaction_amount + fee_amount ordered by transaction_initiation_date equals this value.",
+          "dataPath": "transaction_info.ending_balance.value"
+        },
+        "available_balance": {
+          "type": "number",
+          "description": "The balance available for withdrawal after this row; differs from ending_balance by the amounts on hold.",
+          "dataPath": "transaction_info.available_balance.value"
+        },
+        "paypal_reference_id": {
+          "type": "string",
+          "description": "Id of the related PayPal object: the order (ODR), the original transaction (TXN, for a refund), the subscription (SUB) or the pre-approved payment (PAP). For a T0002 row this is the subscription id, which is how recurring revenue is grouped.",
+          "dataPath": "transaction_info.paypal_reference_id"
+        },
+        "paypal_reference_id_type": {
+          "type": "string",
+          "description": "ODR, TXN, SUB or PAP: what paypal_reference_id points at.",
+          "dataPath": "transaction_info.paypal_reference_id_type"
+        },
+        "paypal_account_id": {
+          "type": "string",
+          "description": "PayPal account id of the counterparty (the payer for money in, the recipient for money out).",
+          "dataPath": "transaction_info.paypal_account_id"
+        },
+        "invoice_id": {
+          "type": "string",
+          "description": "The invoice or order id the merchant sent with the payment (the store's order number for most checkouts). The join key to orders.",
+          "dataPath": "transaction_info.invoice_id"
+        },
+        "custom_field": {
+          "type": "string",
+          "description": "Merchant-provided custom text passed with the payment; stores often put the cart or customer id here.",
+          "dataPath": "transaction_info.custom_field"
+        },
+        "transaction_subject": {
+          "type": "string",
+          "description": "Subject of the payment as the payer saw it.",
+          "dataPath": "transaction_info.transaction_subject"
+        },
+        "transaction_note": {
+          "type": "string",
+          "description": "Note the payer attached to the payment.",
+          "dataPath": "transaction_info.transaction_note"
+        },
+        "protection_eligibility": {
+          "type": "string",
+          "description": "Seller protection: 01 eligible, 02 not eligible, 03 partially eligible.",
+          "dataPath": "transaction_info.protection_eligibility"
+        },
+        "instrument_type": {
+          "type": "string",
+          "description": "Funding instrument family: PayPal, credit card, debit card, bank, Pay Later.",
+          "dataPath": "transaction_info.instrument_type"
+        },
+        "instrument_sub_type": {
+          "type": "string",
+          "description": "Finer instrument: PayPal wallet, Visa, American Express, ...",
+          "dataPath": "transaction_info.instrument_sub_type"
+        },
+        "payment_method_type": {
+          "type": "string",
+          "description": "PUI (pay upon invoice), installment or mEFT when one of those PayPal methods was used; empty otherwise.",
+          "dataPath": "transaction_info.payment_method_type"
+        },
+        "sales_tax_amount": {
+          "type": "number",
+          "description": "Sales tax included in the gross as a decimal in the row's currency (PayPal returns amounts as decimal strings).",
+          "dataPath": "transaction_info.sales_tax_amount.value"
+        },
+        "shipping_amount": {
+          "type": "number",
+          "description": "Shipping included in the gross as a decimal in the row's currency (PayPal returns amounts as decimal strings).",
+          "dataPath": "transaction_info.shipping_amount.value"
+        },
+        "discount_amount": {
+          "type": "number",
+          "description": "Discount applied as a decimal in the row's currency (PayPal returns amounts as decimal strings).",
+          "dataPath": "transaction_info.discount_amount.value"
+        },
+        "tip_amount": {
+          "type": "number",
+          "description": "Tip included as a decimal in the row's currency (PayPal returns amounts as decimal strings).",
+          "dataPath": "transaction_info.tip_amount.value"
+        },
+        "insurance_amount": {
+          "type": "number",
+          "description": "Insurance included as a decimal in the row's currency (PayPal returns amounts as decimal strings).",
+          "dataPath": "transaction_info.insurance_amount.value"
+        },
+        "payer_account_id": {
+          "type": "string",
+          "description": "The payer's PayPal customer account id. The stable key for one buyer across payments.",
+          "dataPath": "payer_info.account_id"
+        },
+        "payer_email": {
+          "type": "string",
+          "description": "The payer's e-mail address. The join to customers, CRM and ad-platform conversions.",
+          "dataPath": "payer_info.email_address"
+        },
+        "payer_name": {
+          "type": "string",
+          "description": "The payer's full name as PayPal has it.",
+          "dataPath": "payer_info.payer_name.full_name"
+        },
+        "payer_given_name": {
+          "type": "string",
+          "description": "The payer's given name.",
+          "dataPath": "payer_info.payer_name.given_name"
+        },
+        "payer_surname": {
+          "type": "string",
+          "description": "The payer's surname.",
+          "dataPath": "payer_info.payer_name.surname"
+        },
+        "payer_country": {
+          "type": "string",
+          "description": "Two-letter country of the payer's PayPal account.",
+          "dataPath": "payer_info.country_code"
+        },
+        "payer_status": {
+          "type": "string",
+          "description": "Y when the payer's PayPal account is verified, N otherwise.",
+          "dataPath": "payer_info.payer_status"
+        },
+        "payer_address_status": {
+          "type": "string",
+          "description": "Y when PayPal confirmed the payer's address, N otherwise.",
+          "dataPath": "payer_info.address_status"
+        },
+        "shipping_name": {
+          "type": "string",
+          "description": "Ship-to name on the transaction.",
+          "dataPath": "shipping_info.name"
+        },
+        "shipping_country": {
+          "type": "string",
+          "description": "Ship-to country code.",
+          "dataPath": "shipping_info.address.country_code"
+        },
+        "shipping_city": {
+          "type": "string",
+          "description": "Ship-to city.",
+          "dataPath": "shipping_info.address.city"
+        },
+        "shipping_postal_code": {
+          "type": "string",
+          "description": "Ship-to postal code.",
+          "dataPath": "shipping_info.address.postal_code"
+        },
+        "cart_items": {
+          "type": "array",
+          "description": "JSON list of the cart lines PayPal recorded with the payment: item_code, item_name, item_quantity, item_unit_price, item_amount, discount_amount, tax_amounts. Unnest in SQL for revenue by product.",
+          "dataPath": "cart_info.item_details"
+        },
+        "paypal_invoice_id": {
+          "type": "string",
+          "description": "Id of the PayPal invoice this payment paid, when the payment came through PayPal Invoicing. Join to invoices.",
+          "dataPath": "cart_info.paypal_invoice_id"
+        },
+        "tax_inclusive": {
+          "type": "boolean",
+          "description": "true when the item amounts already include tax.",
+          "dataPath": "cart_info.tax_inclusive"
+        },
+        "store_id": {
+          "type": "string",
+          "description": "Store id for in-person or multi-store setups.",
+          "dataPath": "store_info.store_id"
+        },
+        "terminal_id": {
+          "type": "string",
+          "description": "Terminal id for in-person payments.",
+          "dataPath": "store_info.terminal_id"
+        }
+      }
+    },
+    "balances": {
+      "title": "Balances",
+      "overview": "A daily snapshot of the PayPal balance per currency: total, available and withheld, as of 00:00 UTC on as_of_date (the closing balance of the previous day). One row per currency per day; the cash position next to the transactions that produced it.",
+      "destinationName": "paypal_balances",
+      "uniqueKeys": [
+        "as_of_date",
+        "currency"
+      ],
+      "incremental": {
+        "strategy": "day-by-day",
+        "request": {
+          "into": "query",
+          "startName": "as_of_time",
+          "format": "YYYY-MM-DDTHH:mm:ssZ"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/reporting/balances",
+        "headers": {
+          "PayPal-Enforce-ISO8601-Format": "true"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "balances"
+        ]
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "as_of_date",
+          "value": "{{ dateWindow.start }}"
+        },
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "as_of_date": {
+          "type": "date",
+          "description": "The day of the snapshot; the balance is taken at 00:00 UTC on this date."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Three-letter ISO currency code of this balance."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your PayPal merchant account id as entered in the connector (Account settings → Business information); lets several PayPal accounts share one table. Empty when not set."
+        },
+        "primary": {
+          "type": "boolean",
+          "description": "true for the account's primary currency."
+        },
+        "total_balance": {
+          "type": "number",
+          "description": "Total balance held in this currency, including amounts on hold.",
+          "dataPath": "total_balance.value"
+        },
+        "available_balance": {
+          "type": "number",
+          "description": "Balance that can be withdrawn or spent now.",
+          "dataPath": "available_balance.value"
+        },
+        "withheld_balance": {
+          "type": "number",
+          "description": "Amount PayPal is holding (reserves, holds, pending disputes).",
+          "dataPath": "withheld_balance.value"
+        }
+      }
+    },
+    "disputes": {
+      "title": "Disputes",
+      "overview": "Every buyer dispute, inquiry and chargeback on the account with its reason, stage, status, amount and response deadlines. Loaded by the window on update_time, so a dispute that moves from OPEN to RESOLVED is updated in place. PayPal lists only disputes updated in the last 180 days, so a window older than that cannot be loaded.",
+      "destinationName": "paypal_disputes",
+      "uniqueKeys": [
+        "dispute_id"
+      ],
+      "incremental": {
+        "strategy": "range",
+        "request": {
+          "into": "query",
+          "startName": "update_time_after",
+          "endName": "update_time_before",
+          "format": "YYYY-MM-DDTHH:mm:ssZ"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/customer/disputes",
+        "queryParameters": {
+          "page_size": "50"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "items"
+        ]
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "dispute_id": {
+          "type": "string",
+          "description": "PayPal dispute id (PP-D-…)."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your PayPal merchant account id as entered in the connector (Account settings → Business information); lets several PayPal accounts share one table. Empty when not set."
+        },
+        "create_time": {
+          "type": "datetime",
+          "description": "When the dispute was opened (UTC)."
+        },
+        "update_time": {
+          "type": "datetime",
+          "description": "When the dispute last changed (UTC). The field the window filters on, so a status change reloads the row."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why the buyer disputed: MERCHANDISE_OR_SERVICE_NOT_RECEIVED, MERCHANDISE_OR_SERVICE_NOT_AS_DESCRIBED, UNAUTHORISED, CREDIT_NOT_PROCESSED, DUPLICATE_TRANSACTION, INCORRECT_AMOUNT, PAYMENT_BY_OTHER_MEANS, CANCELED_RECURRING_BILLING, PROBLEM_WITH_REMITTANCE, OTHER."
+        },
+        "status": {
+          "type": "string",
+          "description": "OPEN, WAITING_FOR_BUYER_RESPONSE, WAITING_FOR_SELLER_RESPONSE, UNDER_REVIEW, RESOLVED or OTHER."
+        },
+        "dispute_state": {
+          "type": "string",
+          "description": "The seller-side state: OPEN_INQUIRIES, REQUIRED_ACTION, REQUIRED_OTHER_PARTY_ACTION, UNDER_PAYPAL_REVIEW, APPEALABLE, RESOLVED."
+        },
+        "dispute_life_cycle_stage": {
+          "type": "string",
+          "description": "INQUIRY (a buyer question, no money moved), CHARGEBACK, PRE_ARBITRATION or ARBITRATION."
+        },
+        "dispute_channel": {
+          "type": "string",
+          "description": "INTERNAL (opened in PayPal), EXTERNAL (a card issuer chargeback) or ALERT."
+        },
+        "dispute_amount": {
+          "type": "number",
+          "description": "Amount in dispute as a decimal.",
+          "dataPath": "dispute_amount.value"
+        },
+        "dispute_currency": {
+          "type": "string",
+          "description": "Currency of dispute_amount.",
+          "dataPath": "dispute_amount.currency_code"
+        },
+        "seller_response_due_date": {
+          "type": "datetime",
+          "description": "Deadline for the seller's response or evidence (UTC)."
+        },
+        "buyer_response_due_date": {
+          "type": "datetime",
+          "description": "Deadline for the buyer's response (UTC)."
+        }
+      }
+    },
+    "dispute_details": {
+      "title": "Dispute details",
+      "overview": "One row per dispute with the facts the list does not carry: the disputed transaction id (the join to transactions), its gross amount, the outcome and the refund PayPal made, any settlement offer and the message count. Read per dispute from the dispute resource; the list of disputes to read is every dispute updated in the last 180 days, the most PayPal lists.",
+      "destinationName": "paypal_dispute_details",
+      "uniqueKeys": [
+        "dispute_id"
+      ],
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "request": {
+            "method": "GET",
+            "path": "/v1/customer/disputes",
+            "queryParameters": {
+              "page_size": "50"
+            }
+          },
+          "recordPath": [
+            "items"
+          ],
+          "pagination": {
+            "type": "page",
+            "pageParam": "page",
+            "startPage": 1
+          },
+          "key": "dispute_id"
+        },
+        "partitionField": "dispute_id"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/customer/disputes/{{ stream_slice.dispute_id }}"
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "dispute_id": {
+          "type": "string",
+          "description": "PayPal dispute id (PP-D-…)."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your PayPal merchant account id as entered in the connector (Account settings → Business information); lets several PayPal accounts share one table. Empty when not set."
+        },
+        "create_time": {
+          "type": "datetime",
+          "description": "When the dispute was opened (UTC)."
+        },
+        "update_time": {
+          "type": "datetime",
+          "description": "When the dispute last changed (UTC). The field the window filters on, so a status change reloads the row."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why the buyer disputed: MERCHANDISE_OR_SERVICE_NOT_RECEIVED, MERCHANDISE_OR_SERVICE_NOT_AS_DESCRIBED, UNAUTHORISED, CREDIT_NOT_PROCESSED, DUPLICATE_TRANSACTION, INCORRECT_AMOUNT, PAYMENT_BY_OTHER_MEANS, CANCELED_RECURRING_BILLING, PROBLEM_WITH_REMITTANCE, OTHER."
+        },
+        "status": {
+          "type": "string",
+          "description": "OPEN, WAITING_FOR_BUYER_RESPONSE, WAITING_FOR_SELLER_RESPONSE, UNDER_REVIEW, RESOLVED or OTHER."
+        },
+        "dispute_state": {
+          "type": "string",
+          "description": "The seller-side state: OPEN_INQUIRIES, REQUIRED_ACTION, REQUIRED_OTHER_PARTY_ACTION, UNDER_PAYPAL_REVIEW, APPEALABLE, RESOLVED."
+        },
+        "dispute_life_cycle_stage": {
+          "type": "string",
+          "description": "INQUIRY (a buyer question, no money moved), CHARGEBACK, PRE_ARBITRATION or ARBITRATION."
+        },
+        "dispute_channel": {
+          "type": "string",
+          "description": "INTERNAL (opened in PayPal), EXTERNAL (a card issuer chargeback) or ALERT."
+        },
+        "dispute_amount": {
+          "type": "number",
+          "description": "Amount in dispute as a decimal.",
+          "dataPath": "dispute_amount.value"
+        },
+        "dispute_currency": {
+          "type": "string",
+          "description": "Currency of dispute_amount.",
+          "dataPath": "dispute_amount.currency_code"
+        },
+        "seller_response_due_date": {
+          "type": "datetime",
+          "description": "Deadline for the seller's response or evidence (UTC)."
+        },
+        "buyer_response_due_date": {
+          "type": "datetime",
+          "description": "Deadline for the buyer's response (UTC)."
+        },
+        "seller_transaction_id": {
+          "type": "string",
+          "description": "The seller-side PayPal transaction id that is disputed. Join to transactions.transaction_id.",
+          "dataPath": "disputed_transactions.0.seller_transaction_id"
+        },
+        "buyer_transaction_id": {
+          "type": "string",
+          "description": "The buyer-side id of the same payment.",
+          "dataPath": "disputed_transactions.0.buyer_transaction_id"
+        },
+        "transaction_create_time": {
+          "type": "datetime",
+          "description": "When the disputed payment was made (UTC).",
+          "dataPath": "disputed_transactions.0.create_time"
+        },
+        "transaction_status": {
+          "type": "string",
+          "description": "Status of the disputed payment: COMPLETED, UNCLAIMED, DENIED, FAILED, HELD, PENDING, PARTIALLY_REFUNDED, REFUNDED, REVERSED.",
+          "dataPath": "disputed_transactions.0.transaction_status"
+        },
+        "gross_amount": {
+          "type": "number",
+          "description": "Gross amount of the disputed payment as a decimal.",
+          "dataPath": "disputed_transactions.0.gross_amount.value"
+        },
+        "gross_currency": {
+          "type": "string",
+          "description": "Currency of gross_amount.",
+          "dataPath": "disputed_transactions.0.gross_amount.currency_code"
+        },
+        "transaction_invoice_number": {
+          "type": "string",
+          "description": "The merchant's invoice or order number on the disputed payment.",
+          "dataPath": "disputed_transactions.0.invoice_number"
+        },
+        "transaction_custom": {
+          "type": "string",
+          "description": "The merchant's custom field on the disputed payment.",
+          "dataPath": "disputed_transactions.0.custom"
+        },
+        "buyer_name": {
+          "type": "string",
+          "description": "The buyer's name on the disputed payment.",
+          "dataPath": "disputed_transactions.0.buyer.name"
+        },
+        "disputed_items": {
+          "type": "array",
+          "description": "JSON list of the items in dispute (item_id, item_quantity, dispute_amount, reason, notes).",
+          "dataPath": "disputed_transactions.0.items"
+        },
+        "outcome_code": {
+          "type": "string",
+          "description": "How it ended: RESOLVED_BUYER_FAVOUR, RESOLVED_SELLER_FAVOUR, RESOLVED_WITH_PAYOUT, CANCELED_BY_BUYER, ACCEPTED, DENIED, NONE.",
+          "dataPath": "dispute_outcome.outcome_code"
+        },
+        "outcome_reason": {
+          "type": "string",
+          "description": "PayPal's reason for the outcome, when given.",
+          "dataPath": "dispute_outcome.outcome_reason"
+        },
+        "amount_refunded": {
+          "type": "number",
+          "description": "Amount refunded to the buyer as part of the outcome, as a decimal.",
+          "dataPath": "dispute_outcome.amount_refunded.value"
+        },
+        "external_reason_code": {
+          "type": "string",
+          "description": "The card network's reason code for an external chargeback.",
+          "dataPath": "external_reason_code"
+        },
+        "offer_type": {
+          "type": "string",
+          "description": "Settlement offer type: REFUND, REFUND_WITH_RETURN, REFUND_WITH_REPLACEMENT, REPLACEMENT.",
+          "dataPath": "offer.offer_type"
+        },
+        "buyer_requested_amount": {
+          "type": "number",
+          "description": "What the buyer asked for, as a decimal.",
+          "dataPath": "offer.buyer_requested_amount.value"
+        },
+        "seller_offered_amount": {
+          "type": "number",
+          "description": "What the seller offered, as a decimal.",
+          "dataPath": "offer.seller_offered_amount.value"
+        },
+        "messages": {
+          "type": "array",
+          "description": "JSON list of the messages exchanged on the dispute (posted_by, time_posted, content).",
+          "dataPath": "messages"
+        },
+        "evidences": {
+          "type": "array",
+          "description": "JSON list of the evidence documents filed (evidence_type, date, notes).",
+          "dataPath": "evidences"
+        },
+        "money_movements": {
+          "type": "array",
+          "description": "JSON list of the money PayPal moved for this dispute (affected_party, amount, initiated_time, type, reason).",
+          "dataPath": "money_movements"
+        }
+      }
+    },
+    "invoices": {
+      "title": "Invoices",
+      "overview": "Every invoice created with PayPal Invoicing in any status, with its amounts, due date, recipient and what has been paid or refunded against it. Reloaded in full on every run, so status changes (SENT to PAID, PARTIALLY_PAID, CANCELLED) are always current. Payments recorded on an invoice carry the transaction id, the join to transactions.",
+      "destinationName": "paypal_invoices",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/v2/invoicing/invoices",
+        "queryParameters": {
+          "page_size": "100",
+          "total_required": "true"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "items"
+        ]
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "PayPal invoice id (INV2-…)."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your PayPal merchant account id as entered in the connector (Account settings → Business information); lets several PayPal accounts share one table. Empty when not set."
+        },
+        "status": {
+          "type": "string",
+          "description": "DRAFT, SENT, SCHEDULED, PAID, MARKED_AS_PAID, CANCELLED, REFUNDED, PARTIALLY_PAID, PARTIALLY_REFUNDED, MARKED_AS_REFUNDED, UNPAID, PAYMENT_PENDING, AUTO_CANCELLED, PAID_EXTERNAL, REFUNDED_EXTERNAL or SHARED."
+        },
+        "invoice_number": {
+          "type": "string",
+          "description": "The invoice number shown to the recipient.",
+          "dataPath": "detail.invoice_number"
+        },
+        "reference": {
+          "type": "string",
+          "description": "The recipient's reference, such as a purchase-order number.",
+          "dataPath": "detail.reference"
+        },
+        "invoice_date": {
+          "type": "date",
+          "description": "The invoice date.",
+          "dataPath": "detail.invoice_date"
+        },
+        "currency_code": {
+          "type": "string",
+          "description": "Three-letter ISO currency of every amount on the invoice.",
+          "dataPath": "detail.currency_code"
+        },
+        "term_type": {
+          "type": "string",
+          "description": "Payment term: DUE_ON_RECEIPT, DUE_ON_DATE_SPECIFIED, NET_10, NET_15, NET_30, NET_45, NET_60, NET_90 or NO_DUE_DATE.",
+          "dataPath": "detail.payment_term.term_type"
+        },
+        "due_date": {
+          "type": "date",
+          "description": "When payment is due.",
+          "dataPath": "detail.payment_term.due_date"
+        },
+        "memo": {
+          "type": "string",
+          "description": "The merchant's private bookkeeping memo.",
+          "dataPath": "detail.memo"
+        },
+        "note": {
+          "type": "string",
+          "description": "The note to the recipient.",
+          "dataPath": "detail.note"
+        },
+        "create_time": {
+          "type": "datetime",
+          "description": "When the invoice was created (UTC).",
+          "dataPath": "detail.metadata.create_time"
+        },
+        "last_update_time": {
+          "type": "datetime",
+          "description": "When the invoice last changed (UTC).",
+          "dataPath": "detail.metadata.last_update_time"
+        },
+        "first_sent_time": {
+          "type": "datetime",
+          "description": "When the invoice was first sent to the recipient (UTC).",
+          "dataPath": "detail.metadata.first_sent_time"
+        },
+        "last_sent_time": {
+          "type": "datetime",
+          "description": "When the invoice was last sent or re-sent (UTC).",
+          "dataPath": "detail.metadata.last_sent_time"
+        },
+        "cancel_time": {
+          "type": "datetime",
+          "description": "When the invoice was cancelled (UTC), if it was.",
+          "dataPath": "detail.metadata.cancel_time"
+        },
+        "recipient_email": {
+          "type": "string",
+          "description": "The primary recipient's e-mail. The join to customers.",
+          "dataPath": "primary_recipients.0.billing_info.email_address"
+        },
+        "recipient_business_name": {
+          "type": "string",
+          "description": "The primary recipient's business name.",
+          "dataPath": "primary_recipients.0.billing_info.business_name"
+        },
+        "recipient_name": {
+          "type": "string",
+          "description": "The primary recipient's full name.",
+          "dataPath": "primary_recipients.0.billing_info.name.full_name"
+        },
+        "recipient_country": {
+          "type": "string",
+          "description": "The primary recipient's billing country code.",
+          "dataPath": "primary_recipients.0.billing_info.address.country_code"
+        },
+        "total": {
+          "type": "number",
+          "description": "Invoice total as a decimal: items minus discount plus tax, shipping and custom amounts.",
+          "dataPath": "amount.value"
+        },
+        "item_total": {
+          "type": "number",
+          "description": "Sum of the line items before discount and tax.",
+          "dataPath": "amount.breakdown.item_total.value"
+        },
+        "tax_total": {
+          "type": "number",
+          "description": "Total tax on the invoice.",
+          "dataPath": "amount.breakdown.tax_total.value"
+        },
+        "invoice_discount": {
+          "type": "number",
+          "description": "Invoice-level discount amount.",
+          "dataPath": "amount.breakdown.discount.invoice_discount.amount.value"
+        },
+        "item_discount": {
+          "type": "number",
+          "description": "Sum of the item-level discounts.",
+          "dataPath": "amount.breakdown.discount.item_discount.value"
+        },
+        "shipping": {
+          "type": "number",
+          "description": "Shipping charged on the invoice.",
+          "dataPath": "amount.breakdown.shipping.amount.value"
+        },
+        "custom_amount": {
+          "type": "number",
+          "description": "Any custom amount added to the invoice.",
+          "dataPath": "amount.breakdown.custom.amount.value"
+        },
+        "due_amount": {
+          "type": "number",
+          "description": "What is still owed: total minus payments. Zero on a paid invoice.",
+          "dataPath": "due_amount.value"
+        },
+        "gratuity": {
+          "type": "number",
+          "description": "Tip the payer added.",
+          "dataPath": "gratuity.value"
+        },
+        "paid_amount": {
+          "type": "number",
+          "description": "Total paid against the invoice so far.",
+          "dataPath": "payments.paid_amount.value"
+        },
+        "refund_amount": {
+          "type": "number",
+          "description": "Total refunded against the invoice.",
+          "dataPath": "refunds.refund_amount.value"
+        },
+        "payment_transactions": {
+          "type": "array",
+          "description": "JSON list of the payments recorded on the invoice: type (PAYPAL or EXTERNAL), payment_id (the PayPal transaction id, join to transactions), payment_date, method, amount.",
+          "dataPath": "payments.transactions"
+        },
+        "refund_transactions": {
+          "type": "array",
+          "description": "JSON list of the refunds recorded on the invoice: type, refund_id, refund_date, method, amount.",
+          "dataPath": "refunds.transactions"
+        },
+        "items": {
+          "type": "array",
+          "description": "JSON list of the invoice lines: name, description, quantity, unit_amount, tax, discount, unit_of_measure. Unnest for invoiced revenue by item.",
+          "dataPath": "items"
+        },
+        "invoicer_view_url": {
+          "type": "string",
+          "description": "Merchant-side URL of the invoice on paypal.com.",
+          "dataPath": "detail.metadata.invoicer_view_url"
+        }
+      }
+    },
+    "plans": {
+      "title": "Billing plans",
+      "overview": "Every subscription billing plan: the product it sells, its status, its billing cycles (trial and regular, with price, interval and count), setup fee and tax settings. Reloaded in full on every run. Recurring revenue is read from transactions: each T0002 row's paypal_reference_id is the subscription, and the plan it bills is in the subscription resource; use this table for the price list and the interval.",
+      "destinationName": "paypal_plans",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/v1/billing/plans",
+        "headers": {
+          "Prefer": "return=representation"
+        },
+        "queryParameters": {
+          "page_size": "20",
+          "total_required": "true"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "plans"
+        ]
+      },
+      "pagination": {
+        "type": "page",
+        "pageParam": "page",
+        "startPage": 1
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Plan id (P-…)."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your PayPal merchant account id as entered in the connector (Account settings → Business information); lets several PayPal accounts share one table. Empty when not set."
+        },
+        "product_id": {
+          "type": "string",
+          "description": "The catalog product this plan sells. Join to products."
+        },
+        "name": {
+          "type": "string",
+          "description": "Plan name."
+        },
+        "description": {
+          "type": "string",
+          "description": "Plan description."
+        },
+        "status": {
+          "type": "string",
+          "description": "CREATED, ACTIVE or INACTIVE."
+        },
+        "usage_type": {
+          "type": "string",
+          "description": "LICENSED (fixed price per cycle) or METERED."
+        },
+        "quantity_supported": {
+          "type": "boolean",
+          "description": "true when a subscriber can buy more than one unit of the plan."
+        },
+        "billing_cycles": {
+          "type": "array",
+          "description": "JSON list of the plan's cycles: tenure_type (TRIAL or REGULAR), sequence, total_cycles, frequency.interval_unit and interval_count, pricing_scheme.fixed_price.value and currency_code. Unnest and keep tenure_type = REGULAR for the recurring price."
+        },
+        "setup_fee": {
+          "type": "number",
+          "description": "One-off setup fee charged on the first payment, as a decimal.",
+          "dataPath": "payment_preferences.setup_fee.value"
+        },
+        "setup_fee_currency": {
+          "type": "string",
+          "description": "Currency of setup_fee.",
+          "dataPath": "payment_preferences.setup_fee.currency_code"
+        },
+        "auto_bill_outstanding": {
+          "type": "boolean",
+          "description": "true when an outstanding balance is billed with the next cycle.",
+          "dataPath": "payment_preferences.auto_bill_outstanding"
+        },
+        "payment_failure_threshold": {
+          "type": "integer",
+          "description": "Failed payments allowed before the subscription is suspended.",
+          "dataPath": "payment_preferences.payment_failure_threshold"
+        },
+        "tax_percentage": {
+          "type": "number",
+          "description": "Tax percentage applied to the plan.",
+          "dataPath": "taxes.percentage"
+        },
+        "tax_inclusive": {
+          "type": "boolean",
+          "description": "true when the plan price already includes tax.",
+          "dataPath": "taxes.inclusive"
+        },
+        "create_time": {
+          "type": "datetime",
+          "description": "When the plan was created (UTC)."
+        },
+        "update_time": {
+          "type": "datetime",
+          "description": "When the plan last changed (UTC)."
+        }
+      }
+    },
+    "products": {
+      "title": "Catalog products",
+      "overview": "Every product in the PayPal catalog that plans and subscriptions sell, with its type and category. Read per product from the product resource so type and category are present (the list returns only name and description). Reloaded in full on every run.",
+      "destinationName": "paypal_products",
+      "uniqueKeys": [
+        "id"
+      ],
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "request": {
+            "method": "GET",
+            "path": "/v1/catalogs/products",
+            "queryParameters": {
+              "page_size": "20",
+              "total_required": "true"
+            }
+          },
+          "recordPath": [
+            "products"
+          ],
+          "pagination": {
+            "type": "page",
+            "pageParam": "page",
+            "startPage": 1
+          },
+          "key": "id"
+        },
+        "partitionField": "product_id"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/catalogs/products/{{ stream_slice.product_id }}"
+      },
+      "recordSelector": {
+        "recordPath": []
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "account_id",
+          "value": "{{ parameters.AccountId }}"
+        }
+      ],
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            }
+          }
+        ],
+        "backoff": {
+          "type": "exponential",
+          "factor": 2,
+          "baseMs": 1000
+        }
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Product id (PROD-…)."
+        },
+        "account_id": {
+          "type": "string",
+          "description": "Your PayPal merchant account id as entered in the connector (Account settings → Business information); lets several PayPal accounts share one table. Empty when not set."
+        },
+        "name": {
+          "type": "string",
+          "description": "Product name."
+        },
+        "description": {
+          "type": "string",
+          "description": "Product description."
+        },
+        "type": {
+          "type": "string",
+          "description": "PHYSICAL, DIGITAL or SERVICE."
+        },
+        "category": {
+          "type": "string",
+          "description": "PayPal's product category code, such as SOFTWARE or EDUCATIONAL_AND_TEXTBOOKS."
+        },
+        "image_url": {
+          "type": "string",
+          "description": "Product image URL."
+        },
+        "home_url": {
+          "type": "string",
+          "description": "Product page URL."
+        },
+        "create_time": {
+          "type": "datetime",
+          "description": "When the product was created (UTC)."
+        },
+        "update_time": {
+          "type": "datetime",
+          "description": "When the product last changed (UTC)."
+        }
+      }
+    }
+  }
+}
