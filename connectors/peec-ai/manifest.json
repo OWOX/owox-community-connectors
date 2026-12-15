@@ -60,8 +60,8 @@
       },
       "uniqueKeys": ["id"],
       "fields": {
-        "id": { "type": "string" },
-        "name": { "type": "string" }
+        "id": { "type": "string", "description": "Peec AI project ID: the value to enter in Project ID. The key: one row per project." },
+        "name": { "type": "string", "description": "Project name." }
       }
     },
     "brands": {
@@ -88,8 +88,8 @@
       },
       "uniqueKeys": ["id"],
       "fields": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
+        "id": { "type": "string", "description": "Peec AI brand ID; the ID of your own brand goes into Own brand ID. The key: one row per brand." },
+        "name": { "type": "string", "description": "Brand name." },
         "is_own": { "type": "boolean", "description": "True for your own brand." },
         "aliases": { "type": "array", "description": "Brand aliases (JSON)." },
         "domains": { "type": "array", "description": "Domains of the brand (JSON)." }
@@ -146,23 +146,23 @@
       },
       "uniqueKeys": ["date", "brand_id", "model_channel_id"],
       "fields": {
-        "date": { "type": "date" },
-        "brand_id": { "type": "string", "dataPath": "brand.id" },
-        "brand_name": { "type": "string", "dataPath": "brand.name" },
-        "model_channel_id": { "type": "string", "dataPath": "model_channel.id" },
+        "date": { "type": "date", "description": "Report day. Part of the key." },
+        "brand_id": { "type": "string", "dataPath": "brand.id", "description": "Brand ID; joins brands.id. Part of the key." },
+        "brand_name": { "type": "string", "dataPath": "brand.name", "description": "Brand name." },
+        "model_channel_id": { "type": "string", "dataPath": "model_channel.id", "description": "AI model channel: a stable ID of one AI surface, such as openai-0 or perplexity-1, that stays the same when the model behind it changes. Part of the key." },
         "visibility": { "type": "number", "description": "Ratio from 0 to 1." },
-        "visibility_count": { "type": "integer" },
-        "visibility_total": { "type": "integer" },
+        "visibility_count": { "type": "integer", "description": "Chats that mention the brand; visibility is visibility_count divided by visibility_total." },
+        "visibility_total": { "type": "integer", "description": "All chats in the row: the denominator of visibility and win_rate." },
         "share_of_voice": { "type": "number", "description": "Ratio from 0 to 1." },
         "sentiment": { "type": "number", "description": "Score from 0 to 100." },
-        "sentiment_sum": { "type": "number" },
-        "sentiment_count": { "type": "integer" },
+        "sentiment_sum": { "type": "number", "description": "Sum of the sentiment scores; sentiment is (sentiment_sum / sentiment_count / 2 + 0.5) × 100." },
+        "sentiment_count": { "type": "integer", "description": "Chats that got a sentiment score; chats with a neutral tone toward the brand get none." },
         "position": { "type": "number", "description": "Average rank; 1 is the best." },
-        "position_sum": { "type": "number" },
-        "position_count": { "type": "integer" },
-        "win_rate": { "type": "number" },
-        "win_count": { "type": "integer" },
-        "mention_count": { "type": "integer" }
+        "position_sum": { "type": "number", "description": "Sum of the brand's ranks; position is position_sum divided by position_count." },
+        "position_count": { "type": "integer", "description": "Chats in which the brand has a rank: the denominator of position." },
+        "win_rate": { "type": "number", "description": "Share of chats in which the brand is mentioned and ranks first, a ratio from 0 to 1: win_count divided by visibility_total." },
+        "win_count": { "type": "integer", "description": "Chats in which the brand is mentioned and ranks first." },
+        "mention_count": { "type": "integer", "description": "Mentions of the brand; share_of_voice is this count divided by the mentions of all brands in the same day and channel." }
       }
     },
     "domains_report_daily": {
@@ -216,15 +216,15 @@
       },
       "uniqueKeys": ["date", "domain", "model_channel_id"],
       "fields": {
-        "date": { "type": "date" },
-        "domain": { "type": "string" },
-        "model_channel_id": { "type": "string", "dataPath": "model_channel.id" },
+        "date": { "type": "date", "description": "Report day. Part of the key." },
+        "domain": { "type": "string", "description": "Cited domain, such as example.com. Part of the key." },
+        "model_channel_id": { "type": "string", "dataPath": "model_channel.id", "description": "AI model channel: a stable ID of one AI surface, such as openai-0 or perplexity-1, that stays the same when the model behind it changes. Part of the key." },
         "classification": { "type": "string", "description": "CORPORATE, EDITORIAL, INSTITUTIONAL, OTHER, REFERENCE, UGC, COMPETITOR, OWN, RELATED, or the name of a custom domain classification." },
         "citation_count": { "type": "integer", "description": "Citations of the domain: the numerator of its citation share." },
-        "citation_rate": { "type": "number" },
-        "retrieval_count": { "type": "integer" },
-        "retrieval_rate": { "type": "number" },
-        "retrieved_percentage": { "type": "number" },
+        "citation_rate": { "type": "number", "description": "Average inline citations of the domain per chat that retrieved it." },
+        "retrieval_count": { "type": "integer", "description": "Distinct URL retrievals from the domain across all chats." },
+        "retrieval_rate": { "type": "number", "description": "Retrievals from the domain per chat in scope; can be above 1." },
+        "retrieved_percentage": { "type": "number", "description": "Share of chats in scope that retrieved at least one URL from the domain, a ratio from 0 to 1." },
         "mentioned_brands": { "type": "array", "description": "Brands mentioned alongside this source (JSON). Use it for gap analysis in SQL." }
       }
     },
@@ -279,15 +279,15 @@
       },
       "uniqueKeys": ["date", "url"],
       "fields": {
-        "date": { "type": "date" },
-        "url": { "type": "string" },
-        "title": { "type": "string" },
+        "date": { "type": "date", "description": "Report day. Part of the key." },
+        "url": { "type": "string", "description": "Address of the cited page. Part of the key." },
+        "title": { "type": "string", "description": "Page title; can be empty." },
         "classification": { "type": "string", "description": "HOMEPAGE, CATEGORY_PAGE, PRODUCT_PAGE, LISTICLE, COMPARISON, PROFILE, ALTERNATIVE, DISCUSSION, HOW_TO_GUIDE, ARTICLE, REVIEW, OTHER, or the name of a custom URL classification." },
-        "citation_count": { "type": "integer" },
-        "citation_rate": { "type": "number" },
-        "citation_position_sum": { "type": "number" },
-        "citation_position_count": { "type": "integer" },
-        "retrieval_count": { "type": "integer" },
+        "citation_count": { "type": "integer", "description": "Inline citations of the page in AI answers." },
+        "citation_rate": { "type": "number", "description": "Citations per retrieval: citation_count divided by retrieval_count." },
+        "citation_position_sum": { "type": "number", "description": "Sum of the page's citation ranks in each chat; divided by citation_position_count it gives the average rank, where 1 is the first source cited." },
+        "citation_position_count": { "type": "integer", "description": "Chats that cited the page inline." },
+        "retrieval_count": { "type": "integer", "description": "Distinct chats that retrieved the page." },
         "mentioned_brands": { "type": "array", "description": "Brands mentioned alongside this source (JSON). Use it for gap analysis in SQL." }
       }
     },
@@ -349,15 +349,15 @@
       },
       "uniqueKeys": ["date", "url"],
       "fields": {
-        "date": { "type": "date" },
-        "url": { "type": "string" },
-        "title": { "type": "string" },
+        "date": { "type": "date", "description": "Report day. Part of the key." },
+        "url": { "type": "string", "description": "Address of the cited page. Part of the key." },
+        "title": { "type": "string", "description": "Page title; can be empty." },
         "classification": { "type": "string", "description": "HOMEPAGE, CATEGORY_PAGE, PRODUCT_PAGE, LISTICLE, COMPARISON, PROFILE, ALTERNATIVE, DISCUSSION, HOW_TO_GUIDE, ARTICLE, REVIEW, OTHER, or the name of a custom URL classification." },
-        "citation_count": { "type": "integer" },
-        "citation_rate": { "type": "number" },
-        "citation_position_sum": { "type": "number" },
-        "citation_position_count": { "type": "integer" },
-        "retrieval_count": { "type": "integer" }
+        "citation_count": { "type": "integer", "description": "Inline citations of the page in AI answers." },
+        "citation_rate": { "type": "number", "description": "Citations per retrieval: citation_count divided by retrieval_count." },
+        "citation_position_sum": { "type": "number", "description": "Sum of the page's citation ranks in each chat; divided by citation_position_count it gives the average rank, where 1 is the first source cited." },
+        "citation_position_count": { "type": "integer", "description": "Chats that cited the page inline." },
+        "retrieval_count": { "type": "integer", "description": "Distinct chats that retrieved the page." }
       }
     }
   }

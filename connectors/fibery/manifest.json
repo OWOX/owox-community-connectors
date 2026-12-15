@@ -1,0 +1,381 @@
+{
+  "version": "1.0",
+  "name": "Fibery",
+  "title": "Fibery",
+  "description": "Users, the schema (databases and their fields) and the entities of one database of a Fibery workspace, through the Fibery commands API. Entities load by last-modified date, so each run picks up every entity created or changed since the start of its window.",
+  "docUrl": "https://developers.fibery.com/guides/http-api/overview.md",
+  "baseUrl": "https://example.fibery.io",
+  "rateLimit": {
+    "requests": 3,
+    "perSeconds": 1
+  },
+  "authentication": {
+    "type": "apiKey",
+    "inject": {
+      "into": "header",
+      "name": "Authorization",
+      "format": "Token {{ parameters.ApiToken }}"
+    }
+  },
+  "parameters": {
+    "ApiToken": {
+      "label": "Fibery API token",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "requiredType": "string",
+      "description": "Create it on the API Tokens page in the Fibery workspace menu. The token has the same access as the user who created it."
+    },
+    "DatabaseName": {
+      "label": "Database name",
+      "isRequired": false,
+      "requiredType": "string",
+      "description": "Full name of the database to load in the entities node, as Space/Database, e.g. Marketing/Task. The databases node lists them."
+    },
+    "TitleField": {
+      "label": "Title field",
+      "isRequired": false,
+      "requiredType": "string",
+      "description": "Full name of the database's title field, usually Space/Name, e.g. Marketing/Name. The fields column of the databases node lists it."
+    }
+  },
+  "nodes": {
+    "users": {
+      "title": "Users",
+      "overview": "Every user of the workspace, active or not, with name and email.",
+      "request": {
+        "method": "POST",
+        "path": "/api/commands",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": [
+          {
+            "command": "fibery.entity/query",
+            "args": {
+              "query": {
+                "q/from": "fibery/user",
+                "q/select": {
+                  "id": "fibery/id",
+                  "public_id": "fibery/public-id",
+                  "name": "user/name",
+                  "email": "user/email",
+                  "is_active": "fibery/active?",
+                  "is_guest": "fibery/guest?",
+                  "created_at": "fibery/creation-date",
+                  "updated_at": "fibery/modification-date"
+                },
+                "q/order-by": [
+                  [
+                    [
+                      "fibery/id"
+                    ],
+                    "q/asc"
+                  ]
+                ],
+                "q/limit": 1000,
+                "q/offset": 0
+              }
+            }
+          }
+        ]
+      },
+      "pagination": {
+        "type": "offset",
+        "pageSize": 1000,
+        "inject": {
+          "into": "body",
+          "path": [
+            "0",
+            "args",
+            "query",
+            "q/offset"
+          ]
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "0",
+          "result"
+        ]
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "destinationName": "fibery_users",
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "User UUID."
+        },
+        "public_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "false for a deactivated user."
+        },
+        "is_guest": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "datetime"
+        },
+        "updated_at": {
+          "type": "datetime"
+        }
+      }
+    },
+    "databases": {
+      "title": "Databases",
+      "overview": "The databases of the workspace that users work with (Fibery's own system types are left out), one row each, with their fields as JSON.",
+      "request": {
+        "method": "POST",
+        "path": "/api/commands",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": [
+          {
+            "command": "fibery.schema/query"
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "0",
+          "result",
+          "fibery/types"
+        ]
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "destinationName": "fibery_databases",
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "fibery/id",
+          "description": "Type UUID."
+        },
+        "name": {
+          "type": "string",
+          "dataPath": "fibery/name",
+          "description": "Full name, Space/Database. Enter it as the DatabaseName parameter."
+        },
+        "fields": {
+          "type": "object",
+          "dataPath": "fibery/fields",
+          "description": "The type's fields as JSON: fibery/name, fibery/type and fibery/meta of each."
+        }
+      },
+      "recordFilter": [
+        {
+          "path": [
+            "fibery/meta",
+            "fibery/domain?"
+          ],
+          "operator": "equals",
+          "value": "true"
+        },
+        {
+          "path": [
+            "fibery/deleted?"
+          ],
+          "operator": "notEquals",
+          "value": "true"
+        }
+      ]
+    },
+    "entities": {
+      "title": "Entities",
+      "overview": "Entities of the database in the DatabaseName parameter, created or changed since the start of the run's window: id, public id, title, dates and author.",
+      "request": {
+        "method": "POST",
+        "path": "/api/commands",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": [
+          {
+            "command": "fibery.entity/query",
+            "args": {
+              "query": {
+                "q/from": "{{ parameters.DatabaseName }}",
+                "q/select": {
+                  "id": "fibery/id",
+                  "public_id": "fibery/public-id",
+                  "title": "{{ parameters.TitleField }}",
+                  "created_at": "fibery/creation-date",
+                  "updated_at": "fibery/modification-date",
+                  "created_by_id": [
+                    "fibery/created-by",
+                    "fibery/id"
+                  ]
+                },
+                "q/where": [
+                  "q/and",
+                  [
+                    ">=",
+                    [
+                      "fibery/modification-date"
+                    ],
+                    "$from"
+                  ],
+                  [
+                    "<=",
+                    [
+                      "fibery/modification-date"
+                    ],
+                    "$to"
+                  ]
+                ],
+                "q/order-by": [
+                  [
+                    [
+                      "fibery/id"
+                    ],
+                    "q/asc"
+                  ]
+                ],
+                "q/limit": 1000,
+                "q/offset": 0
+              },
+              "params": {
+                "$from": "2000-01-01T00:00:00Z",
+                "$to": "2100-01-01T00:00:00Z"
+              }
+            }
+          }
+        ]
+      },
+      "incremental": {
+        "strategy": "range",
+        "request": {
+          "into": "body",
+          "startPath": [
+            "0",
+            "args",
+            "params",
+            "$from"
+          ],
+          "endPath": [
+            "0",
+            "args",
+            "params",
+            "$to"
+          ],
+          "format": "YYYY-MM-DDTHH:mm:ssZ"
+        }
+      },
+      "pagination": {
+        "type": "offset",
+        "pageSize": 1000,
+        "inject": {
+          "into": "body",
+          "path": [
+            "0",
+            "args",
+            "query",
+            "q/offset"
+          ]
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "0",
+          "result"
+        ]
+      },
+      "uniqueKeys": [
+        "id"
+      ],
+      "destinationName": "fibery_entities",
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "waitTimeFromHeader",
+              "header": "Retry-After"
+            },
+            "httpCodes": [
+              429
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "type": "add",
+          "field": "database",
+          "value": "{{ parameters.DatabaseName }}"
+        }
+      ],
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Entity UUID."
+        },
+        "public_id": {
+          "type": "string",
+          "description": "The number shown in the entity's URL."
+        },
+        "title": {
+          "type": "string",
+          "description": "Value of the TitleField parameter."
+        },
+        "database": {
+          "type": "string",
+          "description": "The DatabaseName parameter, so several databases can share one table."
+        },
+        "created_at": {
+          "type": "datetime"
+        },
+        "updated_at": {
+          "type": "datetime",
+          "description": "Last change; the field the window filters on."
+        },
+        "created_by_id": {
+          "type": "string",
+          "description": "UUID of the user who created the entity; joins users.id."
+        }
+      }
+    }
+  }
+}
