@@ -4,6 +4,7 @@
   "title": "HubSpot",
   "description": "Contacts, companies, deals, tickets, owners, pipelines and stages, products and line items, sales activities (calls, e-mails, meetings, notes, tasks), the associations between them and marketing e-mail statistics from one HubSpot account, through the HubSpot CRM v3 API with a service key or a legacy private-app access token. Contacts, companies, deals and tickets load incrementally by last-modified date through the CRM search API; the lookup and link tables refresh fully on every run.",
   "docUrl": "https://developers.hubspot.com/docs/api/crm/understanding-the-crm",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/hubspot/manifest.json",
   "baseUrl": "https://api.hubapi.com",
   "parameters": {
     "AccessToken": {

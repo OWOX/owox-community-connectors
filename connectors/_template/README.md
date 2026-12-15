@@ -4,6 +4,8 @@
 |---|---|---|
 | 1.0.0 | Jan 1, 2027 | Your Name · [GitHub](https://github.com/your-login) · [LinkedIn](https://www.linkedin.com/in/your-profile/) |
 
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/source-name/manifest.json)
+
 One paragraph: what the connector loads, from which API, for how many accounts or sites per Data Mart, and how a run loads data (by date window, a full refresh, or a fixed window the API returns).
 
 ## Tables

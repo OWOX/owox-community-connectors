@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 14, 2026 | Ievgen Krasovytskyi · [LinkedIn](https://www.linkedin.com/in/krasovytskyi/) |
+| 1.0.1 | Dec 15, 2026 | Ievgen Krasovytskyi · [LinkedIn](https://www.linkedin.com/in/krasovytskyi/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/hubspot/manifest.json)
 
 CRM data of one HubSpot account from the [HubSpot CRM API](https://developers.hubspot.com/docs/api/crm/understanding-the-crm) (v3): contacts, companies, deals and tickets; owners, deal and ticket pipelines with their stages; products and the line items on deals; the links between contacts, companies, deals and tickets; the sales activities reps log (calls, e-mails, meetings, notes and tasks); and marketing e-mails with their send statistics. One Data Mart loads one account.
 

@@ -4,6 +4,7 @@
   "title": "Fibery",
   "description": "Users, the schema (databases and their fields) and the entities of one database of a Fibery workspace, through the Fibery commands API. Entities load by last-modified date, so each run picks up every entity created or changed since the start of its window.",
   "docUrl": "https://developers.fibery.com/guides/http-api/overview.md",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/fibery/manifest.json",
   "baseUrl": "https://example.fibery.io",
   "rateLimit": {
     "requests": 3,

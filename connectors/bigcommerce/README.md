@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 14, 2026 | Ievgen Krasovytskyi · [LinkedIn](https://www.linkedin.com/in/krasovytskyi/) |
+| 1.0.1 | Dec 15, 2026 | Ievgen Krasovytskyi · [LinkedIn](https://www.linkedin.com/in/krasovytskyi/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/bigcommerce/manifest.json)
 
 Sales and catalog data of one BigCommerce store from the [BigCommerce REST Management API](https://docs.bigcommerce.com/developer/api-reference/rest/admin/management) (v2 and v3): orders with their line items, coupons, payment transactions, shipping addresses and shipments; refunds; customers and customer groups; products, variants, categories and brands; coupons, sales channels, order statuses and the store's settings. One Data Mart loads one store.
 

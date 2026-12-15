@@ -4,6 +4,7 @@
   "title": "Salesforce",
   "description": "Accounts, contacts, leads, opportunities with their line items and stage history, the sales process (stages), campaigns and campaign members, cases, users, activities (tasks and events), products and price books from one Salesforce org, read with SOQL through the REST API. Transactional objects load incrementally on SystemModstamp through queryAll, so edits, merges and deletes reach the data warehouse; reference objects refresh in full. The base URL is the org's My Domain URL: replace example in https://example.my.salesforce.com with your org's My Domain name before the first run.",
   "docUrl": "https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/resources_list.htm",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/salesforce/manifest.json",
   "baseUrl": "https://example.my.salesforce.com",
   "parameters": {
     "ClientId": {

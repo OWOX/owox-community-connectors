@@ -4,6 +4,7 @@
   "title": "BigCommerce",
   "description": "Orders, order line items, refunds, payments, coupons, shipping, customers, products, variants, categories, brands and channels from the BigCommerce REST Management API (v2 and v3), one store per Data Mart.",
   "docUrl": "https://docs.bigcommerce.com/developer/api-reference/rest/admin/management",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/bigcommerce/manifest.json",
   "baseUrl": "https://api.bigcommerce.com",
   "parameters": {
     "StoreHash": {
