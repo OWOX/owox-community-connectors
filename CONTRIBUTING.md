@@ -26,7 +26,7 @@ assets/icons/<slug>.svg   the source's logo, square, SVG without scripts
 
 - `<slug>` is the source name in lower case with hyphens, such as `bing-webmaster-tools`.
 - The manifest `name` is the same words in PascalCase, such as `BingWebmasterTools`: lower-cased word by word, it gives the folder name back.
-- Add the source's logo as `assets/icons/<slug>.svg` and show it before the source's name in the root table and in the title of the connector's README. Reuse an icon that is already in `assets/icons/` when the service has one.
+- Add the source's logo as `assets/icons/<slug>.svg` and show it before the source's name in the root table and in the title of the connector's README. Give each icon `align="absmiddle"`, so it sits on the middle of the text line. Give every icon `align="absmiddle"`, so it sits on the middle of the text line. Reuse an icon that is already in `assets/icons/` when the service has one.
 - Add the connector to the **Connectors** table in the root [README.md](README.md). Put `—` in the **Data model** column when the source has no bundle in OWOX/models yet.
 
 ## The manifest
@@ -50,7 +50,7 @@ Write it with the [Connector Manifest Reference](https://docs.owox.com/docs/conn
 
 Copy [`connectors/_template/README.md`](connectors/_template/README.md) and fill it in. The validator checks the parts in bold below.
 
-1. **Title**: `# `, the logo as `<img src="../../assets/icons/<slug>.svg" width="28" height="28" alt="">`, then the manifest `title`.
+1. **Title**: `# `, the logo as `<img src="../../assets/icons/<slug>.svg" width="28" height="28" align="absmiddle" alt="">`, then the manifest `title`.
 2. **Metadata table**, right under the title:
 
    | Version | Updated | Author |

@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/youtube-channel-analytics.svg" width="28" height="28" alt=""> YouTube Channel Analytics
+# <img src="../../assets/icons/youtube-channel-analytics.svg" width="28" height="28" align="absmiddle" alt=""> YouTube Channel Analytics
 
 | Version | Updated | Author |
 |---|---|---|

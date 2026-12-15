@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/hubspot.svg" width="28" height="28" alt=""> HubSpot
+# <img src="../../assets/icons/hubspot.svg" width="28" height="28" align="absmiddle" alt=""> HubSpot
 
 | Version | Updated | Author |
 |---|---|---|

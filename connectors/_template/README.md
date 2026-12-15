@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/source-name.svg" width="28" height="28" alt=""> Source Name
+# <img src="../../assets/icons/source-name.svg" width="28" height="28" align="absmiddle" alt=""> Source Name
 
 | Version | Updated | Author |
 |---|---|---|

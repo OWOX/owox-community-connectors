@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/fibery.svg" width="28" height="28" alt=""> Fibery
+# <img src="../../assets/icons/fibery.svg" width="28" height="28" align="absmiddle" alt=""> Fibery
 
 | Version | Updated | Author |
 |---|---|---|

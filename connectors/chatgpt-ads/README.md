@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/chatgpt.svg" width="28" height="28" alt=""> ChatGPT Ads
+# <img src="../../assets/icons/chatgpt.svg" width="28" height="28" align="absmiddle" alt=""> ChatGPT Ads
 
 | Version | Updated | Author |
 |---|---|---|

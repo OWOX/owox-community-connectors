@@ -1,4 +1,4 @@
-# <img src="../../assets/icons/ahrefs-site-explorer.svg" width="28" height="28" alt=""> Ahrefs Site Explorer
+# <img src="../../assets/icons/ahrefs-site-explorer.svg" width="28" height="28" align="absmiddle" alt=""> Ahrefs Site Explorer
 
 | Version | Updated | Author |
 |---|---|---|
