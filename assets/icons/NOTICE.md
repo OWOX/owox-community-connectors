@@ -8,6 +8,7 @@ The logos in this folder are trademarks of their owners. They are **not** covere
 | `bigquery.svg`, `data-studio.svg`, `google-chat.svg`, `google-search-console.svg`, `google-sheets.svg` | Google | owox.com product icons |
 | `google-analytics-4.svg` | Google | redrawn from the Google Analytics logo |
 | `youtube-channel-data.svg`, `youtube-channel-analytics.svg` | Google (YouTube) | owox.com product icons |
+| `bigcommerce.svg` | BigCommerce | owox.com product icons |
 | `bing-webmaster-tools.svg` | Microsoft | Wikimedia Commons, Bing Fluent logo |
 | `excel.svg`, `microsoft-teams.svg` | Microsoft | owox.com product icons |
 | `microsoft-copilot.svg` | Microsoft | Wikimedia Commons, Microsoft 365 Copilot one-color icon, coloured with a gradient |
