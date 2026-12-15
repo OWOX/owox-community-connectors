@@ -1,0 +1,2855 @@
+{
+  "version": "1.0",
+  "name": "Salesforce",
+  "title": "Salesforce",
+  "description": "Accounts, contacts, leads, opportunities with their line items and stage history, the sales process (stages), campaigns and campaign members, cases, users, activities (tasks and events), products and price books from one Salesforce org, read with SOQL through the REST API. Transactional objects load incrementally on SystemModstamp through queryAll, so edits, merges and deletes reach the data warehouse; reference objects refresh in full. The base URL is the org's My Domain URL: replace example in https://example.my.salesforce.com with your org's My Domain name before the first run.",
+  "docUrl": "https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/resources_list.htm",
+  "baseUrl": "https://example.my.salesforce.com",
+  "parameters": {
+    "ClientId": {
+      "label": "Consumer key",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "requiredType": "string",
+      "description": "Setup → App Manager → your external client app → View → Manage Consumer Details → Consumer Key. The app needs the api and refresh_token, offline_access scopes."
+    },
+    "ClientSecret": {
+      "label": "Consumer secret",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "requiredType": "string",
+      "description": "Same page as the consumer key."
+    },
+    "RefreshToken": {
+      "label": "Refresh token",
+      "attributes": [
+        "SECRET"
+      ],
+      "isRequired": true,
+      "requiredType": "string",
+      "description": "Obtained once through the OAuth 2.0 web server flow (authorize URL → code → /services/oauth2/token). Salesforce expires it after 30 days without use, so run the connector at least once a month."
+    }
+  },
+  "authentication": {
+    "type": "oauth2",
+    "tokenUrl": "https://login.salesforce.com/services/oauth2/token",
+    "grantType": "refresh_token",
+    "clientId": "{{ parameters.ClientId }}",
+    "clientSecret": "{{ parameters.ClientSecret }}",
+    "refreshToken": "{{ parameters.RefreshToken }}",
+    "ttlSeconds": 3600,
+    "inject": {
+      "into": "header",
+      "name": "Authorization",
+      "format": "Bearer {{ auth.token }}"
+    }
+  },
+  "nodes": {
+    "account": {
+      "title": "Accounts",
+      "overview": "Companies and organisations in the CRM: customers, prospects, partners, with industry, size, owner and the parent account for hierarchies. Incremental on SystemModstamp through queryAll, so merges and deletes reach the data warehouse.",
+      "destinationName": "salesforce_account",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/queryAll",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, CreatedDate, LastModifiedDate, SystemModstamp, IsDeleted, Name, Type, ParentId, Industry, AnnualRevenue, NumberOfEmployees, Ownership, Rating, AccountSource, AccountNumber, Website, Phone, BillingStreet, BillingCity, BillingState, BillingPostalCode, BillingCountry, OwnerId, CreatedById, LastActivityDate, Description FROM Account WHERE SystemModstamp >= {{ dateWindow.start }}T00:00:00Z AND SystemModstamp <= {{ dateWindow.end }}T23:59:59Z ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "Salesforce record id of the account (18 characters, unique across the org). Primary key."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the record was created (UTC)."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit by a user or an integration (UTC)."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone, including Salesforce itself (UTC). The field the daily window filters on; use it, not LastModifiedDate, to decide what to reload."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "dataPath": "IsDeleted",
+          "description": "true when the record sits in the Recycle Bin; the connector reads through queryAll so deletions reach the data warehouse instead of silently vanishing."
+        },
+        "name": {
+          "type": "string",
+          "dataPath": "Name",
+          "description": "Account (company) name."
+        },
+        "account_type": {
+          "type": "string",
+          "dataPath": "Type",
+          "description": "Relationship type picklist: Customer - Direct, Customer - Channel, Prospect, Partner, Other."
+        },
+        "parent_id": {
+          "type": "string",
+          "dataPath": "ParentId",
+          "description": "Parent account id for subsidiaries and hierarchies; null at the top."
+        },
+        "industry": {
+          "type": "string",
+          "dataPath": "Industry",
+          "description": "Industry picklist value."
+        },
+        "annual_revenue": {
+          "type": "number",
+          "dataPath": "AnnualRevenue",
+          "description": "Annual revenue as entered by sales (firmographic, not from your books)."
+        },
+        "number_of_employees": {
+          "type": "integer",
+          "dataPath": "NumberOfEmployees",
+          "description": "Employee count as entered by sales."
+        },
+        "ownership": {
+          "type": "string",
+          "dataPath": "Ownership",
+          "description": "Public, Private, Subsidiary, Other."
+        },
+        "rating": {
+          "type": "string",
+          "dataPath": "Rating",
+          "description": "Hot, Warm, Cold."
+        },
+        "account_source": {
+          "type": "string",
+          "dataPath": "AccountSource",
+          "description": "Where the account came from (Web, Phone Inquiry, Partner Referral, Trade Show…), copied from the converted lead."
+        },
+        "account_number": {
+          "type": "string",
+          "dataPath": "AccountNumber",
+          "description": "Your own account number if sales fills it."
+        },
+        "website": {
+          "type": "string",
+          "dataPath": "Website",
+          "description": "Company website; the join key to your web-analytics domain data."
+        },
+        "phone": {
+          "type": "string",
+          "dataPath": "Phone",
+          "description": "Main phone."
+        },
+        "billing_street": {
+          "type": "string",
+          "dataPath": "BillingStreet",
+          "description": "Billing street address."
+        },
+        "billing_city": {
+          "type": "string",
+          "dataPath": "BillingCity",
+          "description": "Billing city."
+        },
+        "billing_state": {
+          "type": "string",
+          "dataPath": "BillingState",
+          "description": "Billing state or province."
+        },
+        "billing_postal_code": {
+          "type": "string",
+          "dataPath": "BillingPostalCode",
+          "description": "Billing postal code."
+        },
+        "billing_country": {
+          "type": "string",
+          "dataPath": "BillingCountry",
+          "description": "Billing country."
+        },
+        "owner_id": {
+          "type": "string",
+          "dataPath": "OwnerId",
+          "description": "Account owner (User id): the rep or team who owns the relationship."
+        },
+        "created_by_id": {
+          "type": "string",
+          "dataPath": "CreatedById",
+          "description": "User who created the record."
+        },
+        "last_activity_date": {
+          "type": "date",
+          "dataPath": "LastActivityDate",
+          "description": "Most recent of the last completed task and the last event on the account; empty means no logged activity."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "Description",
+          "description": "Free-text notes."
+        }
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "contact": {
+      "title": "Contacts",
+      "overview": "People at accounts: name, title, e-mail, phone, lead source and the account they belong to. The e-mail is the join key to web sessions, marketing automation and support data. Incremental on SystemModstamp through queryAll.",
+      "destinationName": "salesforce_contact",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/queryAll",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, CreatedDate, LastModifiedDate, SystemModstamp, IsDeleted, AccountId, FirstName, LastName, Name, Title, Department, Email, Phone, MobilePhone, MailingCity, MailingState, MailingPostalCode, MailingCountry, LeadSource, ReportsToId, OwnerId, HasOptedOutOfEmail, DoNotCall, EmailBouncedDate, LastActivityDate, Description FROM Contact WHERE SystemModstamp >= {{ dateWindow.start }}T00:00:00Z AND SystemModstamp <= {{ dateWindow.end }}T23:59:59Z ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "Salesforce record id of the contact (18 characters, unique across the org). Primary key."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the record was created (UTC)."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit by a user or an integration (UTC)."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone, including Salesforce itself (UTC). The field the daily window filters on; use it, not LastModifiedDate, to decide what to reload."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "dataPath": "IsDeleted",
+          "description": "true when the record sits in the Recycle Bin; the connector reads through queryAll so deletions reach the data warehouse instead of silently vanishing."
+        },
+        "account_id": {
+          "type": "string",
+          "dataPath": "AccountId",
+          "description": "Account the contact belongs to."
+        },
+        "first_name": {
+          "type": "string",
+          "dataPath": "FirstName",
+          "description": "First name."
+        },
+        "last_name": {
+          "type": "string",
+          "dataPath": "LastName",
+          "description": "Last name."
+        },
+        "name": {
+          "type": "string",
+          "dataPath": "Name",
+          "description": "Full name."
+        },
+        "title": {
+          "type": "string",
+          "dataPath": "Title",
+          "description": "Job title."
+        },
+        "department": {
+          "type": "string",
+          "dataPath": "Department",
+          "description": "Department."
+        },
+        "email": {
+          "type": "string",
+          "dataPath": "Email",
+          "description": "E-mail address; the join key to web sessions, e-mail platform and support tickets."
+        },
+        "phone": {
+          "type": "string",
+          "dataPath": "Phone",
+          "description": "Business phone."
+        },
+        "mobile_phone": {
+          "type": "string",
+          "dataPath": "MobilePhone",
+          "description": "Mobile phone."
+        },
+        "mailing_city": {
+          "type": "string",
+          "dataPath": "MailingCity",
+          "description": "Mailing city."
+        },
+        "mailing_state": {
+          "type": "string",
+          "dataPath": "MailingState",
+          "description": "Mailing state or province."
+        },
+        "mailing_postal_code": {
+          "type": "string",
+          "dataPath": "MailingPostalCode",
+          "description": "Mailing postal code."
+        },
+        "mailing_country": {
+          "type": "string",
+          "dataPath": "MailingCountry",
+          "description": "Mailing country."
+        },
+        "lead_source": {
+          "type": "string",
+          "dataPath": "LeadSource",
+          "description": "Where the contact came from (Web, Phone Inquiry, Partner Referral…)."
+        },
+        "reports_to_id": {
+          "type": "string",
+          "dataPath": "ReportsToId",
+          "description": "Contact this person reports to, for org charts and buying committees."
+        },
+        "owner_id": {
+          "type": "string",
+          "dataPath": "OwnerId",
+          "description": "Contact owner (User id)."
+        },
+        "has_opted_out_of_email": {
+          "type": "boolean",
+          "dataPath": "HasOptedOutOfEmail",
+          "description": "true when the contact opted out of e-mail; respect it in any outreach list you build."
+        },
+        "do_not_call": {
+          "type": "boolean",
+          "dataPath": "DoNotCall",
+          "description": "true when the contact asked not to be called."
+        },
+        "email_bounced_date": {
+          "type": "datetime",
+          "dataPath": "EmailBouncedDate",
+          "description": "When the last e-mail to this address bounced; empty if none."
+        },
+        "last_activity_date": {
+          "type": "date",
+          "dataPath": "LastActivityDate",
+          "description": "Most recent completed task or event logged on the contact."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "Description",
+          "description": "Free-text notes."
+        }
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "lead": {
+      "title": "Leads",
+      "overview": "Unqualified prospects before they become contacts and accounts: status, source, company, owner and, after conversion, the account, contact and opportunity they turned into. Incremental on SystemModstamp through queryAll; converted leads stay in the table with is_converted = true.",
+      "destinationName": "salesforce_lead",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/queryAll",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, CreatedDate, LastModifiedDate, SystemModstamp, IsDeleted, FirstName, LastName, Name, Company, Title, Email, Phone, Website, City, State, PostalCode, Country, Status, LeadSource, Industry, Rating, AnnualRevenue, NumberOfEmployees, OwnerId, IsConverted, ConvertedDate, ConvertedAccountId, ConvertedContactId, ConvertedOpportunityId, IsUnreadByOwner, HasOptedOutOfEmail, LastActivityDate, Description FROM Lead WHERE SystemModstamp >= {{ dateWindow.start }}T00:00:00Z AND SystemModstamp <= {{ dateWindow.end }}T23:59:59Z ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "Salesforce record id of the lead (18 characters, unique across the org). Primary key."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the record was created (UTC)."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit by a user or an integration (UTC)."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone, including Salesforce itself (UTC). The field the daily window filters on; use it, not LastModifiedDate, to decide what to reload."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "dataPath": "IsDeleted",
+          "description": "true when the record sits in the Recycle Bin; the connector reads through queryAll so deletions reach the data warehouse instead of silently vanishing."
+        },
+        "first_name": {
+          "type": "string",
+          "dataPath": "FirstName",
+          "description": "First name."
+        },
+        "last_name": {
+          "type": "string",
+          "dataPath": "LastName",
+          "description": "Last name."
+        },
+        "name": {
+          "type": "string",
+          "dataPath": "Name",
+          "description": "Full name."
+        },
+        "company": {
+          "type": "string",
+          "dataPath": "Company",
+          "description": "Company the lead works for, as entered on the form."
+        },
+        "title": {
+          "type": "string",
+          "dataPath": "Title",
+          "description": "Job title."
+        },
+        "email": {
+          "type": "string",
+          "dataPath": "Email",
+          "description": "E-mail address; the join key to form fills, web sessions and marketing-automation contacts."
+        },
+        "phone": {
+          "type": "string",
+          "dataPath": "Phone",
+          "description": "Phone."
+        },
+        "website": {
+          "type": "string",
+          "dataPath": "Website",
+          "description": "Company website."
+        },
+        "city": {
+          "type": "string",
+          "dataPath": "City",
+          "description": "City."
+        },
+        "state": {
+          "type": "string",
+          "dataPath": "State",
+          "description": "State or province."
+        },
+        "postal_code": {
+          "type": "string",
+          "dataPath": "PostalCode",
+          "description": "Postal code."
+        },
+        "country": {
+          "type": "string",
+          "dataPath": "Country",
+          "description": "Country."
+        },
+        "status": {
+          "type": "string",
+          "dataPath": "Status",
+          "description": "Lead status picklist (Open - Not Contacted, Working - Contacted, Closed - Converted, Closed - Not Converted); your qualification funnel."
+        },
+        "lead_source": {
+          "type": "string",
+          "dataPath": "LeadSource",
+          "description": "Where the lead came from (Web, Phone Inquiry, Partner Referral, Purchased List, Other); the field marketing attribution lives or dies on."
+        },
+        "industry": {
+          "type": "string",
+          "dataPath": "Industry",
+          "description": "Industry picklist value."
+        },
+        "rating": {
+          "type": "string",
+          "dataPath": "Rating",
+          "description": "Hot, Warm, Cold."
+        },
+        "annual_revenue": {
+          "type": "number",
+          "dataPath": "AnnualRevenue",
+          "description": "Annual revenue of the company as entered."
+        },
+        "number_of_employees": {
+          "type": "integer",
+          "dataPath": "NumberOfEmployees",
+          "description": "Employee count as entered."
+        },
+        "owner_id": {
+          "type": "string",
+          "dataPath": "OwnerId",
+          "description": "Lead owner (User id or Queue id)."
+        },
+        "is_converted": {
+          "type": "boolean",
+          "dataPath": "IsConverted",
+          "description": "true once the lead was converted into an account, contact and (optionally) opportunity."
+        },
+        "converted_date": {
+          "type": "date",
+          "dataPath": "ConvertedDate",
+          "description": "Day of conversion; lead-to-opportunity speed is this minus created_date."
+        },
+        "converted_account_id": {
+          "type": "string",
+          "dataPath": "ConvertedAccountId",
+          "description": "Account created or chosen at conversion."
+        },
+        "converted_contact_id": {
+          "type": "string",
+          "dataPath": "ConvertedContactId",
+          "description": "Contact created at conversion."
+        },
+        "converted_opportunity_id": {
+          "type": "string",
+          "dataPath": "ConvertedOpportunityId",
+          "description": "Opportunity created at conversion, if any; the link from a lead to pipeline and revenue."
+        },
+        "is_unread_by_owner": {
+          "type": "boolean",
+          "dataPath": "IsUnreadByOwner",
+          "description": "true while the owner has not opened the lead: the speed-to-lead gap."
+        },
+        "has_opted_out_of_email": {
+          "type": "boolean",
+          "dataPath": "HasOptedOutOfEmail",
+          "description": "true when the lead opted out of e-mail."
+        },
+        "last_activity_date": {
+          "type": "date",
+          "dataPath": "LastActivityDate",
+          "description": "Most recent completed task or event logged on the lead."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "Description",
+          "description": "Free-text notes."
+        }
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "opportunity": {
+      "title": "Opportunities",
+      "overview": "Deals in the pipeline and closed: amount, stage, probability, forecast category, close date, owner, account and the campaign that sourced them. The is_won / is_closed flags and close_date carry win rate and cycle length; stage changes over time live in Opportunity history. Incremental on SystemModstamp through queryAll.",
+      "destinationName": "salesforce_opportunity",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/queryAll",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, CreatedDate, LastModifiedDate, SystemModstamp, IsDeleted, AccountId, Name, StageName, Amount, Probability, ExpectedRevenue, TotalOpportunityQuantity, CloseDate, Type, NextStep, LeadSource, IsClosed, IsWon, ForecastCategory, ForecastCategoryName, CampaignId, HasOpportunityLineItem, Pricebook2Id, OwnerId, CreatedById, LastStageChangeDate, LastActivityDate, FiscalYear, FiscalQuarter, Description FROM Opportunity WHERE SystemModstamp >= {{ dateWindow.start }}T00:00:00Z AND SystemModstamp <= {{ dateWindow.end }}T23:59:59Z ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "Salesforce record id of the opportunity (18 characters, unique across the org). Primary key."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the record was created (UTC)."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit by a user or an integration (UTC)."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone, including Salesforce itself (UTC). The field the daily window filters on; use it, not LastModifiedDate, to decide what to reload."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "dataPath": "IsDeleted",
+          "description": "true when the record sits in the Recycle Bin; the connector reads through queryAll so deletions reach the data warehouse instead of silently vanishing."
+        },
+        "account_id": {
+          "type": "string",
+          "dataPath": "AccountId",
+          "description": "Account the deal is with."
+        },
+        "name": {
+          "type": "string",
+          "dataPath": "Name",
+          "description": "Deal name."
+        },
+        "stage_name": {
+          "type": "string",
+          "dataPath": "StageName",
+          "description": "Current stage (Prospecting, Qualification, Needs Analysis, Value Proposition, Id. Decision Makers, Perception Analysis, Proposal/Price Quote, Negotiation/Review, Closed Won, Closed Lost); joins Opportunity stages for order, probability and forecast category."
+        },
+        "amount": {
+          "type": "number",
+          "dataPath": "Amount",
+          "description": "Deal amount in the org currency (or the record currency when multi-currency is on). Changes over the life of the deal; see Opportunity history for the trail."
+        },
+        "probability": {
+          "type": "number",
+          "dataPath": "Probability",
+          "description": "Win probability in percent, defaulted from the stage and editable by the rep."
+        },
+        "expected_revenue": {
+          "type": "number",
+          "dataPath": "ExpectedRevenue",
+          "description": "amount × probability / 100, as Salesforce computes it."
+        },
+        "total_opportunity_quantity": {
+          "type": "number",
+          "dataPath": "TotalOpportunityQuantity",
+          "description": "Total quantity across line items when products are used."
+        },
+        "close_date": {
+          "type": "date",
+          "dataPath": "CloseDate",
+          "description": "Expected or actual close date; the date revenue forecasts and cycle length are measured on."
+        },
+        "opportunity_type": {
+          "type": "string",
+          "dataPath": "Type",
+          "description": "Existing Customer - Upgrade, Existing Customer - Replacement, Existing Customer - Downgrade, New Customer."
+        },
+        "next_step": {
+          "type": "string",
+          "dataPath": "NextStep",
+          "description": "Rep's next step note."
+        },
+        "lead_source": {
+          "type": "string",
+          "dataPath": "LeadSource",
+          "description": "Source copied from the lead or chosen by the rep; first-touch attribution as sales sees it."
+        },
+        "is_closed": {
+          "type": "boolean",
+          "dataPath": "IsClosed",
+          "description": "true in a closed stage (won or lost)."
+        },
+        "is_won": {
+          "type": "boolean",
+          "dataPath": "IsWon",
+          "description": "true in a Closed Won stage. Win rate = won / closed."
+        },
+        "forecast_category": {
+          "type": "string",
+          "dataPath": "ForecastCategory",
+          "description": "Forecast bucket API value: Pipeline, BestCase, Forecast (Commit), Omitted, Closed."
+        },
+        "forecast_category_name": {
+          "type": "string",
+          "dataPath": "ForecastCategoryName",
+          "description": "Forecast bucket label: Pipeline, Best Case, Commit, Omitted, Closed."
+        },
+        "campaign_id": {
+          "type": "string",
+          "dataPath": "CampaignId",
+          "description": "Primary campaign source: the one campaign Salesforce credits the deal to."
+        },
+        "has_opportunity_line_item": {
+          "type": "boolean",
+          "dataPath": "HasOpportunityLineItem",
+          "description": "true when products are attached; then Opportunity line items hold the detail."
+        },
+        "pricebook_2_id": {
+          "type": "string",
+          "dataPath": "Pricebook2Id",
+          "description": "Price book used for the line items."
+        },
+        "owner_id": {
+          "type": "string",
+          "dataPath": "OwnerId",
+          "description": "Deal owner (User id): the rep whose pipeline this is."
+        },
+        "created_by_id": {
+          "type": "string",
+          "dataPath": "CreatedById",
+          "description": "User who created the deal."
+        },
+        "last_stage_change_date": {
+          "type": "datetime",
+          "dataPath": "LastStageChangeDate",
+          "description": "When the stage last changed; days in current stage = today minus this."
+        },
+        "last_activity_date": {
+          "type": "date",
+          "dataPath": "LastActivityDate",
+          "description": "Most recent completed task or event logged on the deal; a stale deal has none for weeks."
+        },
+        "fiscal_year": {
+          "type": "integer",
+          "dataPath": "FiscalYear",
+          "description": "Fiscal year of the close date."
+        },
+        "fiscal_quarter": {
+          "type": "integer",
+          "dataPath": "FiscalQuarter",
+          "description": "Fiscal quarter of the close date (1–4)."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "Description",
+          "description": "Free-text notes."
+        }
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "opportunity_line_item": {
+      "title": "Opportunity line items",
+      "overview": "Products on deals: which product, how many, at what unit and total price, from which price-book entry. Revenue by product and discount vs list price come from here. Incremental on SystemModstamp through queryAll.",
+      "destinationName": "salesforce_opportunity_line_item",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/queryAll",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, CreatedDate, LastModifiedDate, SystemModstamp, IsDeleted, OpportunityId, Product2Id, PricebookEntryId, Name, ProductCode, Quantity, UnitPrice, TotalPrice, ListPrice, ServiceDate, SortOrder, Description FROM OpportunityLineItem WHERE SystemModstamp >= {{ dateWindow.start }}T00:00:00Z AND SystemModstamp <= {{ dateWindow.end }}T23:59:59Z ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "Salesforce record id of the line item (18 characters, unique across the org). Primary key."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the record was created (UTC)."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit by a user or an integration (UTC)."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone, including Salesforce itself (UTC). The field the daily window filters on; use it, not LastModifiedDate, to decide what to reload."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "dataPath": "IsDeleted",
+          "description": "true when the record sits in the Recycle Bin; the connector reads through queryAll so deletions reach the data warehouse instead of silently vanishing."
+        },
+        "opportunity_id": {
+          "type": "string",
+          "dataPath": "OpportunityId",
+          "description": "Deal the line belongs to."
+        },
+        "product_2_id": {
+          "type": "string",
+          "dataPath": "Product2Id",
+          "description": "Product sold."
+        },
+        "pricebook_entry_id": {
+          "type": "string",
+          "dataPath": "PricebookEntryId",
+          "description": "Price-book entry the line was priced from."
+        },
+        "name": {
+          "type": "string",
+          "dataPath": "Name",
+          "description": "Line name (deal name + product name)."
+        },
+        "product_code": {
+          "type": "string",
+          "dataPath": "ProductCode",
+          "description": "Product code copied from the product."
+        },
+        "quantity": {
+          "type": "number",
+          "dataPath": "Quantity",
+          "description": "Units sold."
+        },
+        "unit_price": {
+          "type": "number",
+          "dataPath": "UnitPrice",
+          "description": "Sales price per unit after any discount."
+        },
+        "total_price": {
+          "type": "number",
+          "dataPath": "TotalPrice",
+          "description": "quantity × unit_price; sums to the deal amount when products are used."
+        },
+        "list_price": {
+          "type": "number",
+          "dataPath": "ListPrice",
+          "description": "List price per unit from the price book; discount = 1 − unit_price / list_price."
+        },
+        "service_date": {
+          "type": "date",
+          "dataPath": "ServiceDate",
+          "description": "Service or delivery date, if used."
+        },
+        "sort_order": {
+          "type": "integer",
+          "dataPath": "SortOrder",
+          "description": "Line order on the deal."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "Description",
+          "description": "Line description."
+        }
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "opportunity_history": {
+      "title": "Opportunity history",
+      "overview": "One row every time a deal's stage, amount, probability, forecast category or close date changed: the audit trail that gives stage-to-stage conversion, time in stage, slipped close dates and amount changes. Incremental on SystemModstamp through queryAll.",
+      "destinationName": "salesforce_opportunity_history",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/queryAll",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, OpportunityId, CreatedDate, CreatedById, StageName, Amount, PrevAmount, ExpectedRevenue, Probability, CloseDate, PrevCloseDate, ForecastCategory, IsDeleted, SystemModstamp FROM OpportunityHistory WHERE SystemModstamp >= {{ dateWindow.start }}T00:00:00Z AND SystemModstamp <= {{ dateWindow.end }}T23:59:59Z ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "History row id. Primary key."
+        },
+        "opportunity_id": {
+          "type": "string",
+          "dataPath": "OpportunityId",
+          "description": "Deal the change belongs to."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the change happened (UTC); order rows by this to rebuild the stage path."
+        },
+        "created_by_id": {
+          "type": "string",
+          "dataPath": "CreatedById",
+          "description": "User who made the change."
+        },
+        "stage_name": {
+          "type": "string",
+          "dataPath": "StageName",
+          "description": "Stage after the change."
+        },
+        "amount": {
+          "type": "number",
+          "dataPath": "Amount",
+          "description": "Amount after the change."
+        },
+        "prev_amount": {
+          "type": "number",
+          "dataPath": "PrevAmount",
+          "description": "Amount before the change; the delta is the deal growing or shrinking."
+        },
+        "expected_revenue": {
+          "type": "number",
+          "dataPath": "ExpectedRevenue",
+          "description": "Expected revenue after the change."
+        },
+        "probability": {
+          "type": "number",
+          "dataPath": "Probability",
+          "description": "Probability after the change."
+        },
+        "close_date": {
+          "type": "date",
+          "dataPath": "CloseDate",
+          "description": "Close date after the change."
+        },
+        "prev_close_date": {
+          "type": "date",
+          "dataPath": "PrevCloseDate",
+          "description": "Close date before the change; later than prev = a slipped deal."
+        },
+        "forecast_category": {
+          "type": "string",
+          "dataPath": "ForecastCategory",
+          "description": "Forecast category after the change."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "dataPath": "IsDeleted",
+          "description": "true when the parent deal was deleted."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change to the history row (UTC); the daily window filters on it."
+        }
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "opportunity_stage": {
+      "title": "Opportunity stages",
+      "overview": "The sales process itself: every stage with its order, default probability, forecast category and whether it counts as closed or won. Join it to Opportunities and Opportunity history to sort funnels and compute weighted pipeline. Full refresh each run (a handful of rows).",
+      "destinationName": "salesforce_opportunity_stage",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/query",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, MasterLabel, ApiName, SortOrder, IsActive, IsClosed, IsWon, DefaultProbability, ForecastCategory, ForecastCategoryName, Description, CreatedDate, LastModifiedDate, SystemModstamp FROM OpportunityStage ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "Stage definition id. Primary key."
+        },
+        "master_label": {
+          "type": "string",
+          "dataPath": "MasterLabel",
+          "description": "Stage name as it appears on deals (matches opportunity.stage_name)."
+        },
+        "api_name": {
+          "type": "string",
+          "dataPath": "ApiName",
+          "description": "API name of the stage."
+        },
+        "sort_order": {
+          "type": "integer",
+          "dataPath": "SortOrder",
+          "description": "Position of the stage in the sales process; sort funnels by it."
+        },
+        "is_active": {
+          "type": "boolean",
+          "dataPath": "IsActive",
+          "description": "false for retired stages that old deals may still reference."
+        },
+        "is_closed": {
+          "type": "boolean",
+          "dataPath": "IsClosed",
+          "description": "true for Closed Won and Closed Lost."
+        },
+        "is_won": {
+          "type": "boolean",
+          "dataPath": "IsWon",
+          "description": "true for Closed Won."
+        },
+        "default_probability": {
+          "type": "number",
+          "dataPath": "DefaultProbability",
+          "description": "Default win probability in percent that new deals in this stage receive."
+        },
+        "forecast_category": {
+          "type": "string",
+          "dataPath": "ForecastCategory",
+          "description": "Forecast bucket API value for the stage."
+        },
+        "forecast_category_name": {
+          "type": "string",
+          "dataPath": "ForecastCategoryName",
+          "description": "Forecast bucket label (Pipeline, Best Case, Commit, Omitted, Closed)."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "Description",
+          "description": "Stage description."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the stage was defined."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit of the stage definition."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone."
+        }
+      }
+    },
+    "campaign": {
+      "title": "Campaigns",
+      "overview": "Marketing campaigns as sales sees them: type, status, dates, budgeted and actual cost, and Salesforce's own roll-ups of leads, contacts, responses, opportunities and won amount. The parent campaign builds hierarchies (program → channel → tactic). Incremental on SystemModstamp through queryAll.",
+      "destinationName": "salesforce_campaign",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/queryAll",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, CreatedDate, LastModifiedDate, SystemModstamp, IsDeleted, Name, ParentId, Type, Status, StartDate, EndDate, IsActive, BudgetedCost, ActualCost, ExpectedRevenue, ExpectedResponse, NumberSent, NumberOfLeads, NumberOfConvertedLeads, NumberOfContacts, NumberOfResponses, NumberOfOpportunities, NumberOfWonOpportunities, AmountAllOpportunities, AmountWonOpportunities, OwnerId, LastActivityDate, Description FROM Campaign WHERE SystemModstamp >= {{ dateWindow.start }}T00:00:00Z AND SystemModstamp <= {{ dateWindow.end }}T23:59:59Z ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "Salesforce record id of the campaign (18 characters, unique across the org). Primary key."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the record was created (UTC)."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit by a user or an integration (UTC)."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone, including Salesforce itself (UTC). The field the daily window filters on; use it, not LastModifiedDate, to decide what to reload."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "dataPath": "IsDeleted",
+          "description": "true when the record sits in the Recycle Bin; the connector reads through queryAll so deletions reach the data warehouse instead of silently vanishing."
+        },
+        "name": {
+          "type": "string",
+          "dataPath": "Name",
+          "description": "Campaign name; the join key to ad-platform campaign names or UTM values when they are kept in sync."
+        },
+        "parent_id": {
+          "type": "string",
+          "dataPath": "ParentId",
+          "description": "Parent campaign for hierarchies."
+        },
+        "campaign_type": {
+          "type": "string",
+          "dataPath": "Type",
+          "description": "Conference, Webinar, Trade Show, Public Relations, Partners, Referral Program, Advertisement, Banner Ads, Direct Mail, Email, Telemarketing, Other."
+        },
+        "status": {
+          "type": "string",
+          "dataPath": "Status",
+          "description": "Planned, In Progress, Completed, Aborted."
+        },
+        "start_date": {
+          "type": "date",
+          "dataPath": "StartDate",
+          "description": "Campaign start."
+        },
+        "end_date": {
+          "type": "date",
+          "dataPath": "EndDate",
+          "description": "Campaign end."
+        },
+        "is_active": {
+          "type": "boolean",
+          "dataPath": "IsActive",
+          "description": "false hides the campaign from pickers."
+        },
+        "budgeted_cost": {
+          "type": "number",
+          "dataPath": "BudgetedCost",
+          "description": "Planned spend entered in Salesforce."
+        },
+        "actual_cost": {
+          "type": "number",
+          "dataPath": "ActualCost",
+          "description": "Actual spend entered in Salesforce; compare with the ad-platform cost from your Ad Spend tables."
+        },
+        "expected_revenue": {
+          "type": "number",
+          "dataPath": "ExpectedRevenue",
+          "description": "Revenue the campaign is expected to produce, as entered."
+        },
+        "expected_response": {
+          "type": "number",
+          "dataPath": "ExpectedResponse",
+          "description": "Expected response rate in percent."
+        },
+        "number_sent": {
+          "type": "number",
+          "dataPath": "NumberSent",
+          "description": "Number of people the campaign reached, as entered."
+        },
+        "number_of_leads": {
+          "type": "integer",
+          "dataPath": "NumberOfLeads",
+          "description": "Roll-up: leads that are campaign members."
+        },
+        "number_of_converted_leads": {
+          "type": "integer",
+          "dataPath": "NumberOfConvertedLeads",
+          "description": "Roll-up: member leads that converted."
+        },
+        "number_of_contacts": {
+          "type": "integer",
+          "dataPath": "NumberOfContacts",
+          "description": "Roll-up: contacts that are campaign members."
+        },
+        "number_of_responses": {
+          "type": "integer",
+          "dataPath": "NumberOfResponses",
+          "description": "Roll-up: members whose status counts as responded."
+        },
+        "number_of_opportunities": {
+          "type": "integer",
+          "dataPath": "NumberOfOpportunities",
+          "description": "Roll-up: deals with this campaign as primary source."
+        },
+        "number_of_won_opportunities": {
+          "type": "integer",
+          "dataPath": "NumberOfWonOpportunities",
+          "description": "Roll-up: those deals that were won."
+        },
+        "amount_all_opportunities": {
+          "type": "number",
+          "dataPath": "AmountAllOpportunities",
+          "description": "Roll-up: total amount of deals sourced by the campaign."
+        },
+        "amount_won_opportunities": {
+          "type": "number",
+          "dataPath": "AmountWonOpportunities",
+          "description": "Roll-up: won amount of deals sourced by the campaign; the campaign ROI numerator Salesforce itself reports."
+        },
+        "owner_id": {
+          "type": "string",
+          "dataPath": "OwnerId",
+          "description": "Campaign owner (User id)."
+        },
+        "last_activity_date": {
+          "type": "date",
+          "dataPath": "LastActivityDate",
+          "description": "Most recent activity logged on the campaign."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "Description",
+          "description": "Free-text description."
+        }
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "campaign_member": {
+      "title": "Campaign members",
+      "overview": "Which leads and contacts touched which campaign, with member status and the first response date: the many-to-many that makes multi-touch campaign influence possible beyond the one primary campaign on a deal. Incremental on SystemModstamp through queryAll.",
+      "destinationName": "salesforce_campaign_member",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/queryAll",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, CreatedDate, LastModifiedDate, SystemModstamp, IsDeleted, CampaignId, LeadId, ContactId, LeadOrContactId, LeadOrContactOwnerId, Type, Status, HasResponded, FirstRespondedDate, Email, CompanyOrAccount, LeadSource FROM CampaignMember WHERE SystemModstamp >= {{ dateWindow.start }}T00:00:00Z AND SystemModstamp <= {{ dateWindow.end }}T23:59:59Z ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "Salesforce record id of the campaign member (18 characters, unique across the org). Primary key."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the record was created (UTC)."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit by a user or an integration (UTC)."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone, including Salesforce itself (UTC). The field the daily window filters on; use it, not LastModifiedDate, to decide what to reload."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "dataPath": "IsDeleted",
+          "description": "true when the record sits in the Recycle Bin; the connector reads through queryAll so deletions reach the data warehouse instead of silently vanishing."
+        },
+        "campaign_id": {
+          "type": "string",
+          "dataPath": "CampaignId",
+          "description": "Campaign."
+        },
+        "lead_id": {
+          "type": "string",
+          "dataPath": "LeadId",
+          "description": "Lead member, when the member is a lead."
+        },
+        "contact_id": {
+          "type": "string",
+          "dataPath": "ContactId",
+          "description": "Contact member, when the member is a contact."
+        },
+        "lead_or_contact_id": {
+          "type": "string",
+          "dataPath": "LeadOrContactId",
+          "description": "Whichever of the two is set; one join key for touches."
+        },
+        "lead_or_contact_owner_id": {
+          "type": "string",
+          "dataPath": "LeadOrContactOwnerId",
+          "description": "Owner of the lead or contact."
+        },
+        "member_type": {
+          "type": "string",
+          "dataPath": "Type",
+          "description": "Lead or Contact."
+        },
+        "status": {
+          "type": "string",
+          "dataPath": "Status",
+          "description": "Member status (Sent, Responded, or the campaign's own values)."
+        },
+        "has_responded": {
+          "type": "boolean",
+          "dataPath": "HasResponded",
+          "description": "true when the status counts as a response."
+        },
+        "first_responded_date": {
+          "type": "date",
+          "dataPath": "FirstRespondedDate",
+          "description": "First day the member responded; the touch date for influence models."
+        },
+        "email": {
+          "type": "string",
+          "dataPath": "Email",
+          "description": "E-mail of the lead or contact."
+        },
+        "company_or_account": {
+          "type": "string",
+          "dataPath": "CompanyOrAccount",
+          "description": "Lead company or contact account name."
+        },
+        "lead_source": {
+          "type": "string",
+          "dataPath": "LeadSource",
+          "description": "Lead source of the member."
+        }
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "case": {
+      "title": "Cases",
+      "overview": "Support cases: subject, status, priority, origin, reason, the contact and account they belong to, and when they were closed. Joined to accounts and deals they show whether service load and churn risk sit on the customers that matter. Incremental on SystemModstamp through queryAll.",
+      "destinationName": "salesforce_case",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/queryAll",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, CreatedDate, LastModifiedDate, SystemModstamp, IsDeleted, CaseNumber, ContactId, AccountId, ParentId, Type, Status, Reason, Origin, Subject, Priority, IsClosed, ClosedDate, IsEscalated, OwnerId, SuppliedEmail, SuppliedCompany, Description FROM Case WHERE SystemModstamp >= {{ dateWindow.start }}T00:00:00Z AND SystemModstamp <= {{ dateWindow.end }}T23:59:59Z ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "Salesforce record id of the case (18 characters, unique across the org). Primary key."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the record was created (UTC)."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit by a user or an integration (UTC)."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone, including Salesforce itself (UTC). The field the daily window filters on; use it, not LastModifiedDate, to decide what to reload."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "dataPath": "IsDeleted",
+          "description": "true when the record sits in the Recycle Bin; the connector reads through queryAll so deletions reach the data warehouse instead of silently vanishing."
+        },
+        "case_number": {
+          "type": "string",
+          "dataPath": "CaseNumber",
+          "description": "Human-readable case number."
+        },
+        "contact_id": {
+          "type": "string",
+          "dataPath": "ContactId",
+          "description": "Contact who raised the case."
+        },
+        "account_id": {
+          "type": "string",
+          "dataPath": "AccountId",
+          "description": "Account the case belongs to."
+        },
+        "parent_id": {
+          "type": "string",
+          "dataPath": "ParentId",
+          "description": "Parent case, if any."
+        },
+        "case_type": {
+          "type": "string",
+          "dataPath": "Type",
+          "description": "Mechanical, Electrical, Electronic, Structural, Other."
+        },
+        "status": {
+          "type": "string",
+          "dataPath": "Status",
+          "description": "New, Working, Escalated, Closed (or your own values)."
+        },
+        "reason": {
+          "type": "string",
+          "dataPath": "Reason",
+          "description": "Why the case was opened (Installation, Equipment Complexity, Performance, Breakdown, Equipment Design, Feedback, Other)."
+        },
+        "origin": {
+          "type": "string",
+          "dataPath": "Origin",
+          "description": "Channel the case came in through: Phone, Email, Web."
+        },
+        "subject": {
+          "type": "string",
+          "dataPath": "Subject",
+          "description": "Case subject."
+        },
+        "priority": {
+          "type": "string",
+          "dataPath": "Priority",
+          "description": "High, Medium, Low."
+        },
+        "is_closed": {
+          "type": "boolean",
+          "dataPath": "IsClosed",
+          "description": "true when closed."
+        },
+        "closed_date": {
+          "type": "datetime",
+          "dataPath": "ClosedDate",
+          "description": "When the case was closed; time to resolve = closed_date − created_date."
+        },
+        "is_escalated": {
+          "type": "boolean",
+          "dataPath": "IsEscalated",
+          "description": "true when escalated."
+        },
+        "owner_id": {
+          "type": "string",
+          "dataPath": "OwnerId",
+          "description": "Case owner (User or Queue id)."
+        },
+        "supplied_email": {
+          "type": "string",
+          "dataPath": "SuppliedEmail",
+          "description": "E-mail given by the requester on web-to-case."
+        },
+        "supplied_company": {
+          "type": "string",
+          "dataPath": "SuppliedCompany",
+          "description": "Company given by the requester on web-to-case."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "Description",
+          "description": "Case description."
+        }
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "user": {
+      "title": "Users",
+      "overview": "Reps, managers and integration users: name, role, profile, manager, active flag. Every owner_id in the other tables resolves here, so pipeline by rep and by team is a join away. Full refresh each run.",
+      "destinationName": "salesforce_user",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/query",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, Username, Name, FirstName, LastName, Email, Alias, IsActive, Title, Department, Division, CompanyName, ManagerId, UserRoleId, ProfileId, UserType, TimeZoneSidKey, Country, State, City, LastLoginDate, CreatedDate, LastModifiedDate, SystemModstamp FROM User ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "User id. Primary key; the target of every owner_id and created_by_id."
+        },
+        "username": {
+          "type": "string",
+          "dataPath": "Username",
+          "description": "Login name (unique across all Salesforce orgs)."
+        },
+        "name": {
+          "type": "string",
+          "dataPath": "Name",
+          "description": "Full name."
+        },
+        "first_name": {
+          "type": "string",
+          "dataPath": "FirstName",
+          "description": "First name."
+        },
+        "last_name": {
+          "type": "string",
+          "dataPath": "LastName",
+          "description": "Last name."
+        },
+        "email": {
+          "type": "string",
+          "dataPath": "Email",
+          "description": "E-mail."
+        },
+        "alias": {
+          "type": "string",
+          "dataPath": "Alias",
+          "description": "Short alias shown in list views."
+        },
+        "is_active": {
+          "type": "boolean",
+          "dataPath": "IsActive",
+          "description": "false for deactivated users whose records still carry their id."
+        },
+        "title": {
+          "type": "string",
+          "dataPath": "Title",
+          "description": "Job title."
+        },
+        "department": {
+          "type": "string",
+          "dataPath": "Department",
+          "description": "Department."
+        },
+        "division": {
+          "type": "string",
+          "dataPath": "Division",
+          "description": "Division."
+        },
+        "company_name": {
+          "type": "string",
+          "dataPath": "CompanyName",
+          "description": "Company name on the user record."
+        },
+        "manager_id": {
+          "type": "string",
+          "dataPath": "ManagerId",
+          "description": "Manager (User id); build team roll-ups by walking it."
+        },
+        "user_role_id": {
+          "type": "string",
+          "dataPath": "UserRoleId",
+          "description": "Role id in the role hierarchy."
+        },
+        "profile_id": {
+          "type": "string",
+          "dataPath": "ProfileId",
+          "description": "Profile id (permissions)."
+        },
+        "user_type": {
+          "type": "string",
+          "dataPath": "UserType",
+          "description": "Standard, PowerPartner, CspLitePortal and other licence types; filter to Standard for rep reporting."
+        },
+        "time_zone_sid_key": {
+          "type": "string",
+          "dataPath": "TimeZoneSidKey",
+          "description": "User time zone, e.g. America/Los_Angeles."
+        },
+        "country": {
+          "type": "string",
+          "dataPath": "Country",
+          "description": "Country on the user record."
+        },
+        "state": {
+          "type": "string",
+          "dataPath": "State",
+          "description": "State on the user record."
+        },
+        "city": {
+          "type": "string",
+          "dataPath": "City",
+          "description": "City on the user record."
+        },
+        "last_login_date": {
+          "type": "datetime",
+          "dataPath": "LastLoginDate",
+          "description": "Last login (UTC); licence hygiene."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the user was created."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit of the user record."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone."
+        }
+      }
+    },
+    "task": {
+      "title": "Tasks",
+      "overview": "Logged calls, e-mails and to-dos against leads, contacts, accounts and deals: subject, type, status, due date, owner and call duration. Activity volume per rep and per deal, and the gap since the last touch, come from here. Incremental on SystemModstamp through queryAll.",
+      "destinationName": "salesforce_task",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/queryAll",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, CreatedDate, LastModifiedDate, SystemModstamp, IsDeleted, WhoId, WhatId, AccountId, Subject, TaskSubtype, Type, Status, Priority, IsHighPriority, IsClosed, ActivityDate, CompletedDateTime, CallType, CallDurationInSeconds, OwnerId, Description FROM Task WHERE SystemModstamp >= {{ dateWindow.start }}T00:00:00Z AND SystemModstamp <= {{ dateWindow.end }}T23:59:59Z ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "Salesforce record id of the task (18 characters, unique across the org). Primary key."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the record was created (UTC)."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit by a user or an integration (UTC)."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone, including Salesforce itself (UTC). The field the daily window filters on; use it, not LastModifiedDate, to decide what to reload."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "dataPath": "IsDeleted",
+          "description": "true when the record sits in the Recycle Bin; the connector reads through queryAll so deletions reach the data warehouse instead of silently vanishing."
+        },
+        "who_id": {
+          "type": "string",
+          "dataPath": "WhoId",
+          "description": "Lead or contact the task is about."
+        },
+        "what_id": {
+          "type": "string",
+          "dataPath": "WhatId",
+          "description": "Account, opportunity, campaign or case the task is about (the id prefix tells which: 001 account, 006 opportunity, 701 campaign, 500 case)."
+        },
+        "account_id": {
+          "type": "string",
+          "dataPath": "AccountId",
+          "description": "Account resolved from who_id / what_id."
+        },
+        "subject": {
+          "type": "string",
+          "dataPath": "Subject",
+          "description": "Call, Email, Send Letter, Send Quote, Other, or free text."
+        },
+        "task_subtype": {
+          "type": "string",
+          "dataPath": "TaskSubtype",
+          "description": "Task, Email, ListEmail, Call: how the activity was logged."
+        },
+        "activity_type": {
+          "type": "string",
+          "dataPath": "Type",
+          "description": "Activity type picklist (Call, Meeting, Other)."
+        },
+        "status": {
+          "type": "string",
+          "dataPath": "Status",
+          "description": "Not Started, In Progress, Completed, Waiting on someone else, Deferred."
+        },
+        "priority": {
+          "type": "string",
+          "dataPath": "Priority",
+          "description": "High, Normal, Low."
+        },
+        "is_high_priority": {
+          "type": "boolean",
+          "dataPath": "IsHighPriority",
+          "description": "true when priority is High."
+        },
+        "is_closed": {
+          "type": "boolean",
+          "dataPath": "IsClosed",
+          "description": "true when the status counts as closed."
+        },
+        "activity_date": {
+          "type": "date",
+          "dataPath": "ActivityDate",
+          "description": "Due date."
+        },
+        "completed_date_time": {
+          "type": "datetime",
+          "dataPath": "CompletedDateTime",
+          "description": "When the task was completed (UTC)."
+        },
+        "call_type": {
+          "type": "string",
+          "dataPath": "CallType",
+          "description": "Inbound, Internal, Outbound for logged calls."
+        },
+        "call_duration_in_seconds": {
+          "type": "integer",
+          "dataPath": "CallDurationInSeconds",
+          "description": "Logged call duration."
+        },
+        "owner_id": {
+          "type": "string",
+          "dataPath": "OwnerId",
+          "description": "Assigned user."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "Description",
+          "description": "Comments."
+        }
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "event": {
+      "title": "Events",
+      "overview": "Calendar events (meetings and calls with customers) against leads, contacts, accounts and deals: start, end, duration, location, type, owner. Meetings held per deal and per rep come from here. Incremental on SystemModstamp through queryAll.",
+      "destinationName": "salesforce_event",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/queryAll",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, CreatedDate, LastModifiedDate, SystemModstamp, IsDeleted, WhoId, WhatId, AccountId, Subject, EventSubtype, Type, Location, IsAllDayEvent, ActivityDate, ActivityDateTime, StartDateTime, EndDateTime, DurationInMinutes, ShowAs, IsChild, IsGroupEvent, OwnerId, Description FROM Event WHERE SystemModstamp >= {{ dateWindow.start }}T00:00:00Z AND SystemModstamp <= {{ dateWindow.end }}T23:59:59Z ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "Salesforce record id of the event (18 characters, unique across the org). Primary key."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the record was created (UTC)."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit by a user or an integration (UTC)."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone, including Salesforce itself (UTC). The field the daily window filters on; use it, not LastModifiedDate, to decide what to reload."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "dataPath": "IsDeleted",
+          "description": "true when the record sits in the Recycle Bin; the connector reads through queryAll so deletions reach the data warehouse instead of silently vanishing."
+        },
+        "who_id": {
+          "type": "string",
+          "dataPath": "WhoId",
+          "description": "Lead or contact the event is with."
+        },
+        "what_id": {
+          "type": "string",
+          "dataPath": "WhatId",
+          "description": "Account, opportunity, campaign or case the event is about."
+        },
+        "account_id": {
+          "type": "string",
+          "dataPath": "AccountId",
+          "description": "Account resolved from who_id / what_id."
+        },
+        "subject": {
+          "type": "string",
+          "dataPath": "Subject",
+          "description": "Meeting, Call, Email, Other, or free text."
+        },
+        "event_subtype": {
+          "type": "string",
+          "dataPath": "EventSubtype",
+          "description": "Event (meeting) or other subtype."
+        },
+        "activity_type": {
+          "type": "string",
+          "dataPath": "Type",
+          "description": "Event type picklist."
+        },
+        "location": {
+          "type": "string",
+          "dataPath": "Location",
+          "description": "Location or meeting link."
+        },
+        "is_all_day_event": {
+          "type": "boolean",
+          "dataPath": "IsAllDayEvent",
+          "description": "true for all-day events."
+        },
+        "activity_date": {
+          "type": "date",
+          "dataPath": "ActivityDate",
+          "description": "Event day."
+        },
+        "activity_date_time": {
+          "type": "datetime",
+          "dataPath": "ActivityDateTime",
+          "description": "Event start (UTC)."
+        },
+        "start_date_time": {
+          "type": "datetime",
+          "dataPath": "StartDateTime",
+          "description": "Start (UTC)."
+        },
+        "end_date_time": {
+          "type": "datetime",
+          "dataPath": "EndDateTime",
+          "description": "End (UTC)."
+        },
+        "duration_in_minutes": {
+          "type": "integer",
+          "dataPath": "DurationInMinutes",
+          "description": "Duration in minutes."
+        },
+        "show_as": {
+          "type": "string",
+          "dataPath": "ShowAs",
+          "description": "Busy, OutOfOffice, Free."
+        },
+        "is_child": {
+          "type": "boolean",
+          "dataPath": "IsChild",
+          "description": "true for invitee copies of a group event; filter them out when counting meetings."
+        },
+        "is_group_event": {
+          "type": "boolean",
+          "dataPath": "IsGroupEvent",
+          "description": "true when the event has invitees."
+        },
+        "owner_id": {
+          "type": "string",
+          "dataPath": "OwnerId",
+          "description": "Assigned user."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "Description",
+          "description": "Notes."
+        }
+      },
+      "incremental": {
+        "strategy": "range"
+      }
+    },
+    "product": {
+      "title": "Products",
+      "overview": "The product catalogue as sales sells it: name, code, family, SKU, active flag. Revenue by product and product mix per deal join through Opportunity line items. Full refresh each run.",
+      "destinationName": "salesforce_product",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/query",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, Name, ProductCode, Family, StockKeepingUnit, QuantityUnitOfMeasure, ExternalId, DisplayUrl, IsActive, IsArchived, IsDeleted, Description, CreatedDate, LastModifiedDate, SystemModstamp FROM Product2 ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "Product id. Primary key."
+        },
+        "name": {
+          "type": "string",
+          "dataPath": "Name",
+          "description": "Product name."
+        },
+        "product_code": {
+          "type": "string",
+          "dataPath": "ProductCode",
+          "description": "Internal product code; the join key to your ERP or e-commerce catalogue."
+        },
+        "family": {
+          "type": "string",
+          "dataPath": "Family",
+          "description": "Product family (category) picklist."
+        },
+        "stock_keeping_unit": {
+          "type": "string",
+          "dataPath": "StockKeepingUnit",
+          "description": "SKU."
+        },
+        "quantity_unit_of_measure": {
+          "type": "string",
+          "dataPath": "QuantityUnitOfMeasure",
+          "description": "Unit the quantity is sold in."
+        },
+        "external_id": {
+          "type": "string",
+          "dataPath": "ExternalId",
+          "description": "Id in an external system."
+        },
+        "display_url": {
+          "type": "string",
+          "dataPath": "DisplayUrl",
+          "description": "Product page URL."
+        },
+        "is_active": {
+          "type": "boolean",
+          "dataPath": "IsActive",
+          "description": "false for products no longer sold."
+        },
+        "is_archived": {
+          "type": "boolean",
+          "dataPath": "IsArchived",
+          "description": "true for archived products."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "dataPath": "IsDeleted",
+          "description": "true when in the Recycle Bin."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "Description",
+          "description": "Product description."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the product was created."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone."
+        }
+      }
+    },
+    "pricebook": {
+      "title": "Price books",
+      "overview": "Price books: the standard one and any regional or partner books. Full refresh each run (a few rows).",
+      "destinationName": "salesforce_pricebook",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/query",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, Name, IsStandard, IsActive, IsArchived, IsDeleted, Description, CreatedDate, LastModifiedDate, SystemModstamp FROM Pricebook2 ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "Price book id. Primary key."
+        },
+        "name": {
+          "type": "string",
+          "dataPath": "Name",
+          "description": "Price book name."
+        },
+        "is_standard": {
+          "type": "boolean",
+          "dataPath": "IsStandard",
+          "description": "true for the one Standard Price Book that holds list prices."
+        },
+        "is_active": {
+          "type": "boolean",
+          "dataPath": "IsActive",
+          "description": "false for inactive books."
+        },
+        "is_archived": {
+          "type": "boolean",
+          "dataPath": "IsArchived",
+          "description": "true for archived books."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "dataPath": "IsDeleted",
+          "description": "true when in the Recycle Bin."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "Description",
+          "description": "Description."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the book was created."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone."
+        }
+      }
+    },
+    "pricebook_entry": {
+      "title": "Price book entries",
+      "overview": "A product's list price in a given price book. Opportunity line items point here, so discount vs list is this unit price against the line's unit price. Full refresh each run.",
+      "destinationName": "salesforce_pricebook_entry",
+      "uniqueKeys": [
+        "id"
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/services/data/v62.0/query",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "queryParameters": {
+          "q": "SELECT Id, Name, Pricebook2Id, Product2Id, ProductCode, UnitPrice, UseStandardPrice, IsActive, IsArchived, IsDeleted, CreatedDate, LastModifiedDate, SystemModstamp FROM PricebookEntry ORDER BY SystemModstamp"
+        }
+      },
+      "recordSelector": {
+        "recordPath": [
+          "records"
+        ]
+      },
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextRecordsUrl"
+          ]
+        },
+        "inject": {
+          "into": "path"
+        },
+        "stopCondition": {
+          "path": [
+            "done"
+          ],
+          "equals": true
+        }
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "httpCodes": [
+              429,
+              503
+            ],
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "factor": 2,
+              "baseMs": 2000
+            }
+          },
+          {
+            "bodyMatch": {
+              "path": [
+                "0",
+                "errorCode"
+              ],
+              "equals": "REQUEST_LIMIT_EXCEEDED"
+            },
+            "action": "FAIL"
+          }
+        ]
+      },
+      "fields": {
+        "id": {
+          "type": "string",
+          "dataPath": "Id",
+          "description": "Price-book entry id. Primary key."
+        },
+        "name": {
+          "type": "string",
+          "dataPath": "Name",
+          "description": "Product name as shown in the book."
+        },
+        "pricebook_2_id": {
+          "type": "string",
+          "dataPath": "Pricebook2Id",
+          "description": "Price book."
+        },
+        "product_2_id": {
+          "type": "string",
+          "dataPath": "Product2Id",
+          "description": "Product."
+        },
+        "product_code": {
+          "type": "string",
+          "dataPath": "ProductCode",
+          "description": "Product code."
+        },
+        "unit_price": {
+          "type": "number",
+          "dataPath": "UnitPrice",
+          "description": "List price per unit in this book."
+        },
+        "use_standard_price": {
+          "type": "boolean",
+          "dataPath": "UseStandardPrice",
+          "description": "true when the entry inherits the standard book price."
+        },
+        "is_active": {
+          "type": "boolean",
+          "dataPath": "IsActive",
+          "description": "false for entries no longer offered."
+        },
+        "is_archived": {
+          "type": "boolean",
+          "dataPath": "IsArchived",
+          "description": "true for archived entries."
+        },
+        "is_deleted": {
+          "type": "boolean",
+          "dataPath": "IsDeleted",
+          "description": "true when in the Recycle Bin."
+        },
+        "created_date": {
+          "type": "datetime",
+          "dataPath": "CreatedDate",
+          "description": "When the entry was created."
+        },
+        "last_modified_date": {
+          "type": "datetime",
+          "dataPath": "LastModifiedDate",
+          "description": "Last edit."
+        },
+        "system_modstamp": {
+          "type": "datetime",
+          "dataPath": "SystemModstamp",
+          "description": "Last change by anyone."
+        }
+      }
+    }
+  }
+}
