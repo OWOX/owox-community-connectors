@@ -48,12 +48,16 @@ If a key leaks, delete it on the same page, create a new one and enter it in the
 
 Peec AI documentation: [API introduction](https://docs.peec.ai/api/introduction) and [authentication](https://docs.peec.ai/api/authentication).
 
+## Data model
+
+[Peec AI in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/peec-ai): what each table means and how they join. `brands_report_daily` joins `brands` many to one on `brand_id`. `urls_mentioning_brand_daily` joins `urls_report_daily` one to one on `date` and `url`: the same page on the same day.
+
 ## Limits
 
 - The connector reads the report endpoints with the `date` dimension (and the AI model channel for brands and domains). It does not load prompts, chats or answers.
 - `projects` lists the projects of the company. It was tested with a company-scoped key.
 - `urls_mentioning_brand_daily` needs `OwnBrandId`. Without it the node returns nothing useful.
-- Visibility and share of voice are ratios between 0 and 1; sentiment is a score from 0 to 100. To re-aggregate over several days, use the `*_count`, `*_total` and `*_sum` fields of visibility, sentiment and position instead of averaging daily ratios; share of voice has no raw counts.
+- Visibility and share of voice are ratios between 0 and 1; sentiment is a score from 0 to 100. To re-aggregate over several days, use the `*_count`, `*_total` and `*_sum` fields of visibility, sentiment and position instead of averaging daily ratios. Share of voice re-aggregates from `mention_count`: the brand's mentions divided by the mentions of all brands over the same days and channels.
 - Peec AI allows 200 requests a minute per project ([rate limits](https://docs.peec.ai/api/ratelimits)). The connector sends at most 60. On HTTP 429 it waits for the seconds in the `X-RateLimit-Reset` header and tries again.
 
 ## Changelog

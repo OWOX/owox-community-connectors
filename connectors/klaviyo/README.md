@@ -50,6 +50,10 @@ A Klaviyo private key has no expiry date, but Klaviyo may disable a key after 73
 
 Klaviyo documentation: [API keys](https://developers.klaviyo.com/en/docs/authenticate_#create-a-private-api-key) and the [API overview](https://developers.klaviyo.com/en/reference/api_overview).
 
+## Data model
+
+[Klaviyo in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/klaviyo): what each table means and how they join. `campaign_performance_daily` joins `campaigns` on `campaign_id`, and `flow_performance_daily` joins `flows` on `flow_id`, many to one. `campaigns` holds only the channel in `CampaignChannel`, while `campaign_performance_daily` holds every channel, so performance rows of the other channels find no campaign.
+
 ## Limits
 
 - The connector sends the Klaviyo API revision `2026-07-15` in every request. It is written in the manifest, not in a parameter. Klaviyo supports a revision for two years, so this one until about Jul 15, 2028 ([versioning policy](https://developers.klaviyo.com/en/docs/api_versioning_and_deprecation_policy)). To use a newer revision, change it in the manifest and test every node: newer revisions changed the channel filter of `campaigns`.

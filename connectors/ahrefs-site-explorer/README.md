@@ -45,6 +45,10 @@ An Ahrefs API key cannot be limited to some endpoints, only to a monthly cap of 
 
 Ahrefs documentation: [API keys](https://docs.ahrefs.com/api/docs/api-keys-creation-and-management) and [Introduction to the API v3](https://docs.ahrefs.com/api/docs/introduction).
 
+## Data model
+
+[Ahrefs Site Explorer in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/ahrefs-site-explorer): what each table means and how they join. `keywords_history` and `refdomains_history` join `metrics_history` one to one on `target` and `date`: the same domain and month.
+
 ## Limits
 
 - Each node sends one request per domain per run, and a request costs at least 50 Ahrefs API units. Above that, Ahrefs charges per month returned: about 21 units a month for `metrics_history`, 4 for `keywords_history` and 6 for `refdomains_history`. With 12 months of history the three nodes cost about 375 units per domain per run, and the cost grows with every month since `HistoryFrom` ([API limits and consumption](https://docs.ahrefs.com/api/docs/limits-consumption)). Load weekly or monthly, not daily, unless your plan has units to spare.
