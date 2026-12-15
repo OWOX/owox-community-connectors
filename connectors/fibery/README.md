@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 14, 2026 | Ievgen Krasovytskyi · [LinkedIn](https://www.linkedin.com/in/krasovytskyi/) |
+| 1.0.1 | Dec 15, 2026 | Ievgen Krasovytskyi · [LinkedIn](https://www.linkedin.com/in/krasovytskyi/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/fibery/manifest.json)
 
 Users, databases and entities of one Fibery workspace from the [Fibery commands API](https://developers.fibery.com/guides/http-api/overview.md). One connector serves one workspace: its address is the connector's host. `users` and `databases` read everything on every run and update rows by key. `entities` loads one database per Data Mart: the entities created or changed in the run's date window, by Fibery's last-modified time.
 

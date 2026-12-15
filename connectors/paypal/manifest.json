@@ -4,6 +4,7 @@
   "title": "PayPal",
   "description": "Transactions, balances, disputes, invoices, billing plans and catalog products of one PayPal business account from the PayPal REST APIs. Transactions is the accounting spine: every balance-affecting row with gross, fee, running balance and event code; disputes carry the chargebacks, invoices the receivables, plans and products the subscription price list. Amounts are decimals in the row's currency, as PayPal returns them.",
   "docUrl": "https://developer.paypal.com/docs/api/transaction-search/v1/",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/paypal/manifest.json",
   "baseUrl": "https://api-m.paypal.com",
   "parameters": {
     "ClientId": {

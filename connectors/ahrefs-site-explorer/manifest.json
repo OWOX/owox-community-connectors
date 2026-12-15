@@ -4,6 +4,7 @@
   "title": "Ahrefs Site Explorer",
   "description": "Monthly history of one or more domains from the Ahrefs API v3 Site Explorer: estimated organic traffic and traffic cost, the number of ranking keywords by position bucket, and the number of live referring domains. Every run returns all months from the chosen start date and updates rows by target and date. Every request costs at least 50 Ahrefs API units.",
   "docUrl": "https://docs.ahrefs.com/api/docs/introduction",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/ahrefs-site-explorer/manifest.json",
   "baseUrl": "https://api.ahrefs.com/v3",
   "accounts": {
     "from": "{{ parameters.Targets }}",

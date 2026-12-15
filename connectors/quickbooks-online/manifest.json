@@ -3462,6 +3462,7 @@
   },
   "title": "QuickBooks Online",
   "docUrl": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/account",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/quickbooks-online/manifest.json",
   "baseUrl": "https://sandbox-quickbooks.api.intuit.com",
   "version": "1.0",
   "rateLimit": {

@@ -4,6 +4,7 @@
   "title": "Peec AI",
   "description": "Peec AI (AI search visibility) from the Peec AI Customer API: brand visibility, share of voice, sentiment, position and win rate by day and AI model channel, the source domains and pages that AI answers cite, and the projects and brands tracked.",
   "docUrl": "https://docs.peec.ai/api/introduction",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/peec-ai/manifest.json",
   "baseUrl": "https://api.peec.ai/customer/v1",
   "rateLimit": {
     "requests": 60,

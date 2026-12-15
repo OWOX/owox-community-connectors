@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 14, 2026 | Ievgen Krasovytskyi · [LinkedIn](https://www.linkedin.com/in/krasovytskyi/) |
+| 1.0.1 | Dec 15, 2026 | Ievgen Krasovytskyi · [LinkedIn](https://www.linkedin.com/in/krasovytskyi/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/salesforce/manifest.json)
 
 CRM data of one Salesforce org from the [Salesforce REST API](https://developer.salesforce.com/docs/platform/api-rest/guide/resources-queryall.html), read with SOQL queries: accounts, contacts and leads; opportunities with their line items, their change history and the stages of the sales process; campaigns and campaign members; cases; tasks and events; users; products, price books and price book entries. One connector reads one org, and one Data Mart loads one table. Requests are pinned to REST API version `62.0`, so the fields do not change when Salesforce releases a new version.
 

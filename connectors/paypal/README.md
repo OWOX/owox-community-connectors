@@ -2,7 +2,9 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.0 | Dec 14, 2026 | Ievgen Krasovytskyi · [LinkedIn](https://www.linkedin.com/in/krasovytskyi/) |
+| 1.0.1 | Dec 15, 2026 | Ievgen Krasovytskyi · [LinkedIn](https://www.linkedin.com/in/krasovytskyi/) |
+
+[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/paypal/manifest.json)
 
 Money and billing of one PayPal business account from the [PayPal REST APIs](https://developer.paypal.com/api/rest/): every balance-affecting transaction with its fee and running balance, a daily balance per currency, disputes and their details, invoices, subscription billing plans and catalog products. One Data Mart loads one account. Amounts are decimals in the row's currency, as PayPal returns them.
 

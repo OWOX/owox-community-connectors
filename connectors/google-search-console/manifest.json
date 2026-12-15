@@ -1176,6 +1176,7 @@
   },
   "title": "Google Search Console",
   "docUrl": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/google-search-console/manifest.json",
   "baseUrl": "https://searchconsole.googleapis.com",
   "version": "1.0",
   "rateLimit": {

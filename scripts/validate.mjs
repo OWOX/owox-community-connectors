@@ -178,6 +178,9 @@ function gitShow(ref, path) {
   }
 }
 
+// The address of the newest version of a connector manifest; the README button uses it too.
+const manifestUrlOf = slug => `https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/${slug}/manifest.json`;
+
 function checkManifest(slug, text) {
   const where = `connectors/${slug}/manifest.json`;
   let manifest;
@@ -211,6 +214,7 @@ function checkManifest(slug, text) {
     if (!manifest[key] || typeof manifest[key] !== 'string') fail(where, `"${key}" is missing`);
   }
   if (manifest.docUrl && !manifest.docUrl.startsWith('https://')) fail(where, '"docUrl" must use HTTPS');
+  if (manifest.manifestUrl !== manifestUrlOf(slug)) fail(where, `"manifestUrl" must be ${manifestUrlOf(slug)}`);
 
   // Hosts the connector sends requests (and keys) to.
   const hosts = new Set();
@@ -326,6 +330,8 @@ function checkReadme(slug, readme, manifest) {
   checkImages(where, readme, join(CONNECTORS, slug));
 
   const meta = metadata(readme, where);
+  const button = `[![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=${manifestUrlOf(slug)})`;
+  if (!readme.includes(button)) fail(where, `the "Add to OWOX Data Marts" button is missing or does not link to connectors/${slug}/manifest.json`);
   const parts = sections(readme.replace(/^```[\s\S]*?^```/gm, ''));
   for (const name of REQUIRED_SECTIONS) {
     if (!(name in parts)) fail(where, `section "## ${name}" is missing`);

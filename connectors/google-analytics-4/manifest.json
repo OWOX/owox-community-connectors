@@ -398,6 +398,7 @@
   },
   "title": "Google Analytics 4",
   "docUrl": "https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/google-analytics-4/manifest.json",
   "baseUrl": "https://analyticsdata.googleapis.com",
   "version": "1.0",
   "rateLimit": {

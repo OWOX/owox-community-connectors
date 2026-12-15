@@ -43,6 +43,7 @@ Write it with the [Connector Manifest Reference](https://docs.owox.com/docs/conn
 8. A node `path` starts with one `/` and stays under `baseUrl`.
 9. A dated node has `incremental` with a `strategy`. Its `request` block, which sends the date window as query parameters or body fields, is optional: leave it out when `{{ dateWindow.start }}` and `{{ dateWindow.end }}` already put the dates into the `path` or the body. Never send a parameter the API does not document.
 10. If the data of a past day can still change, such as late events, approvals or reversals, add a `ReimportLookbackWindow` parameter (`requiredType` `number`) whose default covers that period: each run reloads that many days. Without it the engine reloads 2 days. List it in `## Parameters` and say in `## Limits` how many days a run reloads.
+11. `manifestUrl` is the raw `main` URL of the connector's own `manifest.json`, the same as in the button: `https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/<slug>/manifest.json`. It is the address of the newest version of the manifest.
 
 **A client's connector needs the client's consent.** Parameters, filters and field choices can reveal how a business is set up. Publish a connector built for a client only after they agree, and only after you have removed their values.
 
@@ -60,19 +61,25 @@ Copy [`connectors/_template/README.md`](connectors/_template/README.md) and fill
    - **Version** follows the rules in [Versions](#versions).
    - **Updated** is the date of the last change, written as `Mon D, YYYY`.
    - **Author** has a name and at least one profile link: GitHub, LinkedIn or both. When several people have worked on the connector, separate them with `;`.
-3. **`## Tables`**: one row per node, with the node name in backticks, the table name, the primary key and what one row is.
-4. **`## Parameters`**: every parameter of the manifest, what to enter and where to find it.
-5. **`## Use this connector`**: the prompt from the template with the link to this connector's folder, and how to ask an assistant for a change later. Keep the template's wording; only the link changes.
-6. **`## Get the credentials`**: step by step, for a person who has never opened the provider's settings:
+3. **The button**, right under the metadata table, with only the slug changed:
+
+   ```markdown
+   [![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/<slug>/manifest.json)
+   ```
+
+4. **`## Tables`**: one row per node, with the node name in backticks, the table name, the primary key and what one row is.
+5. **`## Parameters`**: every parameter of the manifest, what to enter and where to find it.
+6. **`## Use this connector`**: the prompt from the template with the link to this connector's folder, and how to ask an assistant for a change later. Keep the template's wording; only the link changes.
+7. **`## Get the credentials`**: step by step, for a person who has never opened the provider's settings:
    - where in the provider's interface the key or token is created;
    - which permissions or scopes it needs, and no more than that;
    - how long it lives, and how to renew it;
    - a link to the provider's documentation.
 
    If the API needs no key, keep the heading and write one line: `The API is public and needs no key.`
-7. **`## Changelog`**: one line that links to [`CHANGELOG.md`](connectors/_template/CHANGELOG.md).
-8. Links to `www.owox.com` carry `?utm_source=github&utm_medium=referral&utm_campaign=community-connectors`, so visits from this repository can be counted. Links to `docs.owox.com` need none.
-9. Optional: `## Data model` (a link to the source's bundle in [OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources), when there is one) and `## Limits` (what the API does not give, quotas, things that can double-count).
+8. **`## Changelog`**: one line that links to [`CHANGELOG.md`](connectors/_template/CHANGELOG.md).
+9. Links to `www.owox.com` carry `?utm_source=github&utm_medium=referral&utm_campaign=community-connectors`, so visits from this repository can be counted. Links to `docs.owox.com` need none.
+10. Optional: `## Data model` (a link to the source's bundle in [OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources), when there is one) and `## Limits` (what the API does not give, quotas, things that can double-count).
 
 Every claim in `## Get the credentials` and `## Limits`, such as a menu path, a permission, a quota or a cost, comes from the provider's documentation and links to the page that says it. Leave out what the documentation does not say and you have not seen yourself.
 

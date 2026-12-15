@@ -279,6 +279,7 @@
   },
   "title": "YouTube Channel",
   "docUrl": "https://developers.google.com/youtube/v3/docs",
+  "manifestUrl": "https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/youtube-channel-data/manifest.json",
   "baseUrl": "https://www.googleapis.com",
   "version": "1.0",
   "rateLimit": {
