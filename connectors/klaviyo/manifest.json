@@ -86,15 +86,15 @@
       },
       "uniqueKeys": ["id"],
       "fields": {
-        "id": { "type": "string" },
-        "name": { "type": "string", "dataPath": "attributes.name" },
-        "status": { "type": "string", "dataPath": "attributes.status" },
-        "archived": { "type": "boolean", "dataPath": "attributes.archived" },
-        "send_strategy": { "type": "string", "dataPath": "attributes.send_strategy.method" },
-        "send_time": { "type": "datetime", "dataPath": "attributes.send_time" },
-        "scheduled_at": { "type": "datetime", "dataPath": "attributes.scheduled_at" },
-        "created_at": { "type": "datetime", "dataPath": "attributes.created_at" },
-        "updated_at": { "type": "datetime", "dataPath": "attributes.updated_at" }
+        "id": { "type": "string", "description": "Klaviyo campaign ID. The key: one row per campaign." },
+        "name": { "type": "string", "dataPath": "attributes.name", "description": "Campaign name." },
+        "status": { "type": "string", "dataPath": "attributes.status", "description": "Campaign status at load time, such as Draft, Scheduled, Sending, Sent or Cancelled." },
+        "archived": { "type": "boolean", "dataPath": "attributes.archived", "description": "True when the campaign is archived." },
+        "send_strategy": { "type": "string", "dataPath": "attributes.send_strategy.method", "description": "How the campaign sends: static, smart_send_time, throttled, immediate or ab_test_campaign." },
+        "send_time": { "type": "datetime", "dataPath": "attributes.send_time", "description": "When the campaign was or will be sent, ISO 8601 with a UTC offset. Empty until a send job schedules it." },
+        "scheduled_at": { "type": "datetime", "dataPath": "attributes.scheduled_at", "description": "When the campaign was scheduled for a future send, ISO 8601 with a UTC offset." },
+        "created_at": { "type": "datetime", "dataPath": "attributes.created_at", "description": "When the campaign was created, ISO 8601 with a UTC offset." },
+        "updated_at": { "type": "datetime", "dataPath": "attributes.updated_at", "description": "When a user or the system last updated the campaign, ISO 8601 with a UTC offset." }
       }
     },
     "flows": {
@@ -136,13 +136,13 @@
       },
       "uniqueKeys": ["id"],
       "fields": {
-        "id": { "type": "string" },
-        "name": { "type": "string", "dataPath": "attributes.name" },
-        "status": { "type": "string", "dataPath": "attributes.status" },
-        "archived": { "type": "boolean", "dataPath": "attributes.archived" },
-        "trigger_type": { "type": "string", "dataPath": "attributes.trigger_type" },
-        "created": { "type": "datetime", "dataPath": "attributes.created" },
-        "updated": { "type": "datetime", "dataPath": "attributes.updated" }
+        "id": { "type": "string", "description": "Klaviyo flow ID. The key: one row per flow." },
+        "name": { "type": "string", "dataPath": "attributes.name", "description": "Flow name." },
+        "status": { "type": "string", "dataPath": "attributes.status", "description": "Flow status at load time, as Klaviyo returns it." },
+        "archived": { "type": "boolean", "dataPath": "attributes.archived", "description": "True when the flow is archived." },
+        "trigger_type": { "type": "string", "dataPath": "attributes.trigger_type", "description": "What starts the flow: Added to List, Date Based, Low Inventory, Metric, Price Drop or Unconfigured." },
+        "created": { "type": "datetime", "dataPath": "attributes.created", "description": "When the flow was created, ISO 8601 with a UTC offset." },
+        "updated": { "type": "datetime", "dataPath": "attributes.updated", "description": "When the flow was last updated, ISO 8601 with a UTC offset." }
       }
     },
     "metrics": {
@@ -181,11 +181,11 @@
       },
       "uniqueKeys": ["id"],
       "fields": {
-        "id": { "type": "string" },
-        "name": { "type": "string", "dataPath": "attributes.name" },
-        "integration_name": { "type": "string", "dataPath": "attributes.integration.name" },
-        "created": { "type": "datetime", "dataPath": "attributes.created" },
-        "updated": { "type": "datetime", "dataPath": "attributes.updated" }
+        "id": { "type": "string", "description": "Klaviyo metric ID: the value to enter in Conversion metric ID. The key: one row per metric." },
+        "name": { "type": "string", "dataPath": "attributes.name", "description": "Metric name, such as Placed Order." },
+        "integration_name": { "type": "string", "dataPath": "attributes.integration.name", "description": "Name of the integration the metric is associated with. Klaviyo does not document the keys of the integration object, so the value can be empty." },
+        "created": { "type": "datetime", "dataPath": "attributes.created", "description": "When the metric was created, ISO 8601." },
+        "updated": { "type": "datetime", "dataPath": "attributes.updated", "description": "When the metric was last updated, ISO 8601." }
       }
     },
     "campaign_performance_daily": {
@@ -237,25 +237,25 @@
       ],
       "uniqueKeys": ["date", "campaign_id", "campaign_message_id", "send_channel"],
       "fields": {
-        "date": { "type": "date" },
-        "campaign_id": { "type": "string", "dataPath": "groupings.campaign_id" },
-        "campaign_message_id": { "type": "string", "dataPath": "groupings.campaign_message_id" },
-        "send_channel": { "type": "string", "dataPath": "groupings.send_channel" },
-        "recipients": { "type": "integer", "dataPath": "statistics.recipients" },
-        "delivered": { "type": "integer", "dataPath": "statistics.delivered" },
-        "bounced": { "type": "integer", "dataPath": "statistics.bounced" },
-        "opens": { "type": "integer", "dataPath": "statistics.opens" },
-        "opens_unique": { "type": "integer", "dataPath": "statistics.opens_unique" },
-        "open_rate": { "type": "number", "dataPath": "statistics.open_rate" },
-        "clicks": { "type": "integer", "dataPath": "statistics.clicks" },
-        "clicks_unique": { "type": "integer", "dataPath": "statistics.clicks_unique" },
-        "click_rate": { "type": "number", "dataPath": "statistics.click_rate" },
-        "unsubscribes": { "type": "integer", "dataPath": "statistics.unsubscribes" },
-        "spam_complaints": { "type": "integer", "dataPath": "statistics.spam_complaints" },
-        "conversions": { "type": "integer", "dataPath": "statistics.conversions" },
-        "conversion_uniques": { "type": "integer", "dataPath": "statistics.conversion_uniques" },
-        "conversion_value": { "type": "number", "dataPath": "statistics.conversion_value" },
-        "revenue_per_recipient": { "type": "number", "dataPath": "statistics.revenue_per_recipient" }
+        "date": { "type": "date", "description": "UTC day of the send, stamped from the request window (one request per day). Part of the key." },
+        "campaign_id": { "type": "string", "dataPath": "groupings.campaign_id", "description": "Campaign ID; joins campaigns.id. Part of the key." },
+        "campaign_message_id": { "type": "string", "dataPath": "groupings.campaign_message_id", "description": "ID of the campaign message. Part of the key." },
+        "send_channel": { "type": "string", "dataPath": "groupings.send_channel", "description": "Channel of the message: email, sms, push-notification or whatsapp. Part of the key." },
+        "recipients": { "type": "integer", "dataPath": "statistics.recipients", "description": "Messages sent: received and bounced emails and pushes, plus received and failed SMS." },
+        "delivered": { "type": "integer", "dataPath": "statistics.delivered", "description": "Messages received: emails, SMS and pushes." },
+        "bounced": { "type": "integer", "dataPath": "statistics.bounced", "description": "Email and push bounces." },
+        "opens": { "type": "integer", "dataPath": "statistics.opens", "description": "Email and push opens, repeat opens included." },
+        "opens_unique": { "type": "integer", "dataPath": "statistics.opens_unique", "description": "Unique email and push opens." },
+        "open_rate": { "type": "number", "dataPath": "statistics.open_rate", "description": "Unique opens divided by received emails and pushes, a fraction from 0 to 1." },
+        "clicks": { "type": "integer", "dataPath": "statistics.clicks", "description": "Email and SMS clicks, repeat clicks included." },
+        "clicks_unique": { "type": "integer", "dataPath": "statistics.clicks_unique", "description": "Unique email and SMS clicks." },
+        "click_rate": { "type": "number", "dataPath": "statistics.click_rate", "description": "Unique clicks divided by received emails and SMS, a fraction from 0 to 1." },
+        "unsubscribes": { "type": "integer", "dataPath": "statistics.unsubscribes", "description": "Unsubscribes." },
+        "spam_complaints": { "type": "integer", "dataPath": "statistics.spam_complaints", "description": "Spam complaints." },
+        "conversions": { "type": "integer", "dataPath": "statistics.conversions", "description": "Events of the conversion metric set in Conversion metric ID, such as Placed Order events." },
+        "conversion_uniques": { "type": "integer", "dataPath": "statistics.conversion_uniques", "description": "Unique conversions of the conversion metric." },
+        "conversion_value": { "type": "number", "dataPath": "statistics.conversion_value", "description": "Sum of the values of the conversion metric's events, such as the order totals of Placed Order events." },
+        "revenue_per_recipient": { "type": "number", "dataPath": "statistics.revenue_per_recipient", "description": "conversion_value divided by the messages received (emails, SMS and pushes)." }
       }
     },
     "flow_performance_daily": {
@@ -307,25 +307,25 @@
       ],
       "uniqueKeys": ["date", "flow_id", "flow_message_id", "send_channel"],
       "fields": {
-        "date": { "type": "date" },
-        "flow_id": { "type": "string", "dataPath": "groupings.flow_id" },
-        "flow_message_id": { "type": "string", "dataPath": "groupings.flow_message_id" },
-        "send_channel": { "type": "string", "dataPath": "groupings.send_channel" },
-        "recipients": { "type": "integer", "dataPath": "statistics.recipients" },
-        "delivered": { "type": "integer", "dataPath": "statistics.delivered" },
-        "bounced": { "type": "integer", "dataPath": "statistics.bounced" },
-        "opens": { "type": "integer", "dataPath": "statistics.opens" },
-        "opens_unique": { "type": "integer", "dataPath": "statistics.opens_unique" },
-        "open_rate": { "type": "number", "dataPath": "statistics.open_rate" },
-        "clicks": { "type": "integer", "dataPath": "statistics.clicks" },
-        "clicks_unique": { "type": "integer", "dataPath": "statistics.clicks_unique" },
-        "click_rate": { "type": "number", "dataPath": "statistics.click_rate" },
-        "unsubscribes": { "type": "integer", "dataPath": "statistics.unsubscribes" },
-        "spam_complaints": { "type": "integer", "dataPath": "statistics.spam_complaints" },
-        "conversions": { "type": "integer", "dataPath": "statistics.conversions" },
-        "conversion_uniques": { "type": "integer", "dataPath": "statistics.conversion_uniques" },
-        "conversion_value": { "type": "number", "dataPath": "statistics.conversion_value" },
-        "revenue_per_recipient": { "type": "number", "dataPath": "statistics.revenue_per_recipient" }
+        "date": { "type": "date", "description": "UTC day of the send, stamped from the request window (one request per day). Part of the key." },
+        "flow_id": { "type": "string", "dataPath": "groupings.flow_id", "description": "Flow ID; joins flows.id. Part of the key." },
+        "flow_message_id": { "type": "string", "dataPath": "groupings.flow_message_id", "description": "ID of the flow message. Part of the key." },
+        "send_channel": { "type": "string", "dataPath": "groupings.send_channel", "description": "Channel of the message: email, sms, push-notification or whatsapp. Part of the key." },
+        "recipients": { "type": "integer", "dataPath": "statistics.recipients", "description": "Messages sent: received and bounced emails and pushes, plus received and failed SMS." },
+        "delivered": { "type": "integer", "dataPath": "statistics.delivered", "description": "Messages received: emails, SMS and pushes." },
+        "bounced": { "type": "integer", "dataPath": "statistics.bounced", "description": "Email and push bounces." },
+        "opens": { "type": "integer", "dataPath": "statistics.opens", "description": "Email and push opens, repeat opens included." },
+        "opens_unique": { "type": "integer", "dataPath": "statistics.opens_unique", "description": "Unique email and push opens." },
+        "open_rate": { "type": "number", "dataPath": "statistics.open_rate", "description": "Unique opens divided by received emails and pushes, a fraction from 0 to 1." },
+        "clicks": { "type": "integer", "dataPath": "statistics.clicks", "description": "Email and SMS clicks, repeat clicks included." },
+        "clicks_unique": { "type": "integer", "dataPath": "statistics.clicks_unique", "description": "Unique email and SMS clicks." },
+        "click_rate": { "type": "number", "dataPath": "statistics.click_rate", "description": "Unique clicks divided by received emails and SMS, a fraction from 0 to 1." },
+        "unsubscribes": { "type": "integer", "dataPath": "statistics.unsubscribes", "description": "Unsubscribes." },
+        "spam_complaints": { "type": "integer", "dataPath": "statistics.spam_complaints", "description": "Spam complaints." },
+        "conversions": { "type": "integer", "dataPath": "statistics.conversions", "description": "Events of the conversion metric set in Conversion metric ID, such as Placed Order events." },
+        "conversion_uniques": { "type": "integer", "dataPath": "statistics.conversion_uniques", "description": "Unique conversions of the conversion metric." },
+        "conversion_value": { "type": "number", "dataPath": "statistics.conversion_value", "description": "Sum of the values of the conversion metric's events, such as the order totals of Placed Order events." },
+        "revenue_per_recipient": { "type": "number", "dataPath": "statistics.revenue_per_recipient", "description": "conversion_value divided by the messages received (emails, SMS and pushes)." }
       }
     }
   }
