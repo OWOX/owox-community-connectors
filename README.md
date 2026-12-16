@@ -1,8 +1,10 @@
 # OWOX Community Connectors
 
-Free connectors for [OWOX Data Marts](https://github.com/OWOX/owox-data-marts), open to anyone. Each one loads data from an HTTP API into the data warehouse you choose, and each is one JSON manifest: there is no connector code to write, run or host. Use a connector as it is, or change it to fit your account.
+Community Connectors are [custom connectors](https://www.owox.com/features/custom-connectors) that their authors chose to share. Use one as it is, or build your own custom connector in the [Connector Builder](https://docs.owox.com/docs/connectors/connector-builder/) without writing code.
 
-If you have built a connector in the [OWOX Connector Builder](https://docs.owox.com/docs/connectors/connector-builder/) for a source that is missing here, add it. The next person who needs reliable data from that source then starts from a manifest that already runs, not from an empty one. See [Add or improve a connector](#add-or-improve-a-connector).
+Free connectors for [OWOX Data Marts](https://github.com/OWOX/owox-data-marts), open to anyone. Each one loads data from an HTTP API into the data warehouse you choose, and each is one JSON manifest: there is no connector code to write, run or host. You can change any of them to fit your account.
+
+If you have built a connector in the Connector Builder for a source that is missing here, add it. The next person who needs reliable data from that source then starts from a manifest that already runs, not from an empty one. See [Add or improve a connector](#add-or-improve-a-connector).
 
 ## Connectors
 
@@ -98,7 +100,9 @@ Later changes work the same way: ask the assistant to add a field, a table or a 
 
 ## No connector for your source?
 
-Your assistant can build one. Give it two links: how OWOX custom connectors work, and the documentation of the API you need. For example:
+Build a [custom connector](https://www.owox.com/features/custom-connectors) of your own in the [Connector Builder](https://docs.owox.com/docs/connectors/connector-builder/), without writing code. [Custom Connectors](https://docs.owox.com/docs/connectors/custom-connectors/) in the OWOX docs explains how one works.
+
+Or let your assistant build one. Give it two links: how OWOX custom connectors work, and the documentation of the API you need. For example:
 
 > Build an OWOX Data Marts custom connector for the <source name> API and set it up in my project through the OWOX MCP server. Read how custom connectors work at https://docs.owox.com/docs/connectors/custom-connectors/ and the manifest reference at https://docs.owox.com/docs/connectors/manifest-reference.llms.txt. The API documentation is at <link>. Before you write the manifest, check https://github.com/OWOX/owox-community-connectors for a connector to start from. Tell me which key to create and with which permissions, and have me enter it in the OWOX credential form. Test every table on live data and publish only after I confirm.
 
