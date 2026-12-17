@@ -193,6 +193,16 @@
           "type": "integer",
           "dataPath": "2",
           "description": "Watch time in minutes."
+        },
+        "videos_added_to_playlists": {
+          "type": "integer",
+          "dataPath": "11",
+          "description": "Times viewers added the channel's videos to playlists that day."
+        },
+        "videos_removed_from_playlists": {
+          "type": "integer",
+          "dataPath": "12",
+          "description": "Times viewers removed the channel's videos from playlists that day."
         }
       },
       "request": {
@@ -201,11 +211,11 @@
         "queryParameters": {
           "ids": "channel=={{ parameters.ChannelId }}",
           "sort": "day",
-          "metrics": "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,likes,dislikes,comments,shares,subscribersGained,subscribersLost",
+          "metrics": "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,likes,dislikes,comments,shares,subscribersGained,subscribersLost,videosAddedToPlaylists,videosRemovedFromPlaylists",
           "dimensions": "day"
         }
       },
-      "overview": "One row per day for the whole channel: views, watch time, average view duration and percentage, likes, comments, shares, subscribers gained and lost. The reference series the breakdowns are checked against.",
+      "overview": "One row per day for the whole channel: views, watch time, average view duration and percentage, likes, comments, shares, subscribers gained and lost, videos added to and removed from playlists. The reference series the breakdowns are checked against.",
       "uniqueKeys": [
         "channel_id",
         "day"
@@ -641,6 +651,429 @@
           "value": "{{ stream_slice.video_id }}"
         }
       ]
+    },
+    "geography_daily": {
+      "title": "Geography daily",
+      "fields": {
+        "day": {
+          "type": "date",
+          "description": "The day, stamped from the request window (Pacific Time). Part of the key."
+        },
+        "channel_id": {
+          "type": "string",
+          "description": "The channel, stamped from the Channel ID parameter. Part of the key."
+        },
+        "country": {
+          "type": "string",
+          "dataPath": "0",
+          "description": "Viewer country, ISO 3166-1 alpha-2, as YouTube reports it; ZZ when unknown. Part of the key."
+        },
+        "views": {
+          "type": "integer",
+          "dataPath": "1",
+          "description": "Views from that country that day."
+        },
+        "estimated_minutes_watched": {
+          "type": "integer",
+          "dataPath": "2",
+          "description": "Watch time from that country that day, minutes."
+        },
+        "average_view_duration": {
+          "type": "integer",
+          "dataPath": "3",
+          "description": "Average seconds a view lasted."
+        },
+        "average_view_percentage": {
+          "type": "number",
+          "dataPath": "4",
+          "description": "Average share of the video watched, in percent."
+        },
+        "likes": {
+          "type": "integer",
+          "dataPath": "5",
+          "description": "Net likes that day: likes added minus likes removed, so a day can be negative."
+        },
+        "dislikes": {
+          "type": "integer",
+          "dataPath": "6",
+          "description": "Dislikes added that day (visible to the owner only)."
+        },
+        "comments": {
+          "type": "integer",
+          "dataPath": "7",
+          "description": "Comments posted that day."
+        },
+        "shares": {
+          "type": "integer",
+          "dataPath": "8",
+          "description": "Shares through the Share button that day."
+        },
+        "subscribers_gained": {
+          "type": "integer",
+          "dataPath": "9",
+          "description": "Subscribers gained that day."
+        },
+        "subscribers_lost": {
+          "type": "integer",
+          "dataPath": "10",
+          "description": "Subscribers lost that day."
+        }
+      },
+      "request": {
+        "path": "/v2/reports",
+        "method": "GET",
+        "queryParameters": {
+          "ids": "channel=={{ parameters.ChannelId }}",
+          "sort": "-views",
+          "metrics": "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,likes,dislikes,comments,shares,subscribersGained,subscribersLost",
+          "dimensions": "country"
+        }
+      },
+      "overview": "Views, watch time, retention and engagement per viewer country and day. YouTube does not combine the country dimension with day, so the connector asks once per day and stamps the day. Says where the audience is and whether it matches the markets you sell in.",
+      "uniqueKeys": [
+        "channel_id",
+        "day",
+        "country"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "endDate",
+          "startName": "startDate"
+        },
+        "strategy": "day-by-day",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "youtube_geography_daily",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "channel_id",
+          "value": "{{ parameters.ChannelId }}"
+        },
+        {
+          "type": "add",
+          "field": "day",
+          "value": "{{ dateWindow.start }}"
+        }
+      ]
+    },
+    "devices_daily": {
+      "title": "Devices daily",
+      "fields": {
+        "day": {
+          "type": "date",
+          "dataPath": "0",
+          "description": "Day in Pacific Time. Part of the key."
+        },
+        "channel_id": {
+          "type": "string",
+          "description": "The channel, stamped from the Channel ID parameter. Part of the key."
+        },
+        "device_type": {
+          "type": "string",
+          "dataPath": "1",
+          "description": "DESKTOP, MOBILE, TABLET, TV, GAME_CONSOLE, AUTOMOTIVE, WEARABLE or UNKNOWN_PLATFORM. Part of the key."
+        },
+        "operating_system": {
+          "type": "string",
+          "dataPath": "2",
+          "description": "ANDROID, IOS, WINDOWS, MACINTOSH, LINUX, CHROMECAST, SMART_TV, PLAYSTATION, XBOX, OTHER and others. Part of the key."
+        },
+        "views": {
+          "type": "integer",
+          "dataPath": "3",
+          "description": "Views on that device type and operating system that day."
+        },
+        "estimated_minutes_watched": {
+          "type": "integer",
+          "dataPath": "4",
+          "description": "Watch time on that device type and operating system that day, minutes."
+        }
+      },
+      "request": {
+        "path": "/v2/reports",
+        "method": "GET",
+        "queryParameters": {
+          "ids": "channel=={{ parameters.ChannelId }}",
+          "sort": "day",
+          "metrics": "views,estimatedMinutesWatched",
+          "dimensions": "day,deviceType,operatingSystem"
+        }
+      },
+      "overview": "Views and watch time per day, device type and operating system: whether the audience watches on a phone, a computer or a TV.",
+      "uniqueKeys": [
+        "channel_id",
+        "day",
+        "device_type",
+        "operating_system"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "endDate",
+          "startName": "startDate"
+        },
+        "strategy": "range",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "youtube_devices_daily",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "channel_id",
+          "value": "{{ parameters.ChannelId }}"
+        }
+      ]
+    },
+    "demographics_daily": {
+      "title": "Demographics daily",
+      "fields": {
+        "day": {
+          "type": "date",
+          "description": "The day, stamped from the request window (Pacific Time). Part of the key."
+        },
+        "channel_id": {
+          "type": "string",
+          "description": "The channel, stamped from the Channel ID parameter. Part of the key."
+        },
+        "age_group": {
+          "type": "string",
+          "dataPath": "0",
+          "description": "age13-17, age18-24, age25-34, age35-44, age45-54, age55-64 or age65-. Part of the key."
+        },
+        "gender": {
+          "type": "string",
+          "dataPath": "1",
+          "description": "female, male or user_specified. Part of the key."
+        },
+        "viewer_percentage": {
+          "type": "number",
+          "dataPath": "2",
+          "description": "Share of the day's logged-in viewers in that age group and gender, in percent. YouTube reports a percentage, not a count: weight by the day's views to aggregate."
+        }
+      },
+      "request": {
+        "path": "/v2/reports",
+        "method": "GET",
+        "queryParameters": {
+          "ids": "channel=={{ parameters.ChannelId }}",
+          "sort": "gender,ageGroup",
+          "metrics": "viewerPercentage",
+          "dimensions": "ageGroup,gender"
+        }
+      },
+      "overview": "The audience by age group and gender, per day, as YouTube reports it: the share of logged-in viewers in each group. YouTube does not combine these dimensions with day, so the connector asks once per day and stamps the day.",
+      "uniqueKeys": [
+        "channel_id",
+        "day",
+        "age_group",
+        "gender"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "endDate",
+          "startName": "startDate"
+        },
+        "strategy": "day-by-day",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "youtube_demographics_daily",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "channel_id",
+          "value": "{{ parameters.ChannelId }}"
+        },
+        {
+          "type": "add",
+          "field": "day",
+          "value": "{{ dateWindow.start }}"
+        }
+      ]
+    },
+    "revenue_daily": {
+      "title": "Revenue daily",
+      "fields": {
+        "day": {
+          "type": "date",
+          "dataPath": "0",
+          "description": "Day in Pacific Time. Part of the key."
+        },
+        "channel_id": {
+          "type": "string",
+          "description": "The channel, stamped from the Channel ID parameter. Part of the key."
+        },
+        "estimated_revenue": {
+          "type": "number",
+          "dataPath": "1",
+          "description": "Total estimated net revenue from Google-sold ads and YouTube Premium that day, USD."
+        },
+        "estimated_ad_revenue": {
+          "type": "number",
+          "dataPath": "2",
+          "description": "Estimated net revenue from Google-sold ads that day, USD."
+        },
+        "estimated_red_partner_revenue": {
+          "type": "number",
+          "dataPath": "3",
+          "description": "Estimated revenue from YouTube Premium subscribers' watch time that day, USD."
+        },
+        "gross_revenue": {
+          "type": "number",
+          "dataPath": "4",
+          "description": "Estimated gross revenue from Google-sold ads before YouTube's share, USD."
+        },
+        "cpm": {
+          "type": "number",
+          "dataPath": "5",
+          "description": "Gross revenue per 1,000 ad impressions, USD."
+        },
+        "playback_based_cpm": {
+          "type": "number",
+          "dataPath": "6",
+          "description": "Gross revenue per 1,000 playbacks that showed at least one ad, USD."
+        },
+        "ad_impressions": {
+          "type": "integer",
+          "dataPath": "7",
+          "description": "Verified ad impressions served that day."
+        },
+        "monetized_playbacks": {
+          "type": "integer",
+          "dataPath": "8",
+          "description": "Playbacks that showed at least one ad impression that day."
+        }
+      },
+      "request": {
+        "path": "/v2/reports",
+        "method": "GET",
+        "queryParameters": {
+          "ids": "channel=={{ parameters.ChannelId }}",
+          "sort": "day",
+          "metrics": "estimatedRevenue,estimatedAdRevenue,estimatedRedPartnerRevenue,grossRevenue,cpm,playbackBasedCpm,adImpressions,monetizedPlaybacks",
+          "dimensions": "day"
+        }
+      },
+      "overview": "Estimated revenue, ad revenue, YouTube Premium revenue, gross ad revenue, CPM, playback-based CPM, ad impressions and monetized playbacks per day, in USD. Works only for a channel in the YouTube Partner Program and a refresh token with the yt-analytics-monetary.readonly scope; otherwise YouTube answers 403 Forbidden.",
+      "uniqueKeys": [
+        "channel_id",
+        "day"
+      ],
+      "incremental": {
+        "request": {
+          "into": "query",
+          "format": "YYYY-MM-DD",
+          "endName": "endDate",
+          "startName": "startDate"
+        },
+        "strategy": "range",
+        "endLagDays": 3
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "rows"
+        ]
+      },
+      "destinationName": "youtube_revenue_daily",
+      "transformations": [
+        {
+          "type": "add",
+          "field": "channel_id",
+          "value": "{{ parameters.ChannelId }}"
+        }
+      ]
     }
   },
   "title": "YouTube Channel Analytics",
@@ -652,10 +1085,9 @@
     "requests": 60,
     "perSeconds": 60
   },
-  "description": "Daily reach of one channel from the YouTube Analytics API v2: views and watch time per day and traffic source, per video, per video and traffic source, the search terms that led viewers to the channel and the external sites (Google Search, embeds) its views came from. Loaded by date window with a 3-day lag so only settled days land. Days are in Pacific Time, as YouTube Analytics reports them.",
+  "description": "Daily reach of one channel from the YouTube Analytics API v2: views and watch time per day and traffic source, per video, per video and traffic source, per country, per device and operating system, the audience by age and gender, the search terms that led viewers to the channel, the external sites (Google Search, embeds) its views came from, and the estimated revenue of a Partner Program channel. Loaded by date window with a 3-day lag so only settled days land. Days are in Pacific Time, as YouTube Analytics reports them.",
   "authentication": {
     "type": "oauth2",
-    "scope": "https://www.googleapis.com/auth/yt-analytics.readonly",
     "inject": {
       "into": "header",
       "name": "Authorization",
@@ -699,7 +1131,7 @@
         "SECRET"
       ],
       "isRequired": true,
-      "description": "A refresh token issued to that client for the account that owns or manages the channel, with the scopes https://www.googleapis.com/auth/youtube.readonly and https://www.googleapis.com/auth/yt-analytics.readonly (the OAuth 2.0 Playground with your own client works). The connector exchanges it for a new access token on every run; the refresh token itself stays valid while the client is not in Testing, the account keeps access to the channel and the token is used at least once in six months.",
+      "description": "A refresh token issued to that client for the account that owns the channel, with the scopes https://www.googleapis.com/auth/youtube.readonly and https://www.googleapis.com/auth/yt-analytics.readonly, plus https://www.googleapis.com/auth/yt-analytics-monetary.readonly for Revenue daily (the OAuth 2.0 Playground with your own client works). The connector exchanges it for a new access token on every run and gets every scope the token was granted; the refresh token itself stays valid while the client is not in Testing, the account keeps access to the channel and the token is used at least once in six months.",
       "requiredType": "string"
     }
   }
