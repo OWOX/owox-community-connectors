@@ -2,11 +2,11 @@
 
 | Version | Updated | Author |
 |---|---|---|
-| 1.0.1 | Dec 15, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/) |
+| 1.1.0 | Dec 17, 2026 | Ruslan Obolonsky · [GitHub](https://github.com/obolonsky-owox) · [LinkedIn](https://www.linkedin.com/in/ruslan-obolonsky/); Ievgen Krasovytskyi · [GitHub](https://github.com/ikrasovytskyi) |
 
 [![Add to OWOX Data Marts](../../assets/add-to-owox-data-marts.svg)](https://app.owox.com/ui/none/connectors/builder/install?url=https://raw.githubusercontent.com/OWOX/owox-community-connectors/refs/heads/main/connectors/youtube-channel-data/manifest.json)
 
-The catalogue of one YouTube channel from the [YouTube Data API v3](https://developers.google.com/youtube/v3): the channel itself, and every upload with its title, description, tags, category, duration, publish time, privacy and lifetime view, like and comment counts. One Data Mart loads one channel. Both tables are snapshots: every run reads them again in full and updates rows by key.
+The catalogue of one YouTube channel from the [YouTube Data API v3](https://developers.google.com/youtube/v3): the channel itself, every upload with its title, description, tags, category, duration, publish time, privacy, licence, made-for-kids flag and lifetime view, like and comment counts, the channel's playlists, and which video sits in which playlist. One Data Mart loads one channel. All four tables are snapshots: every run reads them again in full and updates rows by key.
 
 Per-day numbers come from the companion [YouTube Channel Analytics](../youtube-channel-analytics/) connector, on the same credential. Its tables join `youtube_videos` on `video_id` and `youtube_channel` on `channel_id`.
 
@@ -16,8 +16,10 @@ Per-day numbers come from the companion [YouTube Channel Analytics](../youtube-c
 |---|---|---|---|
 | `channels` | `youtube_channel` | `channel_id` | the channel, as of the run |
 | `videos` | `youtube_videos` | `video_id` | one upload, as of the run |
+| `playlists` | `youtube_playlists` | `playlist_id` | one playlist of the channel, as of the run |
+| `playlist_items` | `youtube_playlist_items` | `playlist_item_id` | one video placed in one playlist, as of the run |
 
-`videos` is built from the channel's uploads playlist, which lists every upload.
+`videos` is built from the channel's uploads playlist, which lists every upload. `playlist_items` is built from the list of the channel's playlists, so it joins `youtube_playlists` on `playlist_id` and `youtube_videos` on `video_id`.
 
 ## Parameters
 
@@ -66,7 +68,9 @@ Google's documentation: [Using OAuth 2.0 to access Google APIs](https://develope
 - `like_count` is empty when the likes are hidden. `comment_count` is empty when comments are off.
 - No field says whether a video is a Short. A `duration` under `PT1M` usually is one.
 - `tags` and `topic_categories` are JSON array strings.
-- Every request counts against the daily API quota of your Google Cloud project. `videos` sends one request per 50 uploads to read the playlist, then one per upload: 3,000 uploads take about 50 minutes, and about 9,800 use up the default quota of 10,000 units a day. The connector sends at most 60 requests a minute and retries a request that fails with 429 or a 5xx code up to 5 times.
+- `favorite_count` is always 0: YouTube retired favourites in 2015 and keeps returning the field ([videos](https://developers.google.com/youtube/v3/docs/videos)).
+- `playlists` includes private and unlisted playlists, because the connector asks as the channel owner ([playlists.list](https://developers.google.com/youtube/v3/docs/playlists/list)). A playlist can hold other channels' videos: `video_owner_channel_id` tells them apart, and such videos have no row in `youtube_videos`.
+- Every request counts against the daily API quota of your Google Cloud project. `videos` sends one request per 50 uploads to read the playlist, then one per upload: 3,000 uploads take about 50 minutes, and about 9,800 use up the default quota of 10,000 units a day. `playlists` sends one request per 50 playlists, and `playlist_items` one per 50 videos of each playlist. The connector sends at most 60 requests a minute and retries a request that fails with 429 or a 5xx code up to 5 times.
 
 ## Changelog
 
