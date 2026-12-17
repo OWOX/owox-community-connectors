@@ -82,7 +82,7 @@ Intuit's documentation: [OAuth 2.0](https://developer.intuit.com/app/developer/q
 
 ## Data model
 
-[QuickBooks in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/quickbooks): what each table means and how they join. Every table joins `company_info` on `realm_id`. Transactions join `account` on their `*_account_id` fields, `customer` on `customer_id` and `vendor` on `vendor_id`. Payments reach invoices, and bill payments reach bills, through `LinkedTxn` inside `line`. In the report tables, `ColData.id` inside `report_rows` is the id of an account, customer or vendor.
+[QuickBooks in OWOX/models](https://github.com/OWOX/models/blob/main/bundles/sources/quickbooks/index.md#explore-this-model): what each table means and how they join. Every table joins `company_info` on `realm_id`. Transactions join `account` on their `*_account_id` fields, `customer` on `customer_id` and `vendor` on `vendor_id`. Payments reach invoices, and bill payments reach bills, through `LinkedTxn` inside `line`. In the report tables, `ColData.id` inside `report_rows` is the id of an account, customer or vendor.
 
 ## Limits
 

@@ -54,7 +54,7 @@ Klaviyo documentation: [API keys](https://developers.klaviyo.com/en/docs/authent
 
 ## Data model
 
-[Klaviyo in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/klaviyo): what each table means and how they join. `campaign_performance_daily` joins `campaigns` on `campaign_id`, and `flow_performance_daily` joins `flows` on `flow_id`, many to one. `campaigns` holds only the channel in `CampaignChannel`, while `campaign_performance_daily` holds every channel, so performance rows of the other channels find no campaign.
+[Klaviyo in OWOX/models](https://github.com/OWOX/models/blob/main/bundles/sources/klaviyo/index.md#explore-this-model): what each table means and how they join. `campaign_performance_daily` joins `campaigns` on `campaign_id`, and `flow_performance_daily` joins `flows` on `flow_id`, many to one. `campaigns` holds only the channel in `CampaignChannel`, while `campaign_performance_daily` holds every channel, so performance rows of the other channels find no campaign.
 
 ## Limits
 

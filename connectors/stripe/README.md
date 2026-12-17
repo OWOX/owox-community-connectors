@@ -69,7 +69,7 @@ Stripe's documentation: [API keys](https://docs.stripe.com/keys) and [API permis
 
 ## Data model
 
-[Stripe in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/stripe): what each table means and how they join. `balance_transactions` is the spine: its `source` is the id of a charge, refund, dispute or payout, and `charges`, `refunds` and `payouts` point back to it through `balance_transaction`. Invoice lines join `invoices` on `invoice`; subscription items join `subscriptions` on `subscription`; both join `prices` on `price_id` and `products` on `product_id`.
+[Stripe in OWOX/models](https://github.com/OWOX/models/blob/main/bundles/sources/stripe/index.md#explore-this-model): what each table means and how they join. `balance_transactions` is the spine: its `source` is the id of a charge, refund, dispute or payout, and `charges`, `refunds` and `payouts` point back to it through `balance_transaction`. Invoice lines join `invoices` on `invoice`; subscription items join `subscriptions` on `subscription`; both join `prices` on `price_id` and `products` on `product_id`.
 
 ## Limits
 

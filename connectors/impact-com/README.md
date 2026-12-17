@@ -51,7 +51,7 @@ impact.com documentation: [Create an API key](https://integrations.impact.com/re
 
 ## Data model
 
-[Impact.com in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/impact-com): what each table means and how they join. The model has no join between `partner_costs_daily` and `actions`.
+[Impact.com in OWOX/models](https://github.com/OWOX/models/blob/main/bundles/sources/impact-com/index.md#explore-this-model): what each table means and how they join. The model has no join between `partner_costs_daily` and `actions`.
 
 ## Limits
 

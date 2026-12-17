@@ -68,7 +68,7 @@ Google's documentation: [Using OAuth 2.0 to access Google APIs](https://develope
 
 ## Data model
 
-[YouTube in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/youtube): what each table of both YouTube connectors means and how they join. Every table but `channel_daily` joins it on `channel_id` and `day`: `channel_daily` is the day's total the other tables split. `video_daily` and `video_traffic_sources_daily` join `youtube_videos` of the [YouTube Channel](../youtube-channel-data/) connector on `video_id`.
+[YouTube in OWOX/models](https://github.com/OWOX/models/blob/main/bundles/sources/youtube/index.md#explore-this-model): what each table of both YouTube connectors means and how they join. Every table but `channel_daily` joins it on `channel_id` and `day`: `channel_daily` is the day's total the other tables split. `video_daily` and `video_traffic_sources_daily` join `youtube_videos` of the [YouTube Channel](../youtube-channel-data/) connector on `video_id`.
 
 ## Limits
 

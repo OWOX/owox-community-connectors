@@ -64,7 +64,7 @@ Cloudflare's documentation: [Create API token](https://developers.cloudflare.com
 
 ## Data model
 
-[Cloudflare Analytics in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/cloudflare-analytics): what each table means and how they join. The five daily splits and `hourly_traffic` join `daily_traffic` on `date`; `bot_requests` joins `hourly_traffic` on `hour` and `daily_by_status` on `date` and `status`; `security_events` joins `daily_by_country` on `date` and `country`. The model covers all twelve nodes: `worker_domains` and `worker_redirects` join `workers` on `worker`, many to one.
+[Cloudflare Analytics in OWOX/models](https://github.com/OWOX/models/blob/main/bundles/sources/cloudflare-analytics/index.md#explore-this-model): what each table means and how they join. The five daily splits and `hourly_traffic` join `daily_traffic` on `date`; `bot_requests` joins `hourly_traffic` on `hour` and `daily_by_status` on `date` and `status`; `security_events` joins `daily_by_country` on `date` and `country`. The model covers all twelve nodes: `worker_domains` and `worker_redirects` join `workers` on `worker`, many to one.
 
 ## Limits
 

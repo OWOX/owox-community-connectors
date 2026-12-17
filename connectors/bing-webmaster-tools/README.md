@@ -54,7 +54,7 @@ Microsoft's documentation: [Getting Access to the Bing Webmaster Tools API](http
 
 ## Data model
 
-[Bing Webmaster Tools in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/bing-webmaster-tools): what each table means and how they join. `page_query_stats` joins `page_stats` on `date_raw` and `page`, and `query_stats` on `date_raw` and `query`. `site_daily` stands alone: it is daily, the other three are weekly.
+[Bing Webmaster Tools in OWOX/models](https://github.com/OWOX/models/blob/main/bundles/sources/bing-webmaster-tools/index.md#explore-this-model): what each table means and how they join. `page_query_stats` joins `page_stats` on `date_raw` and `page`, and `query_stats` on `date_raw` and `query`. `site_daily` stands alone: it is daily, the other three are weekly.
 
 ## Limits
 

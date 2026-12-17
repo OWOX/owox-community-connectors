@@ -52,7 +52,7 @@ Peec AI documentation: [API introduction](https://docs.peec.ai/api/introduction)
 
 ## Data model
 
-[Peec AI in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/peec-ai): what each table means and how they join. `brands_report_daily` joins `brands` many to one on `brand_id`. `urls_mentioning_brand_daily` joins `urls_report_daily` one to one on `date` and `url`: the same page on the same day.
+[Peec AI in OWOX/models](https://github.com/OWOX/models/blob/main/bundles/sources/peec-ai/index.md#explore-this-model): what each table means and how they join. `brands_report_daily` joins `brands` many to one on `brand_id`. `urls_mentioning_brand_daily` joins `urls_report_daily` one to one on `date` and `url`: the same page on the same day.
 
 ## Limits
 

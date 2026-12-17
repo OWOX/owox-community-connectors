@@ -49,7 +49,7 @@ Ahrefs documentation: [API keys](https://docs.ahrefs.com/api/docs/api-keys-creat
 
 ## Data model
 
-[Ahrefs Site Explorer in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/ahrefs-site-explorer): what each table means and how they join. `keywords_history` and `refdomains_history` join `metrics_history` one to one on `target` and `date`: the same domain and month.
+[Ahrefs Site Explorer in OWOX/models](https://github.com/OWOX/models/blob/main/bundles/sources/ahrefs-site-explorer/index.md#explore-this-model): what each table means and how they join. `keywords_history` and `refdomains_history` join `metrics_history` one to one on `target` and `date`: the same domain and month.
 
 ## Limits
 
