@@ -66,6 +66,10 @@ The connector exchanges the refresh token for a new access token on every run, w
 
 Google's documentation: [Using OAuth 2.0 to access Google APIs](https://developers.google.com/identity/protocols/oauth2), [the YouTube Analytics scopes](https://developers.google.com/youtube/analytics/reference/reports/query), [Manage OAuth clients](https://support.google.com/cloud/answer/15549257) and the [YouTube Analytics API](https://developers.google.com/youtube/analytics).
 
+## Data model
+
+[YouTube in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/youtube): what each table of both YouTube connectors means and how they join. Every table but `channel_daily` joins it on `channel_id` and `day`: `channel_daily` is the day's total the other tables split. `video_daily` and `video_traffic_sources_daily` join `youtube_videos` of the [YouTube Channel](../youtube-channel-data/) connector on `video_id`.
+
 ## Limits
 
 - Runs stop 3 days before today, so only settled days land and the last 3 days appear later.
