@@ -45,7 +45,7 @@ OpenAI documentation: [Ads API overview](https://developers.openai.com/ads/api-o
 
 ## Data model
 
-[ChatGPT Ads in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/chatgpt-ads): what each table means and how they join. `campaign_insights` is the only table: one row per campaign and day.
+[ChatGPT Ads in OWOX/models](https://github.com/OWOX/models/blob/main/bundles/sources/chatgpt-ads/index.md#explore-this-model): what each table means and how they join. `campaign_insights` is the only table: one row per campaign and day.
 
 ## Limits
 

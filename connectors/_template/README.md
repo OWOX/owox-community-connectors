@@ -42,7 +42,7 @@ If the API needs no key, replace the steps above with one line: The API is publi
 
 ## Data model
 
-[Source Name in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/source-name): what each table means and how the tables join. Delete this section if the source has no bundle yet.
+[Source Name in OWOX/models](https://github.com/OWOX/models/blob/main/bundles/sources/source-name/index.md#explore-this-model): what each table means and how the tables join. Delete this section if the source has no bundle yet.
 
 ## Limits
 

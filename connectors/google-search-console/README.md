@@ -69,7 +69,7 @@ Google's documentation: [Search Console API](https://developers.google.com/webma
 
 ## Data model
 
-[Google Search Console in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/google-search-console): what each table means and how they join. Every table joins `sites` on `site_url`. The four performance breakdowns join `performance_by_date` on `site_url`, `search_type` and `date`. `performance_by_query_page` joins `performance_by_query` on `query` and `performance_by_page` on `page`, with the same three keys. `url_inspection` joins `performance_by_page` on `inspection_url` = `page`. The model covers eight tables; the two AI tables are not in it yet.
+[Google Search Console in OWOX/models](https://github.com/OWOX/models/blob/main/bundles/sources/google-search-console/index.md#explore-this-model): what each table means and how they join. Every table joins `sites` on `site_url`. The four performance breakdowns join `performance_by_date` on `site_url`, `search_type` and `date`. `performance_by_query_page` joins `performance_by_query` on `query` and `performance_by_page` on `page`, with the same three keys. `url_inspection` joins `performance_by_page` on `inspection_url` = `page`. The model covers eight tables; the two AI tables are not in it yet.
 
 ## Limits
 

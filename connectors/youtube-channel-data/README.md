@@ -63,7 +63,7 @@ Google's documentation: [Using OAuth 2.0 to access Google APIs](https://develope
 
 ## Data model
 
-[YouTube in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/youtube): what each table of both YouTube connectors means and how they join. Every table but `playlist_items` joins `youtube_channel` on `channel_id`. `playlist_items` joins `youtube_playlists` on `playlist_id` and `youtube_videos` on `video_id`; a video of another channel in a playlist has no row in `youtube_videos`.
+[YouTube in OWOX/models](https://github.com/OWOX/models/blob/main/bundles/sources/youtube/index.md#explore-this-model): what each table of both YouTube connectors means and how they join. Every table but `playlist_items` joins `youtube_channel` on `channel_id`. `playlist_items` joins `youtube_playlists` on `playlist_id` and `youtube_videos` on `video_id`; a video of another channel in a playlist has no row in `youtube_videos`.
 
 ## Limits
 

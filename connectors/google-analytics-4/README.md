@@ -56,7 +56,7 @@ Google's documentation: [Google Analytics Data API](https://developers.google.co
 
 ## Data model
 
-[Google Analytics 4 in OWOX/models](https://github.com/OWOX/models/tree/main/bundles/sources/google-analytics-4): what each table means and how they join. `transactions_daily` joins `traffic_sources_daily` many to one on `property_id`, `date`, `channel_group`, `source`, `medium` and `campaign`. The traffic metrics of that row repeat for every transaction of the day, so do not sum them through the join.
+[Google Analytics 4 in OWOX/models](https://github.com/OWOX/models/blob/main/bundles/sources/google-analytics-4/index.md#explore-this-model): what each table means and how they join. `transactions_daily` joins `traffic_sources_daily` many to one on `property_id`, `date`, `channel_group`, `source`, `medium` and `campaign`. The traffic metrics of that row repeat for every transaction of the day, so do not sum them through the join.
 
 ## Limits
 
