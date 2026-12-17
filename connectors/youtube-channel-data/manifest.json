@@ -108,6 +108,26 @@
           "type": "string",
           "dataPath": "snippet.liveBroadcastContent",
           "description": "none for uploads, live or upcoming for streams."
+        },
+        "favorite_count": {
+          "type": "integer",
+          "dataPath": "statistics.favoriteCount",
+          "description": "Always 0: YouTube retired favourites in 2015 and still returns the field. Kept so the table matches the API."
+        },
+        "license": {
+          "type": "string",
+          "dataPath": "status.license",
+          "description": "youtube (standard YouTube licence) or creativeCommon."
+        },
+        "licensed_content": {
+          "type": "boolean",
+          "dataPath": "contentDetails.licensedContent",
+          "description": "True when the video was uploaded to a channel linked to a YouTube content partner and claimed by that partner."
+        },
+        "made_for_kids": {
+          "type": "boolean",
+          "dataPath": "status.madeForKids",
+          "description": "True when the video is designated as made for kids."
         }
       },
       "request": {
@@ -237,6 +257,26 @@
           "type": "string",
           "dataPath": "contentDetails.relatedPlaylists.uploads",
           "description": "The uploads playlist (UU…); copy it into the Uploads playlist ID parameter."
+        },
+        "thumbnail_url": {
+          "type": "string",
+          "dataPath": "snippet.thumbnails.high.url",
+          "description": "URL of the channel avatar, 800×800 px."
+        },
+        "hidden_subscriber_count": {
+          "type": "boolean",
+          "dataPath": "statistics.hiddenSubscriberCount",
+          "description": "True when the channel hides its subscriber count from the public."
+        },
+        "keywords": {
+          "type": "string",
+          "dataPath": "brandingSettings.channel.keywords",
+          "description": "Channel keywords from YouTube Studio, space-separated, multi-word keywords in quotes."
+        },
+        "made_for_kids": {
+          "type": "boolean",
+          "dataPath": "status.madeForKids",
+          "description": "True when the channel is designated as made for kids."
         }
       },
       "request": {
@@ -275,6 +315,236 @@
         ]
       },
       "destinationName": "youtube_channel"
+    },
+    "playlists": {
+      "title": "Playlists",
+      "fields": {
+        "playlist_id": {
+          "type": "string",
+          "dataPath": "id",
+          "description": "The playlist ID (PL…). Primary key; joins youtube_playlist_items."
+        },
+        "channel_id": {
+          "type": "string",
+          "dataPath": "snippet.channelId",
+          "description": "The channel that owns the playlist. Joins youtube_channel."
+        },
+        "title": {
+          "type": "string",
+          "dataPath": "snippet.title",
+          "description": "Playlist title as of the run."
+        },
+        "description": {
+          "type": "string",
+          "dataPath": "snippet.description",
+          "description": "Playlist description."
+        },
+        "published_at": {
+          "type": "datetime",
+          "dataPath": "snippet.publishedAt",
+          "description": "When the playlist was created (UTC)."
+        },
+        "thumbnail_url": {
+          "type": "string",
+          "dataPath": "snippet.thumbnails.high.url",
+          "description": "URL of the 480×360 playlist thumbnail."
+        },
+        "item_count": {
+          "type": "integer",
+          "dataPath": "contentDetails.itemCount",
+          "description": "Number of videos in the playlist as of the run."
+        },
+        "privacy_status": {
+          "type": "string",
+          "dataPath": "status.privacyStatus",
+          "description": "public, unlisted or private."
+        }
+      },
+      "request": {
+        "path": "/youtube/v3/playlists",
+        "method": "GET",
+        "queryParameters": {
+          "part": "snippet,contentDetails,status",
+          "channelId": "{{ parameters.ChannelId }}",
+          "maxResults": "50"
+        }
+      },
+      "overview": "The channel's playlists (series, courses, product lines) with their item counts and privacy, as of the run. Private and unlisted playlists come back because the request is made as the channel owner. A snapshot, refreshed on every run; which video sits in which playlist is in Playlist items.",
+      "uniqueKeys": [
+        "playlist_id"
+      ],
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextPageToken"
+          ]
+        },
+        "inject": {
+          "into": "query",
+          "name": "pageToken"
+        },
+        "cursorParam": "pageToken"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "items"
+        ]
+      },
+      "destinationName": "youtube_playlists"
+    },
+    "playlist_items": {
+      "title": "Playlist items",
+      "fields": {
+        "playlist_item_id": {
+          "type": "string",
+          "dataPath": "id",
+          "description": "The placement of one video in one playlist. Primary key."
+        },
+        "playlist_id": {
+          "type": "string",
+          "dataPath": "snippet.playlistId",
+          "description": "The playlist. Joins youtube_playlists."
+        },
+        "video_id": {
+          "type": "string",
+          "dataPath": "contentDetails.videoId",
+          "description": "The video. Joins youtube_videos and the analytics tables."
+        },
+        "position": {
+          "type": "integer",
+          "dataPath": "snippet.position",
+          "description": "Zero-based position of the video in the playlist."
+        },
+        "added_at": {
+          "type": "datetime",
+          "dataPath": "snippet.publishedAt",
+          "description": "When the video was added to the playlist (UTC)."
+        },
+        "video_published_at": {
+          "type": "datetime",
+          "dataPath": "contentDetails.videoPublishedAt",
+          "description": "When the video itself was published (UTC); empty when the video is private or deleted."
+        },
+        "title": {
+          "type": "string",
+          "dataPath": "snippet.title",
+          "description": "Video title as of the run."
+        },
+        "video_owner_channel_id": {
+          "type": "string",
+          "dataPath": "snippet.videoOwnerChannelId",
+          "description": "The channel that uploaded the video; differs from the playlist's channel when a playlist holds other channels' videos."
+        },
+        "privacy_status": {
+          "type": "string",
+          "dataPath": "status.privacyStatus",
+          "description": "Privacy of the playlist item: public, unlisted or private."
+        }
+      },
+      "request": {
+        "path": "/youtube/v3/playlistItems",
+        "method": "GET",
+        "queryParameters": {
+          "part": "snippet,contentDetails,status",
+          "playlistId": "{{ stream_slice.playlist_id }}",
+          "maxResults": "50"
+        }
+      },
+      "overview": "Which video sits in which of the channel's playlists, at which position and since when: the bridge between Playlists and Videos. Built from the playlists list, one series of requests per playlist. A snapshot, refreshed on every run.",
+      "uniqueKeys": [
+        "playlist_item_id"
+      ],
+      "pagination": {
+        "type": "cursor",
+        "cursor": {
+          "from": "body",
+          "path": [
+            "nextPageToken"
+          ]
+        },
+        "inject": {
+          "into": "query",
+          "name": "pageToken"
+        },
+        "cursorParam": "pageToken"
+      },
+      "errorHandler": {
+        "responseFilters": [
+          {
+            "action": "RETRY",
+            "backoff": {
+              "type": "exponential",
+              "initialMs": 2000,
+              "maxRetries": 5
+            },
+            "httpCodes": [
+              429,
+              500,
+              502,
+              503
+            ]
+          }
+        ]
+      },
+      "recordSelector": {
+        "recordPath": [
+          "items"
+        ]
+      },
+      "destinationName": "youtube_playlist_items",
+      "partitionRouter": {
+        "type": "substream",
+        "parent": {
+          "key": "id",
+          "request": {
+            "path": "/youtube/v3/playlists",
+            "method": "GET",
+            "queryParameters": {
+              "part": "id",
+              "channelId": "{{ parameters.ChannelId }}",
+              "maxResults": "50"
+            }
+          },
+          "pagination": {
+            "type": "cursor",
+            "cursor": {
+              "from": "body",
+              "path": [
+                "nextPageToken"
+              ]
+            },
+            "inject": {
+              "into": "query",
+              "name": "pageToken"
+            },
+            "cursorParam": "pageToken"
+          },
+          "recordPath": [
+            "items"
+          ]
+        },
+        "partitionField": "playlist_id"
+      }
     }
   },
   "title": "YouTube Channel",
@@ -286,7 +556,7 @@
     "requests": 60,
     "perSeconds": 60
   },
-  "description": "The channel's catalogue from the YouTube Data API v3: the channel row and every upload with its metadata and lifetime counters. Snapshot tables refreshed on every run; the daily performance series come from the companion YouTube Channel Analytics connector on the same credential.",
+  "description": "The channel's catalogue from the YouTube Data API v3: the channel row, every upload with its metadata and lifetime counters, the channel's playlists and which video sits in which playlist. Snapshot tables refreshed on every run; the daily performance series come from the companion YouTube Channel Analytics connector on the same credential.",
   "authentication": {
     "type": "oauth2",
     "scope": "https://www.googleapis.com/auth/youtube.readonly",
